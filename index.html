@@ -61,7 +61,8 @@ var GAMES = [
     learn: '認識存款、利息、投資與風險，學會做預算、留預備金、分散風險。' },
   { id: 'math-class', name: '數學小教室（課綱預演）', url: './money-island/', status: 'play', age: '小學高年級', tags: ['數學', '國中高中預演'],
     learn: '用自己的遊戲數字驗證百分率、複利、方程式，並提早看看國中、高中數學在學什麼。',
-    note: '在小小財富島裡，結算月報或開投資面板後按「數學小教室」。' },
+    btn: '到小小財富島使用',
+    note: '數學小教室放在小小財富島裡：進遊戲後，在月報或投資面板按「數學小教室」，就能用你自己的遊戲數字練習。' },
   { id: 'lemonade', name: '檸檬水攤 3D', url: '', status: 'soon', age: '小學中高年級', tags: ['職業體驗', '小店經營'],
     learn: '體驗榨檸檬汁、服務客人到結算的小店一天，探索餐飲與小店經營的職業興趣。' }
 ];
@@ -69,7 +70,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&
 document.title = PLATFORM_NAME; document.getElementById('pname').textContent = PLATFORM_NAME;
 document.getElementById('games').innerHTML = GAMES.map(function (g) {
   return '<article class="game"><div>' + g.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '<span class="tag">' + esc(g.age) + '</span></div><h3>' + esc(g.name) + '</h3><p class="learn"><b>會學到：</b>' + esc(g.learn) + '</p>' + (g.note ? '<p class="note">' + esc(g.note) + '</p>' : '') +
-    (g.status === 'play' ? '<a class="btn" href="' + esc(g.url) + '">開始玩</a>' : '<span class="btn off" aria-disabled="true">開發中，敬請期待</span>') + '</article>';
+    (g.status === 'play' ? '<a class="btn" href="' + esc(g.url) + '">' + esc(g.btn || '開始玩') + '</a>' : '<span class="btn off" aria-disabled="true">開發中，敬請期待</span>') + '</article>';
 }).join('');
 if (CONTACT) document.getElementById('contact').textContent = '請寫信到 ' + CONTACT + '，我們會協助刪除孩子的遊戲資料。';
 /* 今天的遊玩時間：與遊戲同一個網站，讀取同一份本機紀錄（只讀，不修改） */
