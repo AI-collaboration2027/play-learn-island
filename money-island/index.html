@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>小小財富島</title>
-<!-- build: 2026-12-01 HUD labels, wealth breakdown, fish art -->
+<!-- build: 2026-12-01b account card, remembered nickname, no ad claim -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -3325,6 +3325,13 @@ function titleInfo() {
 function schedulePush() { if (!Cloud.loggedIn()) return; clearTimeout(pushT); pushT = setTimeout(function () { Cloud.pushSave(G.state()); }, 3000); }
 document.addEventListener('visibilitychange', function () { if (document.hidden && Cloud.loggedIn() && G.state() && G.state().log.length) { clearTimeout(pushT); Cloud.pushSave(G.state()); } });
 
+var NICK_KEY = 'xxcfd-lastnick';
+function rememberNick(a, b, n) { try { localStorage.setItem(NICK_KEY, JSON.stringify({ a: a, b: b, n: n })); } catch (e) {} }
+function lastNick() { try { var o = JSON.parse(localStorage.getItem(NICK_KEY) || 'null'); if (o && o.a >= 1 && o.a <= Cloud.NICK.adj.length && o.b >= 1 && o.b <= Cloud.NICK.animal.length && o.n >= 0 && o.n <= 999) return o; } catch (e) {} return null; }
+function nickLine() {
+  var o = lastNick(), name = Cloud.loggedIn() ? Cloud.nick : (o ? Cloud.nickOf(o.a, o.b, o.n) : '');
+  return name ? '<div class="know"><b>孩子的暱稱</b>這台裝置上次使用的暱稱是「<b style="display:inline">' + esc(name) + '</b>」。這裡只記暱稱，不記密碼；密碼請看你抄在紙上的紀錄。</div>' : '';
+}
 function rnd3() { return ('00' + Math.floor(Math.random() * 1000)).slice(-3); }
 function pickers(p) {
   var o = function (arr) { return arr.map(function (w, i) { return '<option value="' + (i + 1) + '">' + esc(w) + '</option>'; }).join(''); };
@@ -3347,6 +3354,7 @@ function openAccount(tab) {
     '<div class="row"><button class="btn coin2" id="acgo">' + (tab === 'up' ? '建立' : '登入') + '</button></div>' +
     '<div class="know"><b>請大人幫忙記住</b>把「暱稱」和「6 位數密碼」寫在紙上。忘記密碼的話，沒有辦法找回，因為我們不收集 Email。</div>', true);
   wirePickers('ac');
+  if (tab === 'in') { var ln = lastNick(); if (ln) { $('#aca').value = ln.a; $('#acb').value = ln.b; $('#acn').value = ('00' + ln.n).slice(-3); $('#aca').dispatchEvent(new Event('input')); } }
   [].forEach.call(sheet.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { openAccount(b.getAttribute('data-t')); }; });
   $('#acgo').onclick = async function () {
     var n = parseInt($('#acn').value, 10), pin = $('#acp').value, msg = $('#acmsg'), btn = $('#acgo');
@@ -3355,6 +3363,15 @@ function openAccount(tab) {
     btn.disabled = true; msg.style.color = '#4A6A70'; msg.textContent = '處理中…';
     var a = +$('#aca').value, b = +$('#acb').value, r = tab === 'up' ? await Cloud.signUp(a, b, n, pin) : await Cloud.signIn(a, b, n, pin);
     btn.disabled = false; msg.style.color = ''; if (!r.ok) { msg.textContent = r.msg; return; }
+    rememberNick(a, b, n);
+    if (tab === 'up') {
+      showSheet('<h2>帳號建立好了！</h2><p>請<b>家長幫忙，把下面兩行抄在紙上</b>，收在安全的地方。</p>' +
+        '<div class="card" style="text-align:center;margin:10px 0"><div class="sub">暱稱</div><b style="font-size:1.4rem">' + esc(Cloud.nick) + '</b><div class="sub" style="margin-top:10px">6 位數密碼</div><b style="font-size:1.6rem;letter-spacing:.25em">' + esc(pin) + '</b></div>' +
+        '<div class="know"><b>為什麼要抄下來？</b>我們不收集 Email 和真名，所以忘記暱稱或密碼時，沒有辦法幫你找回，也打不開舊的雲端存檔。這台裝置會記住暱稱，但不會記住密碼。</div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn coin2" id="ackn">我們抄好了，開始玩</button></div>', true, true);
+      $('#ackn').onclick = function () { afterLogin(tab); };
+      return;
+    }
     await afterLogin(tab);
   };
 }
@@ -3477,11 +3494,11 @@ function parentPanel() {
     '<h3>決策觀察</h3><ul style="margin:6px 0;padding-left:1.2em;line-height:1.7">' + R.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
     (R.weak.length ? '<h3>可以再複習的概念</h3><div class="card"><table class="t">' + R.weak.map(function (w) { return '<tr><td>' + esc(w.title) + '</td><td>答錯 ' + w.bad + ' 次</td></tr>'; }).join('') + '</table></div>' : '') +
     (R.talks.length ? '<h3>親子聊一聊</h3>' + R.talks.map(function (t) { return '<div class="know" style="margin:6px 0">' + esc(t) + '</div>'; }).join('') : '');
-  showSheet('<h2>家長專區</h2><h3>遊戲時間</h3><div class="row" style="align-items:flex-end;gap:2px">' + bars + '</div><p class="sub">單位：分鐘，近 7 天。紅色代表超過每日上限。</p><div class="know">近 7 天共玩 <b>' + Math.round(wk.reduce(function (a, d) { return a + d.sec; }, 0) / 60) + '</b> 分鐘，平均每天 <b>' + Math.round(wk.reduce(function (a, d) { return a + d.sec; }, 0) / 60 / 7) + '</b> 分鐘；有玩的日子 ' + wk.filter(function (d) { return d.sec > 0; }).length + ' 天。</div>' +
+  showSheet('<h2>家長專區</h2>' + nickLine() + '<h3>遊戲時間</h3><div class="row" style="align-items:flex-end;gap:2px">' + bars + '</div><p class="sub">單位：分鐘，近 7 天。紅色代表超過每日上限。</p><div class="know">近 7 天共玩 <b>' + Math.round(wk.reduce(function (a, d) { return a + d.sec; }, 0) / 60) + '</b> 分鐘，平均每天 <b>' + Math.round(wk.reduce(function (a, d) { return a + d.sec; }, 0) / 60 / 7) + '</b> 分鐘；有玩的日子 ' + wk.filter(function (d) { return d.sec > 0; }).length + ' 天。</div>' +
     '<div class="card"><label class="sub" style="display:block">每日上限<select id="s-l" class="sel">' + [20, 30, 40, 60, 90].map(function (v) { return opt(v, s.limit, function (x) { return x + ' 分鐘'; }); }).join('') + '</select></label>' +
     '<div class="grid2" style="margin-top:8px"><label class="sub">就寢開始<select id="s-bs" class="sel">' + [19, 20, 21, 22, 23].map(function (v) { return opt(v * 60, s.bedStart, hh); }).join('') + '</select></label><label class="sub">早上開放<select id="s-be" class="sel">' + [5, 6, 7, 8].map(function (v) { return opt(v * 60, s.bedEnd, hh); }).join('') + '</select></label></div>' +
     '<label class="sub" style="display:block;margin-top:8px">每玩多久提醒休息<select id="s-b" class="sel">' + [10, 15, 20, 30].map(function (v) { return opt(v, s.breakEvery, function (x) { return x + ' 分鐘'; }); }).join('') + '</select></label><div class="row" style="margin-top:10px"><button class="btn sm coin2" id="s-save">儲存設定</button></div></div>' +
-    '<h3>學習與決策報告</h3>' + rep + '<div class="know"><b>這個遊戲的設計</b>沒有每日登入獎勵、沒有連續天數壓力、沒有抽獎，也沒有任何付費。每一章有明確的結束點，時間到了島上就會「打烊」。</div>' +
+    '<h3>學習與決策報告</h3>' + rep + '<div class="know"><b>這個遊戲的設計</b>沒有每日登入獎勵、沒有連續天數壓力、沒有抽獎。每一章有明確的結束點，時間到了島上就會「打烊」。</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn sm ghost" id="s-pin">更改家長密碼</button></div>', true);
   $('#s-save').onclick = async function () { Guard.update({ limit: +$('#s-l').value, bedStart: +$('#s-bs').value, bedEnd: +$('#s-be').value, breakEvery: +$('#s-b').value }); if (Cloud.loggedIn()) await Cloud.saveSettings({ guard: Guard.exportSettings() }); say('已儲存'); };
   $('#s-pin').onclick = parentSetPin;
