@@ -75,6 +75,26 @@ C.submitRun = async function (S, ch) {
     return r.data && r.data.ok ? { ok: true, rank: r.data.rank, stars: r.data.stars, net: r.data.net, grade: r.data.grade } : { ok: false, code: 'bad_response' };
   } catch (e) { return fail(e); }
 };
+C.lemonSeed = async function (tier) {
+  if (!C.loggedIn()) return { ok: false, code: 'guest' };
+  try {
+    var r = await sb.functions.invoke('submit-lemonade', { body: { action: 'seed', tier: tier } });
+    if (r.error || !r.data || !r.data.seed) return fail(r.error, '跟伺服器要題目失敗，請再試一次。');
+    return { ok: true, seed: String(r.data.seed), token: r.data.token, tier: r.data.tier, exp: r.data.exp, ver: r.data.ver };
+  } catch (e) { return fail(e); }
+};
+C.lemonSubmit = async function (game, log) {
+  if (!C.loggedIn()) return { ok: false, code: 'guest' };
+  try {
+    var r = await sb.functions.invoke('submit-lemonade', { body: { action: 'submit', tier: game.tier, seed: game.seed, token: game.token, ver: game.ver, log: log } });
+    if (r.error) {
+      var ctx = r.error.context && r.error.context.json ? await r.error.context.json().catch(function () { return null; }) : null;
+      if (ctx && ctx.error) return { ok: false, code: ctx.error, msg: ctx.msg, why: ctx.why };
+      return fail(r.error);
+    }
+    return r.data && r.data.ok ? { ok: true, rank: r.data.rank, stars: r.data.stars, net: r.data.net } : { ok: false, code: 'bad_response' };
+  } catch (e) { return fail(e); }
+};
 C.board = async function (kind, ver, ch) {
   if (!sb) return { ok: false, rows: [] };
   try {
