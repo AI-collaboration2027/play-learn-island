@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>小小財富島</title>
-<!-- build: 2026-12-01b account card, remembered nickname, no ad claim -->
+<!-- build: 2026-12-02 shop math v2 -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -207,7 +207,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 var GAME = (function () {
 'use strict';
 var MONTHS = 72, R = Math.random, S = null;
-var VER = 5;
+var VER = 6;
 function setRng(f) { R = f; }
 function hash32(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -361,7 +361,7 @@ var BADGES = {
   scamproof: ['識破騙局', '拒絕了「保證賺錢」'],
   steady: ['冷靜投資人', '股市大跌時沒有慌張賣掉'],
   dreamer: ['夢想起飛', '實現第一個夢想'],
-  rich: ['千金小富翁', '總財產超過 1000 金幣'], legacy: ['留名島史', '建造 3 座島嶼榮耀建築'], explorer: ['開拓者', '開拓第一座新島'], islander: ['群島之主', '開拓全部三座新島'], petlover: ['動物之友', '養了 3 隻店貓店狗'], allround: ['百工達人', '4 種店舖各顧店 3 次'], angler: ['釣魚大師', '集滿全部 20 種魚'], digger: ['小考古家', '集滿全部貝殼與古物'], traveler: ['旅行家', '集滿全部 12 種紀念品'], dexmaster: ['圖鑑達人', '圖鑑收集 30 種'], legend: ['傳說釣手', '釣到傳說級的魚'], sharp: ['過目不忘', '用很少步數完成翻牌'], globe: ['環島達人', '完成一次環島旅行'], helper: ['島民好幫手', '完成 10 個任務'], helper2: ['島嶼之友', '完成 50 個任務'], decade: ['十年老店', '在島上經營了 10 年'], tycoon: ['島嶼大亨', '蓋好全部 9 種店舖'], maxlv: ['登峰造極', '把一家店升到最高等級'], styled: ['時尚小達人', '擁有 10 件造型或裝飾'], fashion: ['愛美大方', '買下一件 5000 金幣以上的造型'],
+  rich: ['千金小富翁', '總財產超過 1000 金幣'], legacy: ['留名島史', '建造 3 座島嶼榮耀建築'], explorer: ['開拓者', '開拓第一座新島'], islander: ['群島之主', '開拓全部三座新島'], petlover: ['動物之友', '養了 3 隻店貓店狗'], allround: ['百工達人', '4 種店舖各顧店 3 次'], angler: ['釣魚大師', '集滿全部 22 種魚'], oceanguard: ['海洋守護者', '把 10 件海洋垃圾帶回岸邊回收'], digger: ['小考古家', '集滿全部貝殼與古物'], traveler: ['旅行家', '集滿全部 12 種紀念品'], dexmaster: ['圖鑑達人', '圖鑑收集 30 種'], legend: ['傳說釣手', '釣到傳說級的魚'], sharp: ['過目不忘', '用很少步數完成翻牌'], globe: ['環島達人', '完成一次環島旅行'], helper: ['島民好幫手', '完成 10 個任務'], helper2: ['島嶼之友', '完成 50 個任務'], decade: ['十年老店', '在島上經營了 10 年'], tycoon: ['島嶼大亨', '蓋好全部 9 種店舖'], maxlv: ['登峰造極', '把一家店升到最高等級'], styled: ['時尚小達人', '擁有 10 件造型或裝飾'], fashion: ['愛美大方', '買下一件 5000 金幣以上的造型'],
   taxpayer: ['小小納稅人', '第一次繳稅'], builder: ['島嶼建設者', '蓋好一座公共設施'], dca: ['定期定額達人', '第一次自動投資'], traitmax: ['品格高手', '任一品格達到 5'],
   ch1: ['第一章完成', '小島開張'], ch2: ['第二章完成', '颱風之後'], ch3: ['第三章完成', '外來的商人'], ch4: ['第四章完成', '小島的公共事務'], ch5: ['全劇完成', '傳承']
 };
@@ -392,7 +392,7 @@ function lessonById(id) { for (var i = 0; i < LESSONS.length; i++) if (LESSONS[i
 /* ---------- 狀態 ---------- */
 function newGame(name, hat, seed) {
   S = {
-    v: 2, ver: VER, seed: seed != null ? (seed >>> 0) : ((Math.random() * 4294967296) >>> 0), log: [], learn: {}, traits: {}, sq: [], sceneId: null, lastScene: null, goal: '', ins: false, infl: 1, dca: null, works: { library: 0, park: 0, clinic: 0 }, wdone: {}, pub: 0, wo: ['library', 'park', 'clinic'], bulkUntil: -1, bulkHalf: false, chapterReports: [], reportSeen: 0, chapBase: { forced: 0 }, name: (name || '小店長').slice(0, 8), hat: hat | 0, m: 0, ap: 3, mc: {}, dex: {}, career: {}, fav: {}, quests: [], cash: 200, bank: 0, loan: 0, k: 0, joy: 70,
+    v: 2, ver: VER, eco: 50, pendTrash: null, trashDex: {}, seed: seed != null ? (seed >>> 0) : ((Math.random() * 4294967296) >>> 0), log: [], learn: {}, traits: {}, sq: [], sceneId: null, lastScene: null, goal: '', ins: false, infl: 1, dca: null, works: { library: 0, park: 0, clinic: 0 }, wdone: {}, pub: 0, wo: ['library', 'park', 'clinic'], bulkUntil: -1, bulkHalf: false, chapterReports: [], reportSeen: 0, chapBase: { forced: 0 }, name: (name || '小店長').slice(0, 8), hat: hat | 0, m: 0, ap: 3, mc: {}, dex: {}, career: {}, fav: {}, quests: [], cash: 200, bank: 0, loan: 0, k: 0, joy: 70,
     shops: {}, inv: { fund: { u: 0, c: 0 }, stock: { u: 0, c: 0 }, land: { u: 0, c: 0 }, bond: { u: 0, c: 0 } },
     px: { fund: [100], stock: [100], land: [100], bond: [100] },
     dreams: {}, own: {}, eq: {},
@@ -408,7 +408,7 @@ function newGame(name, hat, seed) {
   return S;
 }
 function isInt(x) { return typeof x === 'number' && x === (x | 0); }
-function load(obj) { S = obj; S.mc = S.mc || {}; S.dex = S.dex || {}; S.career = S.career || {}; S.fav = S.fav || {}; S.isl = S.isl || {}; S.spets = S.spets || {}; S.shops = S.shops || {}; SHOP_ALL.forEach(function (id) { if (!S.shops[id]) S.shops[id] = { lv: 0, price: 1, staff: false, spent: 0 }; }); S.own = S.own || {}; S.eq = S.eq || {}; for (var ck in COS_DEFAULT) if (!S.eq[ck] || !COS_BY[S.eq[ck]]) S.eq[ck] = COS_DEFAULT[ck]; S.dreams = S.dreams || {}; Object.keys(DREAMS).forEach(function (d) { if (S.dreams[d] == null) S.dreams[d] = false; }); S.shops = S.shops || {}; SHOP_ORDER.forEach(function (id) { if (!S.shops[id]) S.shops[id] = { lv: 0, price: 1, staff: false, spent: 0 }; }); S.toasts = []; S.log = S.log || []; S.learn = S.learn || {}; S.st = S.st || {}; S.st.studyN = S.st.studyN || 0; S.traits = S.traits || {}; S.sq = S.sq || []; S.infl = S.infl || 1; S.works = S.works || { library: 0, park: 0, clinic: 0 }; S.wdone = S.wdone || {}; S.pub = S.pub || 0; S.wo = S.wo || ['library', 'park', 'clinic']; S.chapterReports = S.chapterReports || []; S.chapBase = S.chapBase || { forced: 0 }; S.reportSeen = S.reportSeen || 0; S.bulkUntil = S.bulkUntil == null ? -1 : S.bulkUntil; S.inv = S.inv || {}; if (!S.inv.bond) S.inv.bond = { u: 0, c: 0 }; S.px = S.px || {}; if (!S.px.bond) S.px.bond = [100]; S.goal = S.goal || ''; S.led = S.led || []; S.trl = S.trl || []; S.mpred = S.mpred || null; if (!S.quests || !S.quests.length) { S.quests = []; genQuests(); } return S; }
+function load(obj) { S = obj; if (S.eco == null) S.eco = 50; S.trashDex = S.trashDex || {}; S.pendTrash = S.pendTrash || null; S.mc = S.mc || {}; S.dex = S.dex || {}; S.career = S.career || {}; S.fav = S.fav || {}; S.isl = S.isl || {}; S.spets = S.spets || {}; S.shops = S.shops || {}; SHOP_ALL.forEach(function (id) { if (!S.shops[id]) S.shops[id] = { lv: 0, price: 1, staff: false, spent: 0 }; }); S.own = S.own || {}; S.eq = S.eq || {}; for (var ck in COS_DEFAULT) if (!S.eq[ck] || !COS_BY[S.eq[ck]]) S.eq[ck] = COS_DEFAULT[ck]; S.dreams = S.dreams || {}; Object.keys(DREAMS).forEach(function (d) { if (S.dreams[d] == null) S.dreams[d] = false; }); S.shops = S.shops || {}; SHOP_ORDER.forEach(function (id) { if (!S.shops[id]) S.shops[id] = { lv: 0, price: 1, staff: false, spent: 0 }; }); S.toasts = []; S.log = S.log || []; S.learn = S.learn || {}; S.st = S.st || {}; S.st.studyN = S.st.studyN || 0; S.traits = S.traits || {}; S.sq = S.sq || []; S.infl = S.infl || 1; S.works = S.works || { library: 0, park: 0, clinic: 0 }; S.wdone = S.wdone || {}; S.pub = S.pub || 0; S.wo = S.wo || ['library', 'park', 'clinic']; S.chapterReports = S.chapterReports || []; S.chapBase = S.chapBase || { forced: 0 }; S.reportSeen = S.reportSeen || 0; S.bulkUntil = S.bulkUntil == null ? -1 : S.bulkUntil; S.inv = S.inv || {}; if (!S.inv.bond) S.inv.bond = { u: 0, c: 0 }; S.px = S.px || {}; if (!S.px.bond) S.px.bond = [100]; S.goal = S.goal || ''; S.led = S.led || []; S.trl = S.trl || []; S.mpred = S.mpred || null; if (!S.quests || !S.quests.length) { S.quests = []; genQuests(); } return S; }
 function state() { return S; }
 
 function px(id) { var a = S.px[id]; return a[a.length - 1]; }
@@ -1120,12 +1120,24 @@ var lScene = L('sc', sceneChoose), lIns = L('in', setIns), lDca = L('da', setDca
 /* ---------- 活動中心：釣魚、挖寶、翻牌、出遊、任務看板、圖鑑 ---------- */
 var FISH = {
   f_carp: ['小鯽魚', 0, 'c', 8], f_loach: ['泥鰍', 0, 'c', 10], f_tadpole: ['蝌蚪', 0, 'c', 6], f_goldfish: ['金魚', 0, 'u', 25], f_crayfish: ['小龍蝦', 0, 'u', 32], f_koi: ['錦鯉', 0, 'r', 60], f_goldkoi: ['傳說金鯉', 0, 'l', 240],
-  f_sardine: ['沙丁魚', 1, 'c', 14], f_octopus: ['小章魚', 1, 'c', 24], f_star: ['海星', 1, 'c', 18], f_puffer: ['河豚', 1, 'u', 48], f_bream: ['鯛魚', 1, 'u', 62], f_sail: ['旗魚', 1, 'r', 130], f_turtle: ['海龜寶寶', 1, 'l', 320],
-  f_lantern: ['燈籠魚', 2, 'u', 85], f_tuna: ['黑鮪魚', 2, 'r', 160], f_shark: ['小鯊魚', 2, 'r', 260], f_jelly: ['發光水母', 2, 'r', 190], f_dragon: ['傳說海龍', 2, 'l', 700], f_bottle: ['漂流瓶', 2, 'l', 520]
+  f_sardine: ['沙丁魚', 1, 'c', 14], f_crab: ['螃蟹', 1, 'c', 20], f_octopus: ['小章魚', 1, 'c', 24], f_star: ['海星', 1, 'c', 18], f_puffer: ['河豚', 1, 'u', 48], f_bream: ['鯛魚', 1, 'u', 62], f_sail: ['旗魚', 1, 'r', 130], f_turtle: ['海龜寶寶', 1, 'l', 320],
+  f_lantern: ['燈籠魚', 2, 'u', 85], f_lobster: ['龍蝦', 2, 'r', 150], f_tuna: ['黑鮪魚', 2, 'r', 160], f_shark: ['小鯊魚', 2, 'r', 260], f_jelly: ['發光水母', 2, 'r', 190], f_dragon: ['傳說海龍', 2, 'l', 700], f_bottle: ['漂流瓶', 2, 'l', 520]
 };
 var FISH_ORDER = Object.keys(FISH);
 var SPOTS = [{ name: '池塘', lv: 1, blurb: '安靜的小池塘，適合新手' }, { name: '海邊', lv: 2, blurb: '浪花拍岸，魚種更多' }, { name: '深海', lv: 4, blurb: '要有點經驗，才釣得到稀有的大魚' }];
 var BAITS = [{ name: '不放餌', cost: 0 }, { name: '小蝦餌', cost: 6 }, { name: '特製大餐', cost: 20 }];
+/* 海洋垃圾：釣到之後要選「帶回岸邊分類回收」或「丟回海裡」。回收會讓海變乾淨，海越乾淨，稀有的魚越容易出現。 */
+var TRASH = {
+  tr_bottle: ['寶特瓶', 4, '塑膠要很多很多年才會分解。洗乾淨、分類回收，可以變成新的衣服或容器。'],
+  tr_bag: ['塑膠袋', 3, '海龜常把漂在水裡的塑膠袋當成水母吃下去。出門自備購物袋，就能少用一個。'],
+  tr_foam: ['保麗龍', 3, '保麗龍會碎成很多小碎片，小魚很容易誤吞。外帶餐盒盡量改用可以重複使用的。'],
+  tr_slipper: ['拖鞋', 5, '海邊常撿到被浪沖來的拖鞋。壞掉的鞋子不要留在海邊，要帶回去丟進垃圾桶。'],
+  tr_net: ['廢棄漁網', 8, '被丟棄的漁網會纏住海龜和海豚。撿到時要小心，請大人一起幫忙處理。'],
+  tr_straw: ['吸管', 2, '吸管又小又輕，魚和海鳥容易誤吞。能不用就不用，或改用可以重複使用的吸管。'],
+  tr_can: ['鐵鋁罐', 4, '鐵罐、鋁罐可以回收再做成新的罐子，比重新開採礦石省很多能源。'],
+  tr_cup: ['外帶飲料杯', 3, '用完就丟的杯子很多。自備杯子，可以讓海邊少一件垃圾。']
+};
+var TRASH_ORDER = Object.keys(TRASH), TRASH_P = [0.08, 0.14, 0.18];
 var DIGITEM = {
   s_conch: ['海螺', 's'], s_clam: ['蛤蜊殼', 's'], s_pearl: ['珍珠貝', 's'], s_coral: ['珊瑚片', 's'], s_snail: ['彩虹螺', 's'], s_sand: ['沙錢', 's'], s_glass: ['海玻璃', 's'], s_amber: ['琥珀', 's'],
   x_pot: ['陶罐碎片', 'x'], x_coin: ['古銅幣', 'x'], x_fossil: ['三葉蟲化石', 'x'], x_compass: ['舊羅盤', 'x'], x_crown: ['海盜王冠', 'x'], x_map: ['藏寶圖殘片', 'x']
@@ -1149,6 +1161,27 @@ function checkDex() {
   if (Object.keys(S.dex).length >= 30) award('dexmaster');
 }
 function fishValue(v) { return Math.round(v * (1 + (level() - 1) * 0.4)); }
+function eco() { return S.eco == null ? 50 : S.eco; }
+function ecoF() { return 0.8 + eco() / 250; }
+var TRASH_NOREC = { tr_slipper: 1, tr_straw: 1 };   // 這兩種不能資源回收，要丟一般垃圾桶（其他的洗乾淨可以回收）
+function trashChoice(c) {
+  var tk = S.pendTrash; if (!tk) return no('現在沒有垃圾要處理');
+  if (c !== 0 && c !== 1 && c !== 2) return no('參數不對');
+  var T = TRASH[tk], canRec = !TRASH_NOREC[tk]; S.pendTrash = null; S.trashDex = S.trashDex || {}; S.trashDex[tk] = (S.trashDex[tk] || 0) + 1;
+  if (c === 0) {
+    S.eco = clamp(eco() - 5, 0, 100); S.joy = clamp(S.joy - 4, 0, 100); S.st.dumped = (S.st.dumped || 0) + 1;
+    return yes('丟回海裡了……海變髒了一點，稀有的魚也會變少。', { eco: S.eco, right: false });
+  }
+  var right = (c === 1) === canRec;   // 選對桶子：能回收的選「資源回收」，不能回收的選「一般垃圾桶」
+  if (right) {
+    var rw = T[1] * sc2(); S.cash += rw; S.eco = clamp(eco() + 4, 0, 100); S.joy = clamp(S.joy + 4, 0, 100); S.st.recycled = (S.st.recycled || 0) + 1;
+    if (S.st.recycled >= 10) award('oceanguard');
+    return yes((c === 1 ? '分類回收' : '丟進一般垃圾桶') + '，分對了！換到 ' + rw + ' 金幣，海變乾淨了一點。', { reward: rw, eco: S.eco, right: true });
+  }
+  S.eco = clamp(eco() + 1, 0, 100);
+  return yes(c === 1 ? '這個不能資源回收，要丟一般垃圾桶。至少沒有留在海裡，海乾淨了一點點。' : '這個洗乾淨可以資源回收喔。至少沒有留在海裡，海乾淨了一點點。', { eco: S.eco, right: false });
+}
+function lTrash(c) { var r = trashChoice(c); if (r.ok) S.log.push(['tc', c]); return r; }
 function fish(spot, bait, hits) {
   if (S.ap < 1) return no('這個月的行動力用完了');
   if (!(spot >= 0 && spot < SPOTS.length) || !(bait >= 0 && bait < BAITS.length) || !(hits >= 0 && hits <= 3)) return no('參數不對');
@@ -1157,6 +1190,10 @@ function fish(spot, bait, hits) {
   S.cash -= cost; S.ap--; mc('fish'); S.st.fishN = (S.st.fishN || 0) + 1; stream('fish|' + S.st.fishN);
   var wu = [1, 1.3, 1.6][bait], wr = [1, 1.6, 2.5][bait], wl = [1, 2, 4][bait], h = hits;
   var W = { c: 60 * Math.pow(0.85, h), u: 28 * wu * Math.pow(1.1, h), r: 10 * wr * Math.pow(1.25, h), l: 2 * wl * Math.pow(1.5, h) };
+  W.r *= ecoF(); W.l *= ecoF();
+  var tRoll = R(), tKey = TRASH_ORDER[Math.floor(R() * TRASH_ORDER.length)];
+  S.pendTrash = null;
+  if (tRoll < TRASH_P[spot] * (1.5 - eco() / 100)) { S.pendTrash = tKey; return yes('釣上來的是「' + TRASH[tKey][0] + '」，是海洋垃圾！', { trash: tKey, name: TRASH[tKey][0], fact: TRASH[tKey][2], reward: TRASH[tKey][1] * sc2(), cost: cost }); }
   var pool = FISH_ORDER.filter(function (k) { return FISH[k][1] === spot; }), ws = pool.map(function (k) { return W[FISH[k][2]] / pool.filter(function (q) { return FISH[q][2] === FISH[k][2]; }).length; }), tot = ws.reduce(function (a, b) { return a + b; }, 0), x = R() * tot, pick = pool[pool.length - 1];
   for (var i = 0; i < pool.length; i++) { x -= ws[i]; if (x <= 0) { pick = pool[i]; break; } }
   var val = fishValue(FISH[pick][3]); S.cash += val; S.joy = clamp(S.joy + 8, 0, 100);
@@ -1272,6 +1309,7 @@ function replay(seed, name, hat, log) {
       case 'dr': if (!isId(DREAMS, e[1])) return bad(i, 'id'); r = lDream(e[1]); break;
       case 'c': if (!(e[1] === (e[1] | 0)) || e[1] < 0 || e[1] >= ev.choices.length) return bad(i, 'arg'); r = lChoose(e[1]); if (r === null) return bad(i, 'choice'); r = { ok: true }; break;
       case 'ce': lClose(); r = { ok: true }; break;
+      case 'tc': if (!isInt(e[1])) return bad(i, 'arg'); r = lTrash(e[1]); break;
       case 'fi': if (!isInt(e[1]) || !isInt(e[2]) || !isInt(e[3])) return bad(i, 'arg'); r = lFish(e[1], e[2], e[3]); break;
       case 'dg': if (![1, 2, 3].every(function (k) { return isInt(e[k]); })) return bad(i, 'arg'); r = lDig([e[1], e[2], e[3]]); break;
       case 'mm': if (!isInt(e[1]) || !isInt(e[2])) return bad(i, 'arg'); r = lMem(e[1], e[2]); break;
@@ -1296,7 +1334,7 @@ function replay(seed, name, hat, log) {
 return {
   VER: VER, replay: replay, MONTHS: MONTHS, chap: chap, CHAPTERS: CHAPTERS, TRAITS: TRAITS, TRAIT_ORDER: TRAIT_ORDER, CAST: CAST, WORKS: WORKS, WORK_ORDER: WORK_ORDER, WORK_COST: WORK_COST, dreamCost: dreamCost, traitSum: traitSum,
   ISLANDS: ISLANDS, SHOP_ALL: SHOP_ALL, shopBase: shopBase, shopIsland: shopIsland, PETK: PETK, petBonus: petBonus, petUpkeep: petUpkeep, petCost: petCost, shopPet: lPetShop, openIsland: lIsland,
-  fish: lFish, dig: lDig, memory: lMem, trip: lTrip, claimQuest: lQuest, questCheck: questCheck, apMax: apMax, FISH: FISH, FISH_ORDER: FISH_ORDER, SPOTS: SPOTS, BAITS: BAITS, DIGITEM: DIGITEM, SHELLS: SHELLS, RELICS: RELICS, TRIPS: TRIPS, SOUV: SOUV, SOUV_ORDER: SOUV_ORDER, QT: QT, sc2: sc2, fishValue: fishValue,
+  fish: lFish, trash: lTrash, TRASH: TRASH, TRASH_ORDER: TRASH_ORDER, eco: eco, dig: lDig, memory: lMem, trip: lTrip, claimQuest: lQuest, questCheck: questCheck, apMax: apMax, FISH: FISH, FISH_ORDER: FISH_ORDER, SPOTS: SPOTS, BAITS: BAITS, DIGITEM: DIGITEM, SHELLS: SHELLS, RELICS: RELICS, TRIPS: TRIPS, SOUV: SOUV, SOUV_ORDER: SOUV_ORDER, QT: QT, sc2: sc2, fishValue: fishValue,
   buyCosmetic: lCos, buyHonor: lHonor, honorCost: honorCost, HONOR_NAMES: HONOR_NAMES, equip: equip, owns: owns, fame: fame, fameTitle: fameTitle, COSMETICS: COSMETICS, COS_SLOTS: COS_SLOTS, COS_DEFAULT: COS_DEFAULT, COS_BY: COS_BY,
   sceneView: sceneView, sceneChoose: lScene, setIns: lIns, setDca: lDca, setPred: setPred, donateWork: lPw, SEASON_NAMES: SEASON_NAMES, LV_K: LV_K, LV_TITLES: LV_TITLES, HATS: HATS, SHOP: SHOP, SHOP_ORDER: SHOP_ORDER, PRICE_NAMES: PRICE_NAMES,
   ASSET: ASSET, ASSET_ORDER: ASSET_ORDER, DREAMS: DREAMS, BADGES: BADGES, LESSONS: LESSONS, BANK_RATE: BANK_RATE, LOAN_RATE: LOAN_RATE, LOAN_MAX: LOAN_MAX, EV: EV,
@@ -2814,12 +2852,22 @@ var FISH_ART = (function () {
   A.f_jelly = '<ellipse cx="40" cy="22" rx="33" ry="22" fill="none" stroke="#7CD6FF" stroke-opacity=".55" stroke-width="3"/><path d="M22 28q-4 10 2 18M32 28q-3 8 2 20M42 28q3 9-2 20M52 28q4 8-2 18M60 28q3 8 0 14" fill="none" stroke="#B79CFF" stroke-width="3.5"/><path d="M16 28A24 20 0 0 1 64 28z" fill="#B79CFF" fill-opacity=".9"/><circle cx="30" cy="16" r="3" fill="#fff" stroke="none"/><circle cx="48" cy="13" r="2" fill="#fff" stroke="none"/>';
   A.f_dragon = '<path d="M12 16Q30 -2 42 24T68 38" fill="none" stroke="#12343B" stroke-width="14"/><path d="M12 16Q30 -2 42 24T68 38" fill="none" stroke="#3FB15C" stroke-width="9.5"/><path d="M68 38l9-8-2 14z" fill="#FFC83D"/><circle cx="13" cy="16" r="9" fill="#3FB15C"/><path d="M9 9 4 2l8 4zM17 8l4-7 2 9z" fill="#FFC83D"/><path d="M30 6l2-5 3 6M44 24l5-3-1 6" fill="#FFC83D" stroke-width="1.4"/>' + E(11, 15);
   A.f_bottle = '<g transform="rotate(-30 40 25)"><rect x="14" y="14" width="42" height="22" rx="10" fill="#BFE9F5" fill-opacity=".85"/><rect x="54" y="19" width="12" height="12" rx="2" fill="#BFE9F5" fill-opacity=".85"/><rect x="66" y="20" width="7" height="10" rx="2" fill="#B5651D"/><rect x="22" y="19" width="24" height="12" rx="1.5" fill="#FFFDF5" stroke-width="1.5"/><path d="M26 23h16M26 27h11" stroke-width="1.5" fill="none"/></g>';
+  A.f_crab = '<path d="M17 31l-10 3M19 36l-9 7M63 31l10 3M61 36l9 7M26 41l-4 7M54 41l4 7" fill="none" stroke-width="3.5"/><path d="M19 23Q3 23 5 8Q16 5 23 18z" fill="#E8553E"/><path d="M61 23Q77 23 75 8Q64 5 57 18z" fill="#E8553E"/><ellipse cx="40" cy="30" rx="23" ry="14" fill="#F06A4A"/><path d="M33 19v-5M47 19v-5" fill="none"/><circle cx="33" cy="12" r="3.6" fill="#fff"/><circle cx="47" cy="12" r="3.6" fill="#fff"/><circle cx="33" cy="12" r="1.4" fill="#12343B" stroke="none"/><circle cx="47" cy="12" r="1.4" fill="#12343B" stroke="none"/><path d="M34 34q6 4 12 0" fill="none" stroke-width="2"/>';
+  A.f_lobster = '<path d="M60 26l16-9v18z" fill="#A82A1B"/><ellipse cx="42" cy="26" rx="22" ry="11" fill="#C13826"/><path d="M34 16v20M44 15v22M54 17v18" fill="none" stroke-width="1.8"/><path d="M22 22Q3 22 3 6Q15 3 24 17z" fill="#D8452E"/><path d="M22 31Q5 36 7 47Q20 46 25 33z" fill="#D8452E"/><path d="M26 18Q16 6 6 2M28 19Q22 8 14 1" fill="none" stroke-width="1.6"/>' + E(28, 24);
+  A.tr_bottle = '<g transform="rotate(-20 40 25)"><rect x="18" y="14" width="44" height="22" rx="7" fill="#CFEFFB" fill-opacity=".9"/><rect x="62" y="20" width="8" height="10" rx="2" fill="#CFEFFB"/><rect x="70" y="19" width="5" height="12" rx="1.5" fill="#2D8FD5"/><rect x="28" y="14" width="14" height="22" fill="#2D8FD5" fill-opacity=".85" stroke="none"/><path d="M48 18v14M54 18v14" stroke-width="1.5" fill="none"/></g>';
+  A.tr_bag = '<path d="M22 14Q40 26 58 14L63 44Q40 51 17 44z" fill="#F4F4F4" fill-opacity=".92"/><path d="M24 14Q27 2 34 12M56 14Q53 2 46 12" fill="none" stroke-width="3"/><path d="M28 30q12 6 24 0" fill="none" stroke="#9FB2BE" stroke-width="1.6"/>';
+  A.tr_foam = '<path d="M10 20 40 8l30 12v20L40 46 10 40z" fill="#F7F7F2"/><path d="M10 20l30 12 30-12M40 32v14" fill="none" stroke-width="1.8"/><circle cx="24" cy="30" r="1.5" fill="#12343B" stroke="none"/><circle cx="54" cy="28" r="1.5" fill="#12343B" stroke="none"/><circle cx="46" cy="40" r="1.5" fill="#12343B" stroke="none"/><circle cx="72" cy="42" r="3" fill="#F7F7F2" stroke-width="1.6"/><circle cx="6" cy="38" r="2.4" fill="#F7F7F2" stroke-width="1.6"/>';
+  A.tr_slipper = '<ellipse cx="40" cy="27" rx="31" ry="14" transform="rotate(-14 40 27)" fill="#FF8AB0"/><path d="M58 20Q44 17 40 14M58 20Q46 30 42 36" fill="none" stroke="#12343B" stroke-width="3.5"/><circle cx="58" cy="21" r="3" fill="#FFE27A"/><path d="M14 33q4 3 8-1" fill="none" stroke="#E0457B" stroke-width="2"/>';
+  A.tr_net = '<path d="M6 10Q40 -4 74 10L67 44Q40 52 13 44z" fill="#7CB8A4" fill-opacity=".55"/><path d="M13 14l52 28M26 10l40 24M40 6l27 15M14 28l40 18M14 40l24 8M67 14L14 42M54 8L15 30M40 6L14 20M67 28L33 48M67 40L50 49" fill="none" stroke-width="1.5"/>';
+  A.tr_straw = '<g transform="rotate(-28 40 25)"><rect x="6" y="21" width="68" height="9" rx="4.5" fill="#FF6B6B"/><path d="M20 21l7 9M34 21l7 9M48 21l7 9M62 21l7 9" stroke="#fff" stroke-width="2.5" fill="none"/></g>';
+  A.tr_can = '<rect x="26" y="8" width="28" height="38" rx="4" fill="#C9D3D8"/><rect x="26" y="18" width="28" height="16" fill="#E0455B" stroke-width="1.8"/><ellipse cx="40" cy="8" rx="14" ry="3.5" fill="#EEF3F5"/><path d="M36 7h8" stroke-width="2" fill="none"/><path d="M33 26h14" stroke="#fff" stroke-width="2.5" fill="none"/>';
+  A.tr_cup = '<path d="M24 14h32l-4 33H28z" fill="#FFFFFF"/><path d="M22 14h36v-5H22z" fill="#E0455B"/><path d="M26 26h28l-1 9H27z" fill="#F4C95D" stroke="none"/><path d="M42 9V2l10-1" fill="none" stroke-width="3"/>';
   return A;
 })();
 function fnFishSVG(id, rar) {
   var art = FISH_ART[id]; if (!art) { art = '<path d="M64 25 78 12v26z" fill="#2D8FD5"/><ellipse cx="38" cy="25" rx="28" ry="17" fill="#2D8FD5"/><circle cx="20" cy="21" r="3.5" fill="#fff"/>'; }
   var rc = FN_RC[rar] || '#8FA9B3';
-  return '<svg viewBox="0 0 80 50" width="96" height="60" stroke="#12343B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="' + (G.FISH[id] ? G.FISH[id][0] : '魚') + '">' + art + '</svg>';
+  return '<svg viewBox="0 0 80 50" width="96" height="60" stroke="#12343B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="' + (G.FISH[id] ? G.FISH[id][0] : (G.TRASH && G.TRASH[id] ? G.TRASH[id][0] : '魚')) + '">' + art + '</svg>';
 }
 function fnStop() { if (FUN.raf) { cancelAnimationFrame(FUN.raf); FUN.raf = 0; } }
 function openFun(tab) {
@@ -2838,15 +2886,28 @@ function fnDraw() {
   if (FUN.tab === 'mm') fnMemBind();
 }
 function fnNoAp() { var S = G.state(); return S.ap < 1 ? '<div class="know">這個月的行動力用完了。結束這個月，下個月會恢復。升級後行動力上限會增加。</div>' : ''; }
+function fnEcoBar() {
+  var e = G.eco(), n = Math.round(e / 10), b = ''; for (var i = 0; i < 10; i++) b += '<i style="display:inline-block;width:14px;height:10px;margin-right:2px;border-radius:3px;background:' + (i < n ? '#34A86B' : '#E1D8BC') + '"></i>';
+  return '<div class="know"><b>海洋乾淨度 ' + e + ' / 100</b>' + b + '<div class="sub" style="margin-top:4px">海越乾淨，越容易釣到稀有的魚。釣到垃圾時，請帶回岸邊分類回收。</div></div>';
+}
+function fnTrashPending() {
+  var S = G.state(), k = S.pendTrash, T = G.TRASH[k], rw = T[1] * G.sc2();
+  return '<div class="card" style="text-align:center"><div>' + fnFishSVG(k, 'c') + '</div><b style="font-size:1.15rem">釣到「' + esc(T[0]) + '」</b> <span class="fn-pill" style="color:#B3261E">海洋垃圾</span><div class="sub" style="margin:6px 0">' + esc(T[2]) + '</div>' +
+    '<div class="fn-row"><button class="opt" data-ftrash="1">丟「資源回收」<small>塑膠、鐵鋁罐、紙類，洗乾淨再丟</small></button><button class="opt" data-ftrash="2">丟「一般垃圾桶」<small>壞掉的鞋、髒掉的東西、不能回收的</small></button><button class="opt" data-ftrash="0">丟回海裡<small>沒有獎勵，海會變髒</small></button></div><div class="sub">分對桶子才有金幣，海也會乾淨更多。</div></div>';
+}
+function fnTrashDex() {
+  var S = G.state(), ids = G.TRASH_ORDER, td = S.trashDex || {}, got = ids.filter(function (k) { return td[k]; }).length;
+  return '<h3>海洋垃圾（已處理過的） ' + got + ' / ' + ids.length + '</h3><div class="fn-dex">' + ids.map(function (k) { var y = td[k]; return '<div class="' + (y ? '' : 'no') + '">' + (y ? fnFishSVG(k, 'c') : '<div style="height:60px;line-height:60px;font-size:1.6rem">？</div>') + '<div>' + (y ? esc(G.TRASH[k][0]) : '？？？') + '</div>' + (y ? '<div class="sub">×' + y + '</div>' : '') + '</div>'; }).join('') + '</div>';
+}
 function fnResult() { var r = FUN.last; FUN.last = null; return r || ''; }
 /* ----- 釣魚 ----- */
 function fnFish() {
   var S = G.state(), lv = G.level(), sc = G.sc2();
-  var h = fnResult() + fnNoAp() + '<h3>選釣點</h3><div class="fn-row">' + G.SPOTS.map(function (s, i) { var lk = lv < s.lv; return '<button class="opt" data-fs="' + i + '" ' + (lk ? 'disabled' : '') + ' style="' + (FUN.spot === i ? 'border-color:#12343B;background:#FFF3C4' : '') + '">' + s.name + '<small>' + (lk ? 'Lv' + s.lv + ' 解鎖' : s.blurb) + '</small></button>'; }).join('') + '</div>' +
+  var h = (S.pendTrash ? fnTrashPending() : fnResult()) + fnNoAp() + fnEcoBar() + '<h3>選釣點</h3><div class="fn-row">' + G.SPOTS.map(function (s, i) { var lk = lv < s.lv; return '<button class="opt" data-fs="' + i + '" ' + (lk ? 'disabled' : '') + ' style="' + (FUN.spot === i ? 'border-color:#12343B;background:#FFF3C4' : '') + '">' + s.name + '<small>' + (lk ? 'Lv' + s.lv + ' 解鎖' : s.blurb) + '</small></button>'; }).join('') + '</div>' +
     '<h3>選魚餌</h3><div class="fn-row">' + G.BAITS.map(function (b, i) { return '<button class="opt" data-fb="' + i + '" style="' + (FUN.bait === i ? 'border-color:#12343B;background:#FFF3C4' : '') + '">' + b.name + '<small>' + (b.cost ? b.cost * sc + ' 金幣・好魚更容易' : '免費') + '</small></button>'; }).join('') + '</div>' +
     '<div class="know">抓準時機：移動的黑條進到綠色區域時按「拉！」，三次拉中越多，越容易釣到稀有的魚。</div>' +
     '<div class="fn-bar" id="fx-bar"><div class="fn-zone" id="fx-zone"></div><div class="fn-mk" id="fx-mk"></div></div><div class="sub" id="fx-info">準備好了就開始</div>' +
-    '<div class="row"><button class="btn coin2" id="fx-go" data-fgo ' + (S.ap < 1 ? 'disabled' : '') + '>開始釣魚（行動力 1）</button><button class="btn ghost" id="fx-pull" data-fpull style="display:none">拉！</button></div>';
+    '<div class="row"><button class="btn coin2" id="fx-go" data-fgo ' + (S.ap < 1 || S.pendTrash ? 'disabled' : '') + '>開始釣魚（行動力 1）</button><button class="btn ghost" id="fx-pull" data-fpull style="display:none">拉！</button></div>';
   return h;
 }
 function fnFishStart() {
@@ -2859,7 +2920,7 @@ function fnFishStart() {
   FUN.pull = function () {
     tries++; var ok = pos + 5 >= zx && pos - 5 <= zx + zw; if (ok) hits++; sfx(ok ? 'coin' : undefined); info.textContent = (ok ? '拉中了！' : '差一點。') + (tries < 3 ? ' 第 ' + (tries + 1) + ' / 3 次' : '');
     if (tries >= 3) { fnStop(); var r = G.fish(FUN.spot, FUN.bait, hits); toasts(); save(); refresh(); if (!r.ok) { say(r.msg, false); return fnDraw(); }
-      var rc = FN_RC[r.rar]; FUN.last = '<div class="card" style="text-align:center"><div>' + fnFishSVG(r.fish, r.rar) + '</div><b style="font-size:1.15rem">' + esc(r.name) + '</b> <span class="fn-pill" style="color:' + rc + '">' + FN_RN[r.rar] + '</span>' + (r.isNew ? ' <span class="fn-pill" style="background:#FFD166">新發現！</span>' : '') + '<div class="sub">拉中 ' + hits + ' 次・賣了 ' + n0(r.value) + ' 金幣' + (r.cost ? '（餌 -' + n0(r.cost) + '）' : '') + '</div></div>'; fnDraw(); }
+      if (r.trash) { return fnDraw(); } var rc = FN_RC[r.rar]; FUN.last = '<div class="card" style="text-align:center"><div>' + fnFishSVG(r.fish, r.rar) + '</div><b style="font-size:1.15rem">' + esc(r.name) + '</b> <span class="fn-pill" style="color:' + rc + '">' + FN_RN[r.rar] + '</span>' + (r.isNew ? ' <span class="fn-pill" style="background:#FFD166">新發現！</span>' : '') + '<div class="sub">拉中 ' + hits + ' 次・賣了 ' + n0(r.value) + ' 金幣' + (r.cost ? '（餌 -' + n0(r.cost) + '）' : '') + '</div></div>'; fnDraw(); }
     else newZone();
   };
 }
@@ -2911,10 +2972,10 @@ function fnQuest() {
 /* ----- 圖鑑 ----- */
 function fnDex() {
   var S = G.state(), sec = function (title, ids, nm, ic) { var got = ids.filter(function (k) { return S.dex[k]; }).length; return '<h3>' + title + ' ' + got + ' / ' + ids.length + '</h3><div class="fn-dex">' + ids.map(function (k) { var y = S.dex[k]; return '<div class="' + (y ? '' : 'no') + '">' + (y ? ic(k) : '<div style="height:60px;line-height:60px;font-size:1.6rem">？</div>') + '<div>' + (y ? esc(nm(k)) : '？？？') + '</div>' + (y ? '<div class="sub">×' + y + '</div>' : '') + '</div>'; }).join('') + '</div>'; };
-  return sec('魚類', G.FISH_ORDER, function (k) { return G.FISH[k][0]; }, function (k) { return fnFishSVG(k, G.FISH[k][2]); }) + sec('貝殼', G.SHELLS, function (k) { return G.DIGITEM[k][0]; }, function (k) { return fnShape(k.length + k.charCodeAt(2), 44, '#F28AB0'); }) + sec('古物', G.RELICS, function (k) { return G.DIGITEM[k][0]; }, function (k) { return fnShape(k.charCodeAt(2) + 3, 44, '#E9C46A'); }) + sec('紀念品', G.SOUV_ORDER, function (k) { return G.SOUV[k]; }, function (k) { return fnShape(k.charCodeAt(2), 44, '#06D6A0'); });
+  return sec('魚類', G.FISH_ORDER, function (k) { return G.FISH[k][0]; }, function (k) { return fnFishSVG(k, G.FISH[k][2]); }) + fnTrashDex() + sec('貝殼', G.SHELLS, function (k) { return G.DIGITEM[k][0]; }, function (k) { return fnShape(k.length + k.charCodeAt(2), 44, '#F28AB0'); }) + sec('古物', G.RELICS, function (k) { return G.DIGITEM[k][0]; }, function (k) { return fnShape(k.charCodeAt(2) + 3, 44, '#E9C46A'); }) + sec('紀念品', G.SOUV_ORDER, function (k) { return G.SOUV[k]; }, function (k) { return fnShape(k.charCodeAt(2), 44, '#06D6A0'); });
 }
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('#sheet [data-ft],#sheet [data-fs],#sheet [data-fb],#sheet [data-fgo],#sheet [data-fpull],#sheet [data-fd],#sheet [data-fdgo],#sheet [data-fm],#sheet [data-fc],#sheet [data-ftr],#sheet [data-fq],#dock [data-fun]'); if (!b || b.disabled) return;
+  var b = e.target.closest && e.target.closest('#sheet [data-ft],#sheet [data-fs],#sheet [data-fb],#sheet [data-fgo],#sheet [data-fpull],#sheet [data-ftrash],#sheet [data-fd],#sheet [data-fdgo],#sheet [data-fm],#sheet [data-fc],#sheet [data-ftr],#sheet [data-fq],#dock [data-fun]'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-fun')) { sfx(); openFun(); return; }
   if (!$('#fn-body')) return; var g = function (n) { return b.getAttribute(n); };
   if (b.hasAttribute('data-ft')) { sfx(); FUN.tab = g('data-ft'); FUN.last = null; fnDraw(); }
@@ -2922,6 +2983,11 @@ document.addEventListener('click', function (e) {
   else if (b.hasAttribute('data-fb')) { sfx(); FUN.bait = +g('data-fb'); fnDraw(); }
   else if (b.hasAttribute('data-fgo')) { sfx(); fnFishStart(); }
   else if (b.hasAttribute('data-fpull')) { FUN.pull && FUN.pull(); }
+  else if (b.hasAttribute('data-ftrash')) {
+    var tk0 = G.state().pendTrash, c0 = +b.getAttribute('data-ftrash'), tr = G.trash(c0); toasts(); save(); refresh();
+    if (tr.ok && tk0) { sfx(tr.right ? 'coin' : undefined); FUN.last = '<div class="card" style="text-align:center"><b>' + (tr.right ? '分對了！' : (c0 ? '再想想看' : '丟回海裡了')) + '</b><div class="sub">' + esc(tr.msg) + '</div><div class="sub">' + esc(G.TRASH[tk0][2]) + '</div></div>'; }
+    fnDraw();
+  }
   else if (b.hasAttribute('data-fd')) { var i = +g('data-fd'), p = FUN.dg.indexOf(i); sfx(); if (p >= 0) FUN.dg.splice(p, 1); else if (FUN.dg.length < 3) FUN.dg.push(i); fnDraw(); }
   else if (b.hasAttribute('data-fdgo')) { sfx(); fnDigDo(); }
   else if (b.hasAttribute('data-fm')) { sfx(); fnMemStart(+g('data-fm')); fnDraw(); }
@@ -2967,11 +3033,91 @@ function sTap(title, hint, lo, hi, what) { return { t: 'tap', title: title, hint
 function sTime(title, hint, w) { return { t: 'time', title: title, hint: hint, w: w || 24 }; }
 function sSeq(title, hint, seq, pool) { return { t: 'seq', title: title, hint: hint, seq: seq, pool: shShuffle(pool || seq) }; }
 function sPick(title, hint, opts, ans) { return { t: 'pick', title: title, hint: hint, opts: opts, ans: ans }; }
-function sChg(price, q) {
-  var tot = price * q, pay = [10, 20, 50, 100, 200, 500, 1000].filter(function (x) { return x > tot; })[0] || tot + 100, ch = pay - tot, d = Math.max(1, Math.round(ch * 0.1)), o = [ch, ch + d, Math.max(0, ch - d)];
-  o = o.filter(function (x, i) { return o.indexOf(x) === i; }); while (o.length < 3) o.push(ch + o.length * 2 + 1);
-  o = shShuffle(o); return sPick('收錢、找零', '一個 ' + price + ' 金幣 × ' + q + ' = ' + tot + '，客人給你 ' + pay + ' 金幣，要找多少？', o.map(function (x) { return x + ' 金幣'; }), o.indexOf(ch));
+/* ---- 顧店算術題庫：依等級變難、同樣的題目與答案不會短時間內重複 ---- */
+var MG_ITEMS = {
+  lemon: [['檸檬水', '杯', 20, 40], ['蜂蜜柚茶', '杯', 30, 55], ['檸檬塔', '個', 25, 60]],
+  bakery: [['吐司', '條', 35, 70], ['可頌', '個', 20, 45], ['布丁', '杯', 25, 40], ['小餐包', '個', 15, 40]],
+  ice: [['單球冰淇淋', '球', 25, 45], ['聖代', '個', 45, 80], ['冰棒', '支', 12, 30]],
+  toy: [['積木', '盒', 80, 300], ['小汽車', '台', 40, 120], ['拼圖', '盒', 60, 180], ['布偶', '隻', 90, 250]],
+  cafe: [['拿鐵', '杯', 55, 90], ['美式', '杯', 40, 70], ['蛋糕', '塊', 60, 110]],
+  flower: [['玫瑰', '朵', 20, 50], ['向日葵', '朵', 25, 45], ['緞帶', '條', 10, 30]],
+  book: [['故事書', '本', 120, 280], ['漫畫', '本', 60, 120], ['鉛筆盒', '個', 50, 150]],
+  arcade: [['套票', '張', 100, 300], ['冰飲', '杯', 20, 40], ['玩偶', '個', 60, 200]],
+  inn: [['住宿一晚', '晚', 200, 500], ['早餐', '份', 40, 90], ['接送', '趟', 80, 200]]
+};
+var MG_KEY = 'xxcfd-mi-mathhist', MG_H = (function () { try { var h = JSON.parse(localStorage.getItem(MG_KEY)); if (h && h.sigs && h.ans) return h; } catch (e) { } return { sigs: [], ans: [] }; })();
+function mgItem(id, ex) { var L = MG_ITEMS[id] || MG_ITEMS.lemon, i, t = 0; do { i = shPick(L); } while (ex && i[0] === ex[0] && L.length > 1 && t++ < 9); return { n: i[0], u: i[1], p: Math.round(shRnd(i[2], i[3]) / 5) * 5 || 5 }; }
+function mgNum(n) { return (Math.round(n * 10) / 10) + ''; }
+function mgBill(t) { var B = [50, 100, 200, 500, 1000], k = B.filter(function (x) { return x > t; }); return k[0] || t + 100; }
+var MG_TYPES = {
+  chg2: function (id) {
+    var a = mgItem(id), b = mgItem(id, [a.n]), qa = shRnd(1, 4), qb = shRnd(1, 3), tot = a.p * qa + b.p * qb, bl = mgBill(tot), ch = bl - tot;
+    if (Math.random() < 0.4 && bl <= 100) bl = [50, 100, 200, 500, 1000][[50, 100, 200, 500, 1000].indexOf(bl) + 1], ch = bl - tot;
+    return { title: '收錢、找零', q: '客人買 ' + qa + ' ' + a.u + a.n + '（每' + a.u + ' ' + a.p + ' 金幣）和 ' + qb + ' ' + b.u + b.n + '（每' + b.u + ' ' + b.p + ' 金幣），給你 ' + bl + ' 金幣。要找多少？', a: ch + ' 金幣', w: [(bl - a.p - b.p) + ' 金幣', (ch + 10) + ' 金幣', (ch - 10) + ' 金幣', (bl - a.p * qa) + ' 金幣', tot + ' 金幣'], why: '先算總共：' + a.p + '×' + qa + '＋' + b.p + '×' + qb + '＝' + tot + '，再 ' + bl + '－' + tot + '＝' + ch + '。', sig: 'chg2|' + a.n + a.p + qa + b.n + b.p + qb + '|' + bl };
+  },
+  cmp: function (id) {
+    var it = mgItem(id), u1 = shRnd(5, 30), n1 = shRnd(2, 6), n2 = shRnd(2, 6), d = shPick([-3, -2, -1, 1, 2, 3]), u2 = Math.max(3, u1 + d); if (n1 === n2) n2 = n1 % 6 + 2;
+    var s1 = u1 * n1, s2 = u2 * n2, A = '每個 ' + u1 + ' 金幣', B = '每個 ' + u2 + ' 金幣', a = u1 < u2 ? 'A 比較划算（' + A + '）' : u1 > u2 ? 'B 比較划算（' + B + '）' : '一樣划算';
+    return { title: '哪個比較划算', q: '甲店 ' + n1 + ' 個賣 ' + s1 + ' 金幣（A），乙店 ' + n2 + ' 個賣 ' + s2 + ' 金幣（B）。同樣的' + it.n + '，哪一家比較划算？', a: a, w: ['A 比較划算（' + A + '）', 'B 比較划算（' + B + '）', '一樣划算'], why: '比「一個多少錢」：' + s1 + '÷' + n1 + '＝' + u1 + '，' + s2 + '÷' + n2 + '＝' + u2 + '。', sig: 'cmp|' + n1 + s1 + n2 + s2 };
+  },
+  share: function (id) {
+    var n = shRnd(3, 8), e = shRnd(9, 38), r = shRnd(0, n - 1), tot = n * e + r, a = '每人 ' + e + ' 個，剩 ' + r + ' 個', it = mgItem(id);
+    return { title: '平分', q: '有 ' + tot + ' ' + it.u + it.n + '，平分給 ' + n + ' 位客人，每人幾個？還剩幾個？', a: a, w: ['每人 ' + e + ' 個，剩 ' + ((r + 1) % n) + ' 個', '每人 ' + (e + 1) + ' 個，剩 ' + r + ' 個', '每人 ' + (e - 1) + ' 個，剩 ' + ((r + 2) % n) + ' 個', '每人 ' + e + ' 個，剩 ' + ((r + 2) % n) + ' 個'], why: tot + '÷' + n + '＝' + e + ' 餘 ' + r + '。', sig: 'share|' + tot + '|' + n };
+  },
+  disc: function (id) {
+    var D = [['9 折', 90], ['8 折', 80], ['7 折', 70], ['75 折', 75], ['85 折', 85], ['6 折', 60]], d = shPick(D), it = mgItem(id), base = 20 * shRnd(3, 15), res = base * d[1] / 100, rev = base * (100 - d[1]) / 100;
+    return { title: '打折', q: it.n + '原價 ' + base + ' 金幣，今天打 ' + d[0] + '（就是原價的 ' + d[1] + '％）。客人要付多少？', a: res + ' 金幣', w: [rev + ' 金幣', (base - d[1]) + ' 金幣', (res + 10) + ' 金幣', base + ' 金幣'], why: base + '×' + d[1] + '÷100＝' + res + '。「幾折」就是乘上百分之幾十。', sig: 'disc|' + base + d[1] };
+  },
+  bogo: function (id) {
+    var n = shPick([2, 3]), k = shRnd(2, 4), Q = (n + 1) * k, it = mgItem(id), pp = it.p, pay = pp * n * k;
+    return { title: '買送活動', q: it.n + '每' + it.u + ' ' + pp + ' 金幣，活動「買 ' + n + ' 送 1」。客人要拿 ' + Q + ' ' + it.u + '，要付多少？', a: pay + ' 金幣', w: [(pp * Q) + ' 金幣', (pp * (Q - 1)) + ' 金幣', (pp * n * (k + 1)) + ' 金幣', Math.round(pp * Q / 2) + ' 金幣'], why: '每 ' + (n + 1) + ' ' + it.u + '只付 ' + n + ' ' + it.u + '的錢。' + Q + '÷' + (n + 1) + '＝' + k + ' 組，' + pp + '×' + n + '×' + k + '＝' + pay + '。', sig: 'bogo|' + pp + n + k };
+  },
+  dec: function (id) {
+    var p = shRnd(4, 19) + 0.5, q = shRnd(2, 9), it = mgItem(id), tot = p * q;
+    return { title: '小數算錢', q: '一' + it.u + it.n + ' ' + p + ' 金幣，買 ' + q + ' ' + it.u + '，要付多少？', a: mgNum(tot) + ' 金幣', w: [mgNum(tot + 0.5) + ' 金幣', mgNum(tot - 0.5) + ' 金幣', mgNum(p + q) + ' 金幣', mgNum(tot + 5) + ' 金幣', mgNum(Math.floor(p) * q) + ' 金幣'], why: p + '×' + q + '＝' + mgNum(tot) + '（先算整數，再把 0.5 的部分加上去）。', sig: 'dec|' + p + q };
+  },
+  tax: function (id) {
+    var T = [['一成服務費', 10], ['2 成外送費', 20], ['5％ 稅', 5]], t = shPick(T), base = (t[1] === 5 ? 20 : 10) * shRnd(6, 30), fee = base * t[1] / 100, tot = base + fee;
+    return { title: '加成', q: '點餐 ' + base + ' 金幣，要另外加' + t[0] + '。客人總共付多少？', a: tot + ' 金幣', w: [fee + ' 金幣', (base + t[1]) + ' 金幣', (base - fee) + ' 金幣', (tot + 10) + ' 金幣'], why: '加成是 ' + base + '×' + t[1] + '÷100＝' + fee + '，再加原價：' + base + '＋' + fee + '＝' + tot + '。', sig: 'tax|' + base + t[1] };
+  },
+  profit: function (id) {
+    var c = shRnd(10, 40), p = c + shRnd(8, 30), q = shRnd(8, 30), f = 10 * shRnd(3, 12), net = (p - c) * q - f, t = 0;
+    while (net <= 0 && t++ < 20) { q++; net = (p - c) * q - f; }
+    return { title: '算利潤', q: '一個成本 ' + c + ' 金幣，賣 ' + p + ' 金幣。今天賣了 ' + q + ' 個，還要付攤位費 ' + f + ' 金幣。淨賺多少？', a: net + ' 金幣', w: [(p * q - f) + ' 金幣', ((p - c) * q) + ' 金幣', (net + f * 2) + ' 金幣', ((p - c) * q + f) + ' 金幣'], why: '每個賺 ' + p + '－' + c + '＝' + (p - c) + '，賣 ' + q + ' 個賺 ' + (p - c) * q + '，再扣攤位費 ' + f + '＝' + net + '。', sig: 'profit|' + c + p + q + f };
+  },
+  pct: function (id) {
+    var C = [20, 25, 40, 50, 80, 100, 200], P = [10, 20, 25, 30, 40, 50, 60, 75], c = shPick(C), pc = shPick(P), tries = 0;
+    while ((c * pc) % 100 !== 0 && tries++ < 30) pc = shPick(P);
+    var g = c * pc / 100, s = c + g, w2 = Math.round(g * 100 / s);
+    return { title: '利潤是百分之幾', q: '一個成本 ' + c + ' 金幣，賣 ' + s + ' 金幣。賺的錢是成本的百分之幾？', a: pc + '％', w: [w2 + '％', g + '％', (pc + 10) + '％', (pc * 2) + '％'], why: '賺了 ' + s + '－' + c + '＝' + g + '。' + g + '÷' + c + '＝' + (pc / 100) + '，就是 ' + pc + '％。', sig: 'pct|' + c + pc };
+  },
+  ratio: function (id) {
+    var T = [['點心', '顆蛋'], ['果汁', '杯糖漿'], ['花束', '朵花'], ['手作卡', '張色紙']], t = shPick(T), a = shRnd(2, 4), r = shRnd(2, 5), b = a * r, m = shRnd(2, 6), c = a * m, ans = b * m;
+    return { title: '比和比例', q: '做 ' + a + ' 份' + t[0] + '要用 ' + b + ' ' + t[1] + '。照同樣的比，做 ' + c + ' 份要用幾' + t[1].slice(0, 1) + '？', a: ans + ' ' + t[1].slice(0, 1), w: [(b + c - a) + ' ' + t[1].slice(0, 1), (ans + a) + ' ' + t[1].slice(0, 1), (c * 2) + ' ' + t[1].slice(0, 1), (ans - r) + ' ' + t[1].slice(0, 1)], why: a + '：' + b + ' 的比值是 ' + r + '（每份用 ' + r + ' ' + t[1].slice(0, 1) + '）。' + c + '×' + r + '＝' + ans + '。', sig: 'ratio|' + t[0] + a + b + c };
+  }
+};
+var MG_BY_TIER = { 1: ['chg2', 'cmp', 'share', 'chg2', 'bogo'], 2: ['chg2', 'disc', 'bogo', 'dec', 'cmp', 'share', 'tax'], 3: ['disc', 'tax', 'profit', 'pct', 'ratio', 'dec', 'bogo', 'chg2'] };
+function mgTier(id) {
+  var lv = 1; try { lv = G.level(); } catch (e) { } var n = 0; try { n = (G.state().career || {})[id] || 0; } catch (e) { }
+  return Math.min(3, (lv >= 8 ? 3 : lv >= 4 ? 2 : 1) + (n >= 15 ? 1 : 0));
 }
+function mgSave() { try { MG_H.sigs = MG_H.sigs.slice(-60); MG_H.ans = MG_H.ans.slice(-12); localStorage.setItem(MG_KEY, JSON.stringify(MG_H)); } catch (e) { } }
+function mgGen(id) {
+  var tier = mgTier(id), pool = MG_BY_TIER[tier], p = null, i, lastType = MG_H.last || '';
+  for (i = 0; i < 40; i++) {
+    var ty = shPick(pool); if (ty === lastType && i < 20) continue;
+    p = MG_TYPES[ty](id); p.ty = ty;
+    if (MG_H.sigs.indexOf(p.sig) >= 0 || MG_H.ans.indexOf(p.a) >= 0) continue;
+    break;
+  }
+  MG_H.sigs.push(p.sig); MG_H.ans.push(p.a); MG_H.last = p.ty; mgSave();
+  var o = [p.a], w = shShuffle(p.w);
+  w.forEach(function (x) { if (o.indexOf(x) < 0 && o.length < 3) o.push(x); });
+  var k = 1; while (o.length < 3) { var f = String(parseFloat(p.a) + k * 7) + (p.a.replace(/^[\d.\-]+/, '')); if (o.indexOf(f) < 0) o.push(f); k++; }
+  o = shShuffle(o);
+  return { title: p.title, q: p.q, opts: o, ans: o.indexOf(p.a), why: p.why };
+}
+function sChg() { var m = mgGen(SH.id); var s = sPick(m.title, m.q, m.opts, m.ans); s.why = m.why; return s; }
 var SHOPGEN = {
   lemon: function () { var q = shRnd(1, 3), s = shRnd(1, 3), p = G.SHOP.lemon.price; return { say: q + ' 杯檸檬水，每杯加 ' + s + ' 顆糖，謝謝！', steps: [sTap('榨檸檬汁', '連按「榨！」。要榨出 ' + q * 3 + ' 到 ' + (q * 3 + 2) + ' 下，再按「好了」。', q * 3, q * 3 + 2, '下'), sTap('加糖', '總共要加 ' + q * s + ' 顆糖，按「好了」確認。', q * s, q * s, '顆'), sChg(p, q)] }; },
   bakery: function () { var q = shRnd(1, 3), p = G.SHOP.bakery.price; return { say: '我要 ' + q + ' 個剛出爐的麵包！', steps: [sTime('揉麵團', '黑條走到綠色區按「停」，麵團剛好。', 28), sTime('烤箱', '麵包金黃色就是現在，按「停」！', 20), sChg(p, q)] }; },
@@ -3028,7 +3174,7 @@ function shStep() {
 function shFeed(ok, msg, cb) {
   shStop(); var st = SH.step; if (!ok) SH.fail = true; sfx(ok ? 'coin' : undefined);
   var a = $('#sh-area'); if (a) a.innerHTML = '<div class="card" style="text-align:center;font-weight:800;font-size:1.15rem">' + (ok ? '✔ ' : '✘ ') + esc(msg) + '</div>';
-  setTimeout(function () { if (!$('#sh-area')) return; shNextStep(); }, 900);
+  setTimeout(function () { if (!$('#sh-area')) return; shNextStep(); }, (!ok && st && st.why) ? 3600 : 900);
 }
 function shNextStep() {
   SH.si++; if (SH.si < SH.cur.steps.length) return shStep();
@@ -3053,13 +3199,13 @@ document.addEventListener('click', function (e) {
   else if (b.hasAttribute('data-shdone')) { var ok = st.n >= st.lo && st.n <= st.hi; shFeed(ok, ok ? '剛剛好！' : st.n < st.lo ? '還不夠，只有 ' + st.n + ' ' + st.what : '太多了，用了 ' + st.n + ' ' + st.what); }
   else if (b.hasAttribute('data-shstop')) { var ok2 = st.pos + 2 >= st.zx && st.pos - 2 <= st.zx + st.zw; shFeed(ok2, ok2 ? '抓得剛剛好！' : '差一點點'); }
   else if (b.hasAttribute('data-shseq')) { var v = g('data-shseq'); if (v === st.seq[st.i]) { var sp = $('#shq').children[st.i]; sp && sp.classList.add('dn'); st.i++; sfx(); b.disabled = true; b.style.opacity = .4; if (st.i >= st.seq.length) shFeed(!st.err || st.err < 2, st.err ? '做完了，不過有點亂' : '順序完全正確！'); } else { st.err = (st.err || 0) + 1; $('#shw').textContent = '順序不對，再看一下食譜。'; if (st.err >= 3) shFeed(false, '步驟弄錯太多次了'); } }
-  else if (b.hasAttribute('data-shpk')) { var okp = +g('data-shpk') === st.ans; shFeed(okp, okp ? '答對了！' : '再想想：正確答案是「' + st.opts[st.ans] + '」'); }
+  else if (b.hasAttribute('data-shpk')) { var okp = +g('data-shpk') === st.ans; shFeed(okp, okp ? '答對了！' : '再想想：正確答案是「' + st.opts[st.ans] + '」' + (st.why ? '。' + st.why : '')); }
   else if (b.hasAttribute('data-shnext')) { sfx(); shOrder(); }
   else if (b.hasAttribute('data-shfav')) { var f = +g('data-shfav'); G.state().fav[SH.id] = f; sfx(); save(); $('#shfav').querySelectorAll('button').forEach(function (x, i) { x.style.color = i < f ? '#EF476F' : '#C8D6DA'; }); }
   else if (b.hasAttribute('data-shquit')) { shStop(); SH.res = null; sfx(); openShift(); }
   else if (b.hasAttribute('data-shmore')) { sfx(); openShift(); }
 });
-window.openShift = openShift; window.SH = SH;
+window.openShift = openShift; window.SH = SH; window.mgGen = mgGen;
 
 /* ---- 開拓新島、店貓店狗 ---- */
 (function () { var st = document.createElement('style'); st.textContent = '.pin[data-hide]{display:none !important}.isl-card{border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin:8px 0;background:#fff}.isl-card.here{border-color:#12343B;background:#FFF3C4}.isl-card h3{margin:0 0 2px}'; document.head.appendChild(st); })();
