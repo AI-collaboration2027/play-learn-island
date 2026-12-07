@@ -62,9 +62,9 @@ var GAMES = [
   { id: 'math-class', name: '數學小教室（課綱預演）', url: './money-island/', status: 'play', age: '小學高年級', tags: ['數學', '國中高中預演'],
     learn: '用自己的遊戲數字驗證百分率、複利、方程式，並提早看看國中、高中數學在學什麼。',
     btn: '到小小財富島使用',
-    note: '數學小教室放在小小財富島裡：進遊戲後，在月報或投資面板按「數學小教室」，就能用你自己的遊戲數字練習。' },
-  { id: 'lemonade', name: '檸檬水攤 3D', url: '', status: 'soon', age: '小學中高年級', tags: ['職業體驗', '小店經營'],
-    learn: '體驗榨檸檬汁、服務客人到結算的小店一天，探索餐飲與小店經營的職業興趣。' }
+    note: '數學小教室放在小小財富島裡：進遊戲後，在月報或投資面板按「數學小教室」，就能用你自己的遊戲數字練習。另外，檸檬水攤 3D 裡有第四單元「配方的比與比值」。' },
+  { id: 'lemonade', name: '檸檬水攤 3D', url: './lemonade/', status: 'play', age: '小學中高年級', tags: ['職業體驗', '小店經營', '比與比值'],
+    learn: '經營 3 天小攤位：看天氣進貨、調配方、訂價、服務客人、算帳，探索餐飲與小店經營的職業。內含數學小教室「配方的比與比值」。' }
 ];
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 document.title = PLATFORM_NAME; document.getElementById('pname').textContent = PLATFORM_NAME;
