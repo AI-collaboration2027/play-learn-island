@@ -1231,10 +1231,10 @@ var Scene3D = (function () {
     } else if (ph === 'k') {
       var dd = S.days[d], lg = dd.led;
       h += '<div class="card"><b>🧾 今天的帳</b><table><tr><td>賣杯收入</td><td>+' + lg.rev + '</td></tr><tr><td>今天進貨</td><td>−' + lg.buy + '</td></tr><tr><td>杯子費</td><td>−' + lg.cups + '</td></tr><tr><td>攤位費</td><td>−' + lg.rent + '</td></tr>' + (lg.fine ? '<tr><td>罰款</td><td>−' + lg.fine + '</td></tr>' : '') + '</table>' +
-        '<div class="sm">賣了 ' + dd.sold + ' 杯・平均滿意度 ' + dd.avgSat + '・氣跑 ' + dd.timeouts + ' 位・賣完沒貨 ' + dd.soldout + ' 位・浪費食材 $' + dd.waste + '</div><b>用心算：今天的現金增加了多少？（收入 − 各種支出）</b><div class="row"><input id="kv" type="number" inputmode="numeric" placeholder="輸入答案"><button class="go" id="kb">送出</button></div></div>';
+        '<div class="sm">賣了 ' + dd.sold + ' 杯・平均滿意度 ' + dd.avgSat + '・氣跑 ' + dd.timeouts + ' 位・賣完沒貨 ' + dd.soldout + ' 位・浪費食材 $' + dd.waste + '</div><b>用心算：今天的現金增加了多少？（收入 − 各種支出）</b><div class="row"><input id="kv" type="text" inputmode="text" autocomplete="off" placeholder="輸入答案，虧錢要加負號，例如 -40"><button class="go" id="kb">送出</button></div></div>';
     } else if (ph === 'e') {
       var d2 = S.days[d];
-      h += '<div class="card"><b>' + (d2.right ? '✔ 算對了！' : '✘ 差一點，正確答案是 ' + money(d2.cash)) + '</b><div class="sm">今天現金變化 ' + money(d2.cash) + '・口碑 ' + (d2.repDelta >= 0 ? '+' : '') + d2.repDelta + '（現在 ' + d2.rep + '）</div>' + tip(d2) + '<button class="go" id="next">' + (d >= 2 ? '看成績' : '明天繼續') + '</button></div>';
+      h += '<div class="card"><b>' + (d2.right ? '✔ 算對了！' : '✘ 差一點，你答 ' + money(d2.guess) + '，正確答案是 ' + money(d2.cash)) + '</b><div class="sm">今天現金變化 ' + money(d2.cash) + '・口碑 ' + (d2.repDelta >= 0 ? '+' : '') + d2.repDelta + '（現在 ' + d2.rep + '）</div>' + tip(d2) + '<button class="go" id="next">' + (d >= 2 ? '看成績' : '明天繼續') + '</button></div>';
     } else if (ph === 'done') {
       el.className = 'sheet full';
       var rp = L.replay(seed, tier, log), r = rp.ok ? rp.res : L.result(S);
@@ -1323,6 +1323,7 @@ var Scene3D = (function () {
   }
 
   /* ---------- 開始畫面 ---------- */
+  var kGuess = 0;
   function startScreen() {
     var el = $('#start'); el.hidden = false;
     var sv = lsGet(SAVE), can = sv && sv.log && sv.seed;
@@ -1537,7 +1538,7 @@ var Scene3D = (function () {
     if (b.id === 'wash') { washOpen = !washOpen; if (window.Scene3D) Scene3D.act('washOpen', washOpen); render(); return; }
     if (D.ws) { if (D.ws === 'reset') washSteps = []; else if (washSteps.length < 5) { washSteps.push(D.ws); if (window.Scene3D) Scene3D.act('wash', D.ws, L.WASH[washSteps.length - 1] === D.ws); } render(); return; }
     if (b.id === 'serve') { serve(); return; }
-    if (b.id === 'kb') { var kv = $('#kv').value; if (kv === '') { notice = '⚠ 先輸入答案'; render(); return; } act({ a: 'k', v: parseInt(kv, 10) }); render(); return; }
+    if (b.id === 'kb') { var kv = $('#kv').value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[−﹣－–—‐‑]/g, '-').replace(/[\s$＄,，]/g, ''); if (!/^[-+]?\d+$/.test(kv)) { notice = '⚠ 請輸入整數，例如 120 或 -40（虧錢要加負號）'; render(); return; } kGuess = parseInt(kv, 10); act({ a: 'k', v: kGuess }); render(); return; }
     if (b.id === 'next') { act({ a: 'e' }); render(); if (S.ph === 'done') { Sfx.play('win'); finish(); } return; }
   });
 
