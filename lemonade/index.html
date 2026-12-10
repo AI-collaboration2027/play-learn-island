@@ -242,7 +242,7 @@ return C;
  * 任何規則或數字表的改動都要把 VER 加一，舊的紀錄就會被拒絕。 */
 (function (root) {
   'use strict';
-  var VER = 1;
+  var VER = 2;
   var START = 300;           // 起始現金
   var DAYS = 3;              // 一局三個營業日
   var WAVES = 4;             // 每天四波客人
@@ -266,9 +266,9 @@ return C;
   };
   var BASE = ['lemon', 'orange', 'berry', 'mint', 'sugar', 'honey', 'water', 'ice', 'soda'];   // 排名局固定只能用這 9 種
   var ORDER = BASE.concat(['passion', 'peach']);
-  // 食材放到明天的損耗（百分比）：冰塊、草莓、薄荷全壞，檸檬柳橙壞三成
-  var SPOIL = { ice: 100, berry: 100, mint: 100, lemon: 30, orange: 30, passion: 30, peach: 60 };
-  var SPOIL_FR = { ice: 60, berry: 40, mint: 40, lemon: 10, orange: 10, passion: 10, peach: 25 };   // 有小冰箱
+  // 食材放到明天的損耗（百分比）：沒有冰箱用保冷箱，冰塊隔夜化掉一半，草莓、薄荷會蔫；檸檬柳橙放得久。糖和蜂蜜不會壞
+  var SPOIL = { ice: 50, berry: 25, mint: 35, lemon: 5, orange: 5, passion: 8, peach: 20 };
+  var SPOIL_FR = { ice: 15, berry: 8, mint: 12, lemon: 2, orange: 2, passion: 3, peach: 6 };   // 有小冰箱
 
   var WX = ['rain', 'cool', 'cloudy', 'sunny', 'hot'];
   var WX_NAME = ['下雨', '涼爽', '多雲', '晴天', '大熱天'];
@@ -319,7 +319,7 @@ return C;
     umbrella: { n: '大遮陽傘', cost: 120, shop: 0, d: '排隊的客人比較涼快，願意多等一下（耐心 +1）。' },
     sign:     { n: '彩色招牌', cost: 160, shop: 0, d: '更多路人看到你，客人多 10%。' },
     sink:     { n: '洗手台',   cost: 150, shop: 0, d: '開店時衛生多 15 分，做一杯只扣 1 分。' },
-    fridge:   { n: '小冰箱',   cost: 200, shop: 0, d: '食材隔天比較不會壞（冰塊、草莓只壞四到六成）。' },
+    fridge:   { n: '小冰箱',   cost: 200, shop: 0, d: '有冰箱，食材隔天幾乎不會壞（冰塊只化一成多，草莓薄荷也撐得住）。' },
     staff:    { n: '第二位店員', cost: 300, shop: 1, d: '一波最多能多服務 2 位客人（要先有小攤位）。' }
   };
   var UP_ORDER = ['umbrella', 'sign', 'sink', 'fridge', 'staff'];
@@ -1561,6 +1561,10 @@ var Scene3D = (function () {
     if (last.a === 'r') { draftR = JSON.parse(JSON.stringify(last.p)); if (last.p2) { draftR2 = JSON.parse(JSON.stringify(last.p2)); draft2On = true; } }
     save(); render();
   }
+  function spoilText() {
+    var fr = S.cfg && S.cfg.up.fridge, T = fr ? L.SPOIL_FR : L.SPOIL, ks = ['ice', 'berry', 'mint', 'lemon', 'orange'].filter(function (k) { return availOf().indexOf(k) >= 0; });
+    return (fr ? '有小冰箱：' : '用保冷箱放過夜：') + ks.map(function (k) { return L.ING[k].n + '隔天約壞 ' + T[k] + '%'; }).join('、') + '。糖和蜂蜜不會壞。';
+  }
   function nbNote(d) { if (!S.cfg || !(S.cfg.nb > 0)) return ''; var rent = L.TIERS[S.tier].rent + S.cfg.rentAdd; return '<div class="card"><b>🛡 新手保護</b><div class="sm">前幾局攤位費打折，今天攤位費只要 $' + rent + '。越玩越熟，優惠會慢慢退場。</div></div>'; }
   function totalBuy() { var c = 0; for (var k in draftQ) c += draftQ[k] * L.bagCost(S, S.day, k); return c; }
 
@@ -1577,7 +1581,7 @@ var Scene3D = (function () {
       var ch = EVCH[S.ev[d]];
       h += wxBox(d) + '<div class="card"><b>你要怎麼做？</b>' + ch.map(function (t, i) { return '<button class="opt" data-c="' + i + '">' + t + '</button>'; }).join('') + '</div>';
     } else if (ph === 'b') {
-      h += wxBox(d) + nbNote(d) + reserveBox(d, null) + cookCard(d) + planCard(d) + '<div class="card"><b>🛒 進貨</b><div class="sm">一袋 10 份。' + (S.cfg && S.cfg.up.fridge ? '有小冰箱：冰塊、草莓、薄荷明天會壞四到六成，檸檬和柳橙只壞一成。' : '冰塊、草莓、薄荷明天會壞光；檸檬和柳橙會壞三成。') + '買太多會浪費，買太少會賣完。</div>' + L.ORDER.filter(function (k) { return !L.ING[k].free && availOf().indexOf(k) >= 0; }).map(function (k) {
+      h += wxBox(d) + nbNote(d) + reserveBox(d, null) + cookCard(d) + planCard(d) + '<div class="card"><b>🛒 進貨</b><div class="sm">一袋 10 份。' + spoilText() + '買太多會浪費，買太少會賣完。</div>' + L.ORDER.filter(function (k) { return !L.ING[k].free && availOf().indexOf(k) >= 0; }).map(function (k) {
         var c = L.bagCost(S, d, k), q = draftQ[k] || 0;
         return '<div class="ing"><span class="ie">' + EMO[k] + '</span><span class="in">' + L.ING[k].n + '<small>$' + c + '/袋・庫存 ' + S.stock[k] + ' 份</small></span><span><button data-bq="' + k + '" data-v="-1">−</button> <b>' + q + '</b> 袋 <button data-bq="' + k + '" data-v="1">＋</button></span></div>';
       }).join('') + '<div class="sm">水免費、不用買。</div><div class="total">本次花費 ' + money(totalBuy()) + '（現金 ' + money(S.cash) + '）</div><button class="go" id="buy">買好了，去調配方</button></div>';
@@ -1672,7 +1676,7 @@ var Scene3D = (function () {
   function tip(d) {
     var t = [];
     if (d.soldout > 2) t.push('有 ' + d.soldout + ' 位客人因為賣完而離開：明天可以多進一點貨。');
-    if (d.waste > 40) t.push('浪費了 $' + d.waste + ' 的食材：冰塊、草莓、薄荷隔天會壞掉，少買一點。');
+    if (d.waste > 40) t.push('浪費了 $' + d.waste + ' 的食材：冰塊會化、草莓薄荷會蔫，下次少買一點。');
     if (d.timeouts > 1) t.push('有 ' + d.timeouts + ' 位急性子被氣跑：先服務「⏱急」的客人。');
     if (d.hyg < 50) t.push('衛生只剩 ' + d.hyg + '：中途洗一次手，客人比較放心。');
     if (d.nobuy > d.sold) t.push('不少客人看了價格沒買：價格可能太高，或口味不合。');
