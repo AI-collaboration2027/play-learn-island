@@ -347,7 +347,15 @@ var COS_RAW = {
   deco3: [['d3_none', '沒有壁飾', 0, 'none'], ['d3_poster', '海報', 70, 'poster', '#F28AB0'], ['d3_clock', '掛鐘', 140, 'clock', '#FFFFFF'], ['d3_paint', '畫作', 500, 'painting', '#2D8FD5'], ['d3_window', '海景窗', 1200, 'window', '#7CD6FF'], ['d3_banner', '勳章旗', 2200, 'banner', '#E0455B'], ['d3_chandelier', '水晶吊燈', 7000, 'chandelier', '#FFE27A']]
 };
 var COSMETICS = [], COS_BY = {};
-COS_SLOTS.forEach(function (sl) { COS_RAW[sl.id].forEach(function (a) { var it = { id: a[0], slot: sl.id, name: a[1], cost: a[2], kind: a[3], c1: a[4] || '', c2: a[5] || '' }; COSMETICS.push(it); COS_BY[it.id] = it; }); });
+/* 檸檬水攤聯名造型：看「檸檬水攤」店面等級解鎖（讀同一個網站的 xxcfd-lemon-meta）。免費、不能用金幣買，也不會進入排行榜的紀錄。 */
+COS_RAW.outfit.push(['out_lemon', '檸檬小圍裙', 0, 'overall', '#FFD23F', '#FFFFFF', 1], ['out_lemonboss', '人氣店長制服', 0, 'chef', '#FFF3B0', '#F2C300', 3]);
+COS_RAW.acc.push(['acc_lemoncap', '檸檬黃帽', 0, 'cap', '#FFD23F', '', 1], ['acc_lemoncrown', '檸檬小皇冠', 0, 'crown', '#F6E05E', '', 3]);
+COS_RAW.pet.push(['pet_lemonbird', '檸檬小鳥', 0, 'bird', '#FFE27A', '', 2]);
+COS_RAW.deco1.push(['d1_lemontree', '檸檬盆栽', 0, 'plant', '#F2D13D', '', 2]);
+COS_RAW.wall.push(['wall_lemon', '檸檬黃牆', 0, 'gradient', '#FFF3B0', '#FFD23F', 3]);
+var LEMON_NAMES = ['', '小攤位', '小店面', '人氣商店'];
+function lemonLv() { try { var m = JSON.parse(localStorage.getItem('xxcfd-lemon-meta')); var v = m && typeof m.shop === 'number' ? Math.floor(m.shop) : 0; return Math.max(0, Math.min(3, v)); } catch (e) { return 0; } }
+COS_SLOTS.forEach(function (sl) { COS_RAW[sl.id].forEach(function (a) { var it = { id: a[0], slot: sl.id, name: a[1], cost: a[2], kind: a[3], c1: a[4] || '', c2: a[5] || '', lock: a[6] || 0 }; COSMETICS.push(it); COS_BY[it.id] = it; }); });
 
 
 var BADGES = {
@@ -551,9 +559,9 @@ function buyHonor() {
   var c = honorCost(); if (S.cash < c) return no('現金不夠'); S.cash -= c; S.honor = (S.honor || 0) + 1; S.joy = clamp(S.joy + 10, 0, 100);
   if (S.honor >= 3) award('legacy'); return yes('「' + HONOR_NAMES[(S.honor - 1) % HONOR_NAMES.length] + '」落成了！');
 }
-function owns(id) { return !!COS_BY[id] && (COS_BY[id].cost === 0 || !!S.own[id]); }
+function owns(id) { var it = COS_BY[id]; if (!it) return false; if (it.lock) return lemonLv() >= it.lock; return it.cost === 0 || !!S.own[id]; }
 function buyCosmetic(id) {
-  var it = COS_BY[id]; if (!it) return no('沒有這個商品'); if (owns(id)) return no('你已經有了');
+  var it = COS_BY[id]; if (!it) return no('沒有這個商品'); if (it.lock) return no('這是檸檬水攤聯名造型：把檸檬水攤開到「' + LEMON_NAMES[it.lock] + '」就會解鎖'); if (owns(id)) return no('你已經有了');
   if (S.cash < it.cost) return no('現金不夠');
   S.cash -= it.cost; S.own[id] = S.m + 1; S.joy = clamp(S.joy + (it.cost >= 500 ? 6 : 3), 0, 100);
   var n = 0; for (var k in S.own) n++; if (n >= 10) award('styled');
@@ -2784,7 +2792,7 @@ function hmDraw() {
   var sc = list.scrollTop, h = '';
   G.COSMETICS.filter(function (x) { return x.slot === HM.tab; }).forEach(function (it) {
     var own = G.owns(it.id), on = eq[it.slot] === it.id, short = it.cost - S.cash;
-    h += '<div class="hm-it' + (on ? ' eqp' : '') + '">' + hmPreview(it) + '<b>' + esc(it.name) + '</b>' + (on ? '<span class="pos" style="font-weight:700">已裝備</span>' : own ? '<button class="btn sm ghost" data-eq="' + it.id + '">' + (HM.grp === 'me' ? '穿上' : '擺上') + '</button>' : '<button class="btn sm coin2" data-buy="' + it.id + '" ' + (short > 0 ? 'disabled' : '') + '>' + n0(it.cost) + ' 金幣' + (short > 0 ? '<small style="display:block;font-weight:500">還差 ' + n0(short) + '</small>' : '') + '</button>') + '</div>';
+    h += '<div class="hm-it' + (on ? ' eqp' : '') + '">' + hmPreview(it) + '<b>' + esc(it.name) + '</b>' + (on ? '<span class="pos" style="font-weight:700">已裝備</span>' : own ? '<button class="btn sm ghost" data-eq="' + it.id + '">' + (HM.grp === 'me' ? '穿上' : '擺上') + '</button>' : '' + (it.lock ? '<span class="sub" style="font-size:12px">🍋 檸檬水攤<br>開到「' + LEMON_NAMES[it.lock] + '」解鎖</span>' : '<button class="btn sm coin2" data-buy="' + it.id + '" ' + (short > 0 ? 'disabled' : '') + '>' + n0(it.cost) + ' 金幣' + (short > 0 ? '<small style="display:block;font-weight:500">還差 ' + n0(short) + '</small>' : '') + '</button>')) + '</div>';
   });
   list.innerHTML = '<div class="hm-grid">' + h + '</div>'; list.scrollTop = sc;
   var cash = $('#hm-cash'); if (cash) cash.textContent = '現金 ' + n0(S.cash);
