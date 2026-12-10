@@ -37,6 +37,7 @@ button.lnk{border:0;background:none;color:var(--tfg);text-decoration:underline;p
 .total,.meter{margin:8px 0;font-weight:700}.warn{background:var(--wbg);color:var(--warn);border:1px solid var(--warn);border-radius:12px;padding:8px 10px;margin:8px 0}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffd34d,#ffb300);transition:width .5s}
 .pill2{display:inline-block;padding:5px 11px;border-radius:999px;background:var(--hi);font-weight:800;font-size:14px}
+.back{background:none;border:0;color:var(--sub);font-weight:800;padding:6px 2px;font-size:14px;cursor:pointer}
 .rcp{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}.rcp .rt{font-weight:800;margin-bottom:3px}.rcp .go{margin-top:8px}
 .up{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.up:last-child{border-bottom:0}.up .ue{font-size:26px;flex:none}.up .ut{flex:1;min-width:0}.up .ut small{display:block;color:var(--sub);font-weight:500;font-size:12.5px;margin-top:2px}
 .tagok{color:var(--acc2);font-weight:800;white-space:nowrap}.shh{margin:6px 0 10px;font-size:22px}
@@ -668,7 +669,7 @@ return C;
     var m = metaFix(meta), sh = SHOPS[m.shop], types = CT_CAREER.filter(function (k) { return CT_MIN_SHOP[k] <= m.shop; });
     var season = m.runs % 4, av = availFor(m.fame), crave = SEASONS[season].crave;
     return { shop: m.shop, up: JSON.parse(JSON.stringify(m.up)), fame: m.fame, season: season, fest: m.fame >= FEST_FAME, avail: av,
-      cap: sh.capAdd + (m.up.staff ? 2 : 0), mult: Math.floor(sh.mult * (m.up.sign ? 110 : 100) / 100), rentAdd: sh.rentAdd, pt: sh.pt, menu2: sh.menu2, types: types,
+      cap: sh.capAdd + (m.up.staff ? 2 : 0), mult: Math.floor(sh.mult * (m.up.sign ? 110 : 100) / 100), rentAdd: sh.rentAdd - (m.shop === 0 ? 10 : 0) - Math.max(0, 24 - 8 * m.runs), nb: Math.max(0, 24 - 8 * m.runs), pt: sh.pt, menu2: sh.menu2, types: types,
       crave: av.indexOf(crave) >= 0 ? crave : null, rep0: clamp(50 + Math.floor(m.fame / 10), 50, 75) };
   }
   function nextShop(m) { return m.shop + 1 < SHOPS.length ? SHOPS[m.shop + 1] : null; }
@@ -824,7 +825,8 @@ var Scene3D = (function () {
     if (o.scarf) { var sf = new T.Mesh(new T.TorusGeometry(0.17, 0.05, 6, 14), lam(0xffc83d)); sf.rotation.x = Math.PI / 2; sf.position.y = 0.55; P.body.add(sf); box(P.body, 0.07, 0.3, 0.05, 0xffc83d, 0.1, 0.4, 0.2, false); }
     if (o.hat === 'band') { var bd = new T.Mesh(new T.TorusGeometry(r * 1.04, 0.03, 6, 16), lam(0xffffff)); bd.rotation.x = Math.PI / 2; bd.position.y = r * 0.35; P.head.add(bd); }
     if (o.glasses) { [-1, 1].forEach(function (sg) { var gl = new T.Mesh(new T.TorusGeometry(r * 0.24, 0.016, 6, 14), lam(0x3b2a20)); gl.position.set(sg * r * 0.42, 0.02, r * 1.0); P.head.add(gl); }); }
-    if (o.apron) { box(P.body, 0.34, 0.42, 0.05, 0xffffff, 0, 0.22, 0.22, false); }
+    if (o.apron) { box(P.body, 0.34, 0.42, 0.05, o.apronC != null ? o.apronC : 0xffffff, 0, 0.22, 0.22, false); }
+    if (o.hat === 'crown') { cyl(P.head, r * 0.92, r * 0.98, 0.12, o.hatC || 0xf6e05e, 0, r * 0.82, 0, true, 14); for (var cq = 0; cq < 5; cq++) { var ca = cq / 5 * Math.PI * 2; add(P.head, geo('cone', 0.07, 0.17, 6), lam(o.hatC || 0xf6e05e), Math.sin(ca) * r * 0.8, r * 0.82 + 0.14, Math.cos(ca) * r * 0.8, false); } }
     if (o.tie) { box(P.body, 0.05, 0.3, 0.03, 0xef5b4b, 0, 0.32, 0.245, false); }
     g.scale.set(s, s, s); g.userData.P = P; g.userData.r = r;
     g.traverse(function (m) { if (m.isMesh) m.userData.person = true; });
@@ -1086,10 +1088,11 @@ var Scene3D = (function () {
     if (!ok) return; applyShop();
     if (!first && lv > prev) { for (var i = 0; i < 6; i++) (function (j) { after(0.1 + j * 0.18, function () { puff(rnd(-3.5, 3.5), rnd(2.2, 4.2), rnd(0.5, 2.5), '⭐'); }); })(i); emit('win'); }
   }
-  function setBoss(col) {
-    if (!ok || col == null || G.bossCol === col) return; G.bossCol = col;
+  function setBoss(b) {
+    if (!ok || b == null) return; if (typeof b === 'number') b = { shirt: b, hat: 'cap', hatC: b };
+    var key = JSON.stringify(b); if (G.bossKey === key) return; G.bossKey = key;
     var old = G.me, pos = old.position.clone(); G.stand.remove(old);
-    var me = person({ shirt: col, hat: 'cap', hatC: col, apron: true, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.copy(pos); G.stand.add(me); me.userData.t = old.userData.t || 0; me.userData.P.face.material = faceMat('happy');
+    var me = person({ shirt: b.shirt, hat: b.hat || 'cap', hatC: b.hatC != null ? b.hatC : b.shirt, apron: true, apronC: b.apronC, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.copy(pos); G.stand.add(me); me.userData.t = old.userData.t || 0; me.userData.P.face.material = faceMat('happy');
     if (G.foam && G.foam.parent) G.foam.parent.remove(G.foam); me.add(G.foam); G.me = me;
   }
   function setTarget() {
@@ -1413,8 +1416,15 @@ var Scene3D = (function () {
       });
     } catch (e) { }
   }
-  function islandLook() { var o = lsGet('xxcfd-save-v1'); if (!o || typeof o.hat !== 'number' || !HATC[o.hat]) return null; return { color: HATC[o.hat], name: typeof o.name === 'string' ? o.name.slice(0, 12) : '' }; }
-  function applyLook() { var o = islandLook(); if (o && window.Scene3D && Scene3D.ok() && Scene3D.setBoss) { try { Scene3D.setBoss(parseInt(o.color.slice(1), 16)); } catch (e) { } } }
+  function hexNum(c, d) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? parseInt(c.slice(1), 16) : d; }
+  function islandLook() {
+    var o = lsGet('xxcfd-save-v1'); if (!o || typeof o.hat !== 'number' || !HATC[o.hat]) return null;
+    var lk = lsGet('xxcfd-lemon-look') || {};   // 財富島存檔時順便寫的「目前穿搭」：衣服、帽子顏色
+    var hatc = hexNum(lk.hat, parseInt(HATC[o.hat].slice(1), 16)), oc = lk.outfit || {}, ac = lk.acc || {};
+    var boss = { shirt: hexNum(oc.c1, hatc), apronC: (oc.kind === 'overall' || oc.kind === 'chef') ? hexNum(oc.c2, 0xffffff) : 0xffffff, hat: ac.kind === 'crown' ? 'crown' : 'cap', hatC: (ac.kind === 'crown' || ac.kind === 'cap') ? hexNum(ac.c1, hatc) : hatc };
+    return { color: HATC[o.hat], name: typeof o.name === 'string' ? o.name.slice(0, 12) : '', boss: boss };
+  }
+  function applyLook() { var o = islandLook(); if (o && window.Scene3D && Scene3D.ok() && Scene3D.setBoss) { try { Scene3D.setBoss(o.boss); } catch (e) { } } }
   function capOf() { return L.CAP + (S && S.cfg ? S.cfg.cap : 0); }
   function availOf() { return S && S.cfg ? S.cfg.avail : L.BASE; }
   var RE = { lemon: '🍋', sugar: '🍬', ice: '🧊', water: '💧', orange: '🍊' };
@@ -1522,6 +1532,36 @@ var Scene3D = (function () {
           '<button class="go" data-cook="' + i + '">用這個配方</button></div>';
       }).join('') + '</div>';
   }
+
+  var planN = 12;
+  function planQ(r, n) {   // 要買幾袋才夠做 n 杯（扣掉庫存）
+    var q = {}, k; for (k in r) { if (L.ING[k].free || !(r[k] > 0)) continue; var need = Math.max(0, Math.ceil((r[k] * n - S.stock[k]) / 10)); if (need > 9) need = 9; if (need) q[k] = need; } return q;
+  }
+  function qCost(q) { var c = 0; for (var k in q) c += q[k] * L.bagCost(S, S.day, k); return c; }
+  function planCard(d) {
+    var info = L.recipeInfo(draftR), why = L.checkRecipe(draftR, availOf()), cc = L.CUP_COST, k;
+    for (k in draftR) if (!L.ING[k].free) cc += draftR[k] * L.bagCost(S, d, k) / 10;
+    var st2 = {}; for (k in S.stock) st2[k] = S.stock[k] + (draftQ[k] || 0) * 10;
+    var cups = why ? 0 : L.maxCups(st2, draftR), q = planQ(draftR, planN), need = qCost(q);
+    return '<div class="card"><b>🧮 先決定配方和杯數，再進貨</b><div class="sm">一杯 8 份。上面配方表不合意，就自己調；下面會馬上告訴你「買這些能做幾杯」。</div>' +
+      L.ORDER.filter(function (k) { return availOf().indexOf(k) >= 0; }).map(function (k) {
+        return '<div class="ing"><span class="ie">' + EMO[k] + '</span><span class="in">' + L.ING[k].n + '</span><span><button data-rq="' + k + '" data-v="-1">−</button> <b>' + (draftR[k] || 0) + '</b> 份 <button data-rq="' + k + '" data-v="1">＋</button></span></div>';
+      }).join('') + cupBar(draftR) + '<div class="meter">共 ' + info.parts + ' / 8 份・🍬 甜 ' + info.sweet + '・🍋 酸 ' + info.sour + '・🧊 涼 ' + info.cool + '</div>' + (why ? '<div class="warn">' + why + '</div>' : '<div class="ok">✔ 配方合格・每杯成本約 $' + cc.toFixed(0) + '</div>') +
+      (why ? '' : '<div class="row">我想賣 <button data-pn="-1">−</button> <b>' + planN + '</b> 杯 <button data-pn="1">＋</button></div><div class="sm">要買：' + (Object.keys(q).length ? Object.keys(q).map(function (k) { return EMO[k] + q[k] + '袋'; }).join(' ') + '，共 $' + need : '庫存就夠了') + '</div><button class="go" data-plan="1">照這個配方備料（' + planN + ' 杯）</button>') +
+      '<div class="total">' + (why ? '' : '現在選的食材可以做 <b>' + cups + '</b> 杯' + (cups ? '，全賣完約收 $' + (cups * price) + '、賺 $' + (cups * (price - cc)).toFixed(0) : '') + '。') + '</div></div>';
+  }
+  function undo() {
+    if (!S || (S.ph !== 'r' && S.ph !== 'p') || !log.length) return;
+    var last = log[log.length - 1], need = S.ph === 'r' ? 'b' : 'r'; if (last.a !== need) return;
+    var nS = L.newGame(seed, tier, S.cfg), i, bad = false;
+    for (i = 0; i < log.length - 1; i++) if (!L.apply(nS, log[i]).ok) bad = true;
+    if (bad) return;
+    S = nS; log.pop(); notice = '';
+    if (last.a === 'b') draftQ = JSON.parse(JSON.stringify(last.q || {}));
+    if (last.a === 'r') { draftR = JSON.parse(JSON.stringify(last.p)); if (last.p2) { draftR2 = JSON.parse(JSON.stringify(last.p2)); draft2On = true; } }
+    save(); render();
+  }
+  function nbNote(d) { if (!S.cfg || !(S.cfg.nb > 0)) return ''; var rent = L.TIERS[S.tier].rent + S.cfg.rentAdd; return '<div class="card"><b>🛡 新手保護</b><div class="sm">前幾局攤位費打折，今天攤位費只要 $' + rent + '。越玩越熟，優惠會慢慢退場。</div></div>'; }
   function totalBuy() { var c = 0; for (var k in draftQ) c += draftQ[k] * L.bagCost(S, S.day, k); return c; }
 
   /* ---------- 主畫面 ---------- */
@@ -1537,7 +1577,7 @@ var Scene3D = (function () {
       var ch = EVCH[S.ev[d]];
       h += wxBox(d) + '<div class="card"><b>你要怎麼做？</b>' + ch.map(function (t, i) { return '<button class="opt" data-c="' + i + '">' + t + '</button>'; }).join('') + '</div>';
     } else if (ph === 'b') {
-      h += wxBox(d) + reserveBox(d, null) + cookCard(d) + '<div class="card"><b>🛒 進貨</b><div class="sm">一袋 10 份。' + (S.cfg && S.cfg.up.fridge ? '有小冰箱：冰塊、草莓、薄荷明天會壞四到六成，檸檬和柳橙只壞一成。' : '冰塊、草莓、薄荷明天會壞光；檸檬和柳橙會壞三成。') + '買太多會浪費，買太少會賣完。</div>' + L.ORDER.filter(function (k) { return !L.ING[k].free && availOf().indexOf(k) >= 0; }).map(function (k) {
+      h += wxBox(d) + nbNote(d) + reserveBox(d, null) + cookCard(d) + planCard(d) + '<div class="card"><b>🛒 進貨</b><div class="sm">一袋 10 份。' + (S.cfg && S.cfg.up.fridge ? '有小冰箱：冰塊、草莓、薄荷明天會壞四到六成，檸檬和柳橙只壞一成。' : '冰塊、草莓、薄荷明天會壞光；檸檬和柳橙會壞三成。') + '買太多會浪費，買太少會賣完。</div>' + L.ORDER.filter(function (k) { return !L.ING[k].free && availOf().indexOf(k) >= 0; }).map(function (k) {
         var c = L.bagCost(S, d, k), q = draftQ[k] || 0;
         return '<div class="ing"><span class="ie">' + EMO[k] + '</span><span class="in">' + L.ING[k].n + '<small>$' + c + '/袋・庫存 ' + S.stock[k] + ' 份</small></span><span><button data-bq="' + k + '" data-v="-1">−</button> <b>' + q + '</b> 袋 <button data-bq="' + k + '" data-v="1">＋</button></span></div>';
       }).join('') + '<div class="sm">水免費、不用買。</div><div class="total">本次花費 ' + money(totalBuy()) + '（現金 ' + money(S.cash) + '）</div><button class="go" id="buy">買好了，去調配方</button></div>';
@@ -1545,7 +1585,7 @@ var Scene3D = (function () {
       var info = L.recipeInfo(draftR), why = L.checkRecipe(draftR, availOf()), why2 = (S.cfg && S.cfg.menu2 && draft2On) ? L.checkRecipe(draftR2, availOf()) : null;
       var cost = 0; for (var k in draftR) if (!L.ING[k].free) cost += draftR[k] * L.bagCost(S, d, k) / 10;
       var rcs = [draftR]; if (S.cfg && S.cfg.menu2 && draft2On) rcs.push(draftR2);
-      h += reserveBox(d, rcs) + '<div class="card"><b>🧪 配方工作台' + (S.cfg && S.cfg.menu2 ? '（招牌）' : '') + '</b><div class="sm">一杯要剛好 8 份。甜度、酸度、清涼度要配合客人的口味。</div>' + L.ORDER.filter(function (k) { return availOf().indexOf(k) >= 0; }).map(function (k) {
+      h += '<button class="back" id="back">← 回上一步（重新進貨）</button>' + reserveBox(d, rcs) + '<div class="card"><b>🧪 配方工作台' + (S.cfg && S.cfg.menu2 ? '（招牌）' : '') + '</b><div class="sm">一杯要剛好 8 份。甜度、酸度、清涼度要配合客人的口味。</div>' + L.ORDER.filter(function (k) { return availOf().indexOf(k) >= 0; }).map(function (k) {
         return '<div class="ing"><span class="ie">' + EMO[k] + '</span><span class="in">' + L.ING[k].n + '</span><span><button data-rq="' + k + '" data-v="-1">−</button> <b>' + (draftR[k] || 0) + '</b> 份 <button data-rq="' + k + '" data-v="1">＋</button></span></div>';
       }).join('') + '' + cupBar(draftR) + '<div class="meter">共 ' + info.parts + ' / 8 份・🍬 甜 ' + info.sweet + '・🍋 酸 ' + info.sour + '・🧊 涼 ' + info.cool + '</div><div class="sm">每杯食材成本約 $' + cost.toFixed(1) + '（另加杯子 $' + L.CUP_COST + '）</div>' + (why ? '<div class="warn">' + why + '</div>' : '<div class="ok">✔ 配方合格</div>') +
         ratioLine(draftR) +
@@ -1553,7 +1593,7 @@ var Scene3D = (function () {
     } else if (ph === 'p') {
       var rc = 0; for (var k2 in S.rec) if (!L.ING[k2].free) rc += S.rec[k2] * L.bagCost(S, d, k2) / 10; rc += L.CUP_COST;
       var rent = L.TIERS[S.tier].rent + (S.cfg ? S.cfg.rentAdd : 0), be = price > rc ? Math.ceil(rent / (price - rc)) : '賣不回本';
-      h += '<div class="card"><b>🏷️ 訂價</b><div class="sm">每杯成本約 $' + rc.toFixed(1) + '。太便宜賺很少，太貴客人不買。營業中每一波都可以再改價。</div><div class="price"><button data-pp="-1">−</button> <b>$' + price + '</b> <button data-pp="1">＋</button></div>' +
+      h += '<button class="back" id="back">← 回上一步（改配方）</button><div class="card"><b>🏷️ 訂價</b><div class="sm">每杯成本約 $' + rc.toFixed(1) + '。太便宜賺很少，太貴客人不買。營業中每一波都可以再改價。</div><div class="price"><button data-pp="-1">−</button> <b>$' + price + '</b> <button data-pp="1">＋</button></div>' +
         '<div class="sm">每杯賺 $' + (price - rc).toFixed(1) + '・攤位費 $' + rent + '，要賣 <b>' + be + '</b> 杯才打平（攤位費 ÷ 每杯賺的錢）</div><button class="go" id="pr">開店！</button></div>';
     } else if (ph === 's') {
       var cs = L.genWave(S, d, S.w), names = ['早上', '中午', '下午', '傍晚'], K = capOf() - (washSteps.length > 0 ? 1 : 0);
@@ -1885,6 +1925,9 @@ var Scene3D = (function () {
     if (b.id === 'again') { S = null; if (ranked && submitState === 'done') { try { localStorage.removeItem(SAVE); } catch (x) { } } notice = ''; render(); return; }
     if (b.id === 'same') { var s0 = seed, t0 = tier; ranked = false; game = null; begin(s0, t0, null, L.careerCfg(meta)); return; }
     if (D.c !== undefined) { act({ a: 'c', v: +D.c }); render(); return; }
+    if (b.id === 'back') { undo(); return; }
+    if (D.pn) { var nn2 = planN + +D.pn; if (nn2 >= 2 && nn2 <= 40) planN = nn2; render(); return; }
+    if (D.plan) { draftQ = planQ(draftR, planN); notice = '✔ 已幫你算好要買的袋數，確認後按「買好了」。'; render(); return; }
     if (D.cook !== undefined) { var cl = cookList(S.day)[+D.cook]; if (cl) { draftR = JSON.parse(JSON.stringify(cl.r)); draftQ = JSON.parse(JSON.stringify(cl.q)); price = cl.p; notice = '✔ 已幫你配好方、備好料（' + cl.n + ' 杯），確認後按「買好了」。'; } render(); return; }
     if (D.bq) { var nn = (draftQ[D.bq] || 0) + +D.v; if (nn >= 0 && nn <= 9) { var chg = nn !== (draftQ[D.bq] || 0); draftQ[D.bq] = nn; if (chg && window.Scene3D) Scene3D.act('bq', D.bq, +D.v, Object.assign({}, draftQ)); } render(); return; }
     if (b.id === 'buy') { var q2 = {}; for (var k in draftQ) if (draftQ[k]) q2[k] = draftQ[k]; var cst = totalBuy(); if (act({ a: 'b', q: q2 })) { if (window.Scene3D) Scene3D.act('bought', q2, cst); draftQ = {}; } render(); return; }
