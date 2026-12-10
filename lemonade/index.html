@@ -37,6 +37,7 @@ button.lnk{border:0;background:none;color:var(--tfg);text-decoration:underline;p
 .total,.meter{margin:8px 0;font-weight:700}.warn{background:var(--wbg);color:var(--warn);border:1px solid var(--warn);border-radius:12px;padding:8px 10px;margin:8px 0}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffd34d,#ffb300);transition:width .5s}
 .pill2{display:inline-block;padding:5px 11px;border-radius:999px;background:var(--hi);font-weight:800;font-size:14px}
+.stk{position:sticky;bottom:-10px;background:var(--glass);margin:8px -4px 0;padding:8px 4px 6px;border-top:1px solid var(--line);z-index:2}.stk .go{margin-top:6px}
 .back{background:none;border:0;color:var(--sub);font-weight:800;padding:6px 2px;font-size:14px;cursor:pointer}
 .rcp{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}.rcp .rt{font-weight:800;margin-bottom:3px}.rcp .go{margin-top:8px}
 .up{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.up:last-child{border-bottom:0}.up .ue{font-size:26px;flex:none}.up .ut{flex:1;min-width:0}.up .ut small{display:block;color:var(--sub);font-weight:500;font-size:12.5px;margin-top:2px}
@@ -1529,7 +1530,7 @@ var Scene3D = (function () {
         return '<div class="rcp"><div class="rt">' + (i === 0 ? '⭐ 最推薦　' : '') + recName(c.r) + '</div><div class="sm">每杯成本 $' + c.cc.toFixed(0) + '・建議賣 <b>$' + c.p + '</b>・每杯賺 <b>$' + (c.p - c.cc).toFixed(0) + '</b></div>' +
           '<div class="sm">備 <b>' + c.n + '</b> 杯：進貨 ' + Object.keys(c.q).map(function (k) { return EMO[k] + c.q[k] + '袋'; }).join(' ') + '，花 $' + c.buy + '</div>' +
           '<div class="sm">全部賣完收入 $' + (c.n * c.p) + '，賺 <b>$' + c.allGain.toFixed(0) + '</b>（還沒扣攤位費 $' + c.rent + '）。通常能賣約 ' + Math.round(c.sold * (S.cfg ? S.cfg.mult / 100 : 1)) + ' 杯。</div>' +
-          '<button class="go" data-cook="' + i + '">用這個配方</button></div>';
+          '<button class="go" data-cook="' + i + '">照這個配方備料（還沒付錢）</button></div>';
       }).join('') + '</div>';
   }
 
@@ -1584,7 +1585,7 @@ var Scene3D = (function () {
       h += wxBox(d) + nbNote(d) + reserveBox(d, null) + cookCard(d) + planCard(d) + '<div class="card"><b>🛒 進貨</b><div class="sm">一袋 10 份。' + spoilText() + '買太多會浪費，買太少會賣完。</div>' + L.ORDER.filter(function (k) { return !L.ING[k].free && availOf().indexOf(k) >= 0; }).map(function (k) {
         var c = L.bagCost(S, d, k), q = draftQ[k] || 0;
         return '<div class="ing"><span class="ie">' + EMO[k] + '</span><span class="in">' + L.ING[k].n + '<small>$' + c + '/袋・庫存 ' + S.stock[k] + ' 份</small></span><span><button data-bq="' + k + '" data-v="-1">−</button> <b>' + q + '</b> 袋 <button data-bq="' + k + '" data-v="1">＋</button></span></div>';
-      }).join('') + '<div class="sm">水免費、不用買。</div><div class="total">本次花費 ' + money(totalBuy()) + '（現金 ' + money(S.cash) + '）</div><button class="go" id="buy">買好了，去調配方</button></div>';
+      }).join('') + '<div class="sm">水免費、不用買。</div></div><div class="stk"><div class="total">本次花費 ' + money(totalBuy()) + '（現金 ' + money(S.cash) + '）</div><button class="go" id="buy">✔ 買好了，去調配方 →</button></div>';
     } else if (ph === 'r') {
       var info = L.recipeInfo(draftR), why = L.checkRecipe(draftR, availOf()), why2 = (S.cfg && S.cfg.menu2 && draft2On) ? L.checkRecipe(draftR2, availOf()) : null;
       var cost = 0; for (var k in draftR) if (!L.ING[k].free) cost += draftR[k] * L.bagCost(S, d, k) / 10;
@@ -1931,8 +1932,8 @@ var Scene3D = (function () {
     if (D.c !== undefined) { act({ a: 'c', v: +D.c }); render(); return; }
     if (b.id === 'back') { undo(); return; }
     if (D.pn) { var nn2 = planN + +D.pn; if (nn2 >= 2 && nn2 <= 40) planN = nn2; render(); return; }
-    if (D.plan) { draftQ = planQ(draftR, planN); notice = '✔ 已幫你算好要買的袋數，確認後按「買好了」。'; render(); return; }
-    if (D.cook !== undefined) { var cl = cookList(S.day)[+D.cook]; if (cl) { draftR = JSON.parse(JSON.stringify(cl.r)); draftQ = JSON.parse(JSON.stringify(cl.q)); price = cl.p; notice = '✔ 已幫你配好方、備好料（' + cl.n + ' 杯），確認後按「買好了」。'; } render(); return; }
+    if (D.plan) { draftQ = planQ(draftR, planN); notice = '✔ 已幫你算好要買的袋數。還沒付錢，確認後按最下面的「買好了」。'; render(); return; }
+    if (D.cook !== undefined) { var cl = cookList(S.day)[+D.cook]; if (cl) { draftR = JSON.parse(JSON.stringify(cl.r)); draftQ = JSON.parse(JSON.stringify(cl.q)); price = cl.p; notice = '✔ 已幫你配好方、算好要買的料（' + cl.n + ' 杯）。還沒付錢，確認後按最下面的「買好了」。'; } render(); return; }
     if (D.bq) { var nn = (draftQ[D.bq] || 0) + +D.v; if (nn >= 0 && nn <= 9) { var chg = nn !== (draftQ[D.bq] || 0); draftQ[D.bq] = nn; if (chg && window.Scene3D) Scene3D.act('bq', D.bq, +D.v, Object.assign({}, draftQ)); } render(); return; }
     if (b.id === 'buy') { var q2 = {}; for (var k in draftQ) if (draftQ[k]) q2[k] = draftQ[k]; var cst = totalBuy(); if (act({ a: 'b', q: q2 })) { if (window.Scene3D) Scene3D.act('bought', q2, cst); draftQ = {}; } render(); return; }
     if (D.rq) { var m = (draftR[D.rq] || 0) + +D.v; if (m >= 0 && m <= 8) { var chg2 = m !== (draftR[D.rq] || 0); draftR[D.rq] = m; if (chg2 && window.Scene3D) Scene3D.act('rq', D.rq, +D.v, Object.assign({}, draftR)); } render(); return; }
