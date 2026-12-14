@@ -327,9 +327,9 @@ var COS_SLOTS = [
 var COS_DEFAULT = { hair: 'hair_short', outfit: 'out_tee', acc: 'acc_none', pet: 'pet_none', frame: 'frm_none', wall: 'wall_sand', floor: 'flr_wood', deco1: 'd1_none', deco2: 'd2_none', deco3: 'd3_none' };
 /* [id, 名稱, 價格, 繪製種類, 顏色1, 顏色2]  顏色由介面決定怎麼用 */
 var COS_RAW = {
-  hair: [['hair_short', '短髮', 0, 'short', '#5A3A22'], ['hair_bob', '鮑伯頭', 40, 'bob', '#2B2B33'], ['hair_pony', '馬尾', 60, 'ponytail', '#8A5A2B'], ['hair_curly', '捲捲頭', 90, 'curly', '#4A2E1A'], ['hair_spiky', '刺蝟頭', 120, 'spiky', '#1F1F26'],
+  hair: [['hair_short', '短髮', 0, 'short', '#5A3A22'], ['hair_girl', '小馬尾', 0, 'ponytail', '#5A3A22'], ['hair_bob', '鮑伯頭', 40, 'bob', '#2B2B33'], ['hair_pony', '馬尾', 60, 'ponytail', '#8A5A2B'], ['hair_curly', '捲捲頭', 90, 'curly', '#4A2E1A'], ['hair_spiky', '刺蝟頭', 120, 'spiky', '#1F1F26'],
     ['hair_bun', '丸子頭', 150, 'bun', '#B5651D'], ['hair_long', '長髮', 200, 'long', '#3A2A1E'], ['hair_mohawk', '龐克頭', 300, 'mohawk', '#E0455B'], ['hair_rainbow', '彩虹頭髮', 1200, 'bob', '#7C5CFF', '#2FC4B2'], ['hair_star', '星空長髮', 5000, 'long', '#1B2A6B', '#FFC83D']],
-  outfit: [['out_tee', '白 T 恤', 0, 'tee', '#FFFFFF'], ['out_hoodie', '連帽衫', 80, 'hoodie', '#4F7CF0'], ['out_overall', '吊帶褲', 120, 'overall', '#2D8FD5', '#FFC83D'], ['out_dress', '小洋裝', 160, 'dress', '#F28AB0'], ['out_hawaii', '夏威夷衫', 220, 'tee', '#2FC4B2', '#FFC83D'],
+  outfit: [['out_tee', '白 T 恤', 0, 'tee', '#FFFFFF'], ['out_skirt', '粉紅裙子', 0, 'dress', '#F28AB0'], ['out_hoodie', '連帽衫', 80, 'hoodie', '#4F7CF0'], ['out_overall', '吊帶褲', 120, 'overall', '#2D8FD5', '#FFC83D'], ['out_dress', '小洋裝', 160, 'dress', '#F28AB0'], ['out_hawaii', '夏威夷衫', 220, 'tee', '#2FC4B2', '#FFC83D'],
     ['out_rain', '黃雨衣', 300, 'hoodie', '#FFC83D'], ['out_chef', '廚師服', 450, 'chef', '#FFFFFF', '#E0455B'], ['out_captain', '船長制服', 800, 'captain', '#12343B', '#FFC83D'], ['out_suit', '小西裝', 1200, 'suit', '#2B3A55', '#E0455B'],
     ['out_astro', '太空服', 2500, 'astro', '#EEF3F5', '#2D8FD5'], ['out_dragon', '龍紋長袍', 6000, 'robe', '#B3261E', '#FFC83D'], ['out_royal', '王者披風', 12000, 'royal', '#6B2FBF', '#FFC83D']],
   acc: [['acc_none', '沒有配件', 0, 'none'], ['acc_glass', '圓框眼鏡', 50, 'glasses', '#2B2B33'], ['acc_cap', '棒球帽', 80, 'cap', '#E0455B'], ['acc_straw', '草帽', 120, 'straw', '#E8C77A'], ['acc_flower', '小花髮飾', 150, 'flower', '#F28AB0'], ['acc_bow', '蝴蝶領結', 200, 'bowtie', '#E0455B'],
@@ -2003,6 +2003,38 @@ return W;
 
 </script>
 <script>
+/* ===== 角色性別（玩學島共用）：第一次進任何遊戲選一次，存在 xxcfd-gender，之後可改 ===== */
+var XXGender = (function () {
+'use strict';
+var K = 'xxcfd-gender', G = {};
+var NAMES = { boy: '男孩', girl: '女孩', any: '不指定' };
+G.NAMES = NAMES;
+G.get = function () { try { var v = localStorage.getItem(K); return (v === 'boy' || v === 'girl' || v === 'any') ? v : null; } catch (e) { return null; } };
+G.set = function (v) { if (v !== 'boy' && v !== 'girl' && v !== 'any') return; try { localStorage.setItem(K, v); } catch (e) {} };
+G.open = function (cb, opt) {
+  opt = opt || {}; var old = document.getElementById('xx-gender'); if (old) old.remove();
+  var cur = G.get(), box = document.createElement('div'); box.id = 'xx-gender';
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(18,52,59,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  var card = document.createElement('div');
+  card.style.cssText = 'background:#fffaf0;color:#2d2a1f;border-radius:22px;padding:22px 18px 18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center';
+  card.innerHTML = '<div style="font-size:22px;font-weight:800;margin-bottom:6px">你是男孩還是女孩？</div><div style="font-size:14px;line-height:1.6;color:#6b6450;margin-bottom:14px">選一個當你的小店長。髮型和衣服之後都可以自己換，這裡也可以隨時再改。</div>';
+  var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
+  [['boy', '👦', '男孩'], ['girl', '👧', '女孩'], ['any', '🧒', '不指定']].forEach(function (o) {
+    var b = document.createElement('button'); b.type = 'button';
+    b.style.cssText = 'flex:1 1 90px;min-height:96px;border-radius:18px;border:3px solid ' + (cur === o[0] ? '#f2b705' : '#e6dcb8') + ';background:' + (cur === o[0] ? '#fff4c7' : '#fff') + ';font:inherit;font-size:17px;font-weight:700;color:#2d2a1f;cursor:pointer;padding:8px';
+    b.innerHTML = '<div style="font-size:40px;line-height:1.1">' + o[1] + '</div>' + o[2];
+    b.onclick = function () { G.set(o[0]); box.remove(); if (cb) cb(o[0]); };
+    row.appendChild(b);
+  });
+  card.appendChild(row);
+  if (!opt.first) { var c = document.createElement('button'); c.type = 'button'; c.textContent = '先不改'; c.style.cssText = 'margin-top:14px;border:0;background:none;font:inherit;font-size:14px;color:#6b6450;text-decoration:underline;cursor:pointer;min-height:36px'; c.onclick = function () { box.remove(); }; card.appendChild(c); }
+  box.appendChild(card); document.body.appendChild(box);
+};
+G.ensure = function (cb) { var g = G.get(); if (g) { if (cb) cb(g); return; } G.open(cb, { first: true }); };
+return G;
+})();
+</script>
+<script>
 /* ===== 雲端模組：暱稱加密碼登入、存檔、排行榜（沒設定時自動停用，遊戲照常以訪客玩） ===== */
 var Cloud = (function () {
 'use strict';
@@ -2212,7 +2244,7 @@ function beep(f, d, type, v) {
 function sfx(k) { if (k === 'coin') { beep(880, .09); setTimeout(function () { beep(1320, .14); }, 70); } else if (k === 'bad') { beep(220, .25, 'triangle'); } else if (k === 'win') { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, .2); }, i * 110); }); } else beep(660, .06, 'triangle', .04); }
 
 /* ---- 存檔 ---- */
-function writeLook() { try { var S = G.state(), f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; localStorage.setItem('xxcfd-lemon-look', JSON.stringify({ hat: hatColor(), outfit: f('outfit'), acc: f('acc') })); } catch (e) {} }   // 給檸檬水攤讀：老闆穿的衣服、帽子跟這裡一樣
+function writeLook() { try { var S = G.state(), f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; localStorage.setItem('xxcfd-lemon-look', JSON.stringify({ hat: hatColor(), outfit: f('outfit'), acc: f('acc'), hair: f('hair'), gender: (window.XXGender && XXGender.get()) || '' })); } catch (e) {} }   // 給檸檬水攤讀：老闆穿的衣服、帽子跟這裡一樣
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(G.state())); } catch (e) {} writeLook(); schedulePush(); }
 function loadSave() { try { var s = localStorage.getItem(SAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function backupSave() { try { var s = localStorage.getItem(SAVE); if (s) localStorage.setItem(SAVE + '-bak', s); } catch (e) {} }
@@ -2387,7 +2419,7 @@ function meHtml() {
   var S = G.state(), lv = G.level(), out = '<h2>' + esc(S.name) + '</h2><p><b>' + G.LV_TITLES[lv - 1] + '</b>・知識 ' + S.k + '<span class="sub">' + (G.LV_K[lv] != null ? '（再 ' + (G.LV_K[lv] - S.k) + ' 點升級）' : '（最高等級）') + '</span></p><div class="know" style="margin:6px 0"><b>' + (chapInfo().endless ? '無盡歲月・第 ' + chapInfo().year + ' 年' : '第 ' + chapInfo().c + ' 章「' + esc(chapInfo().name) + '」') + '・' + chapInfo().age + ' 歲</b>' + (S.goal ? '你對未來的約定：' + ({ safe: '讓家人安心', share: '幫助更多人', dream: '完成大夢想' }[S.goal] || '') : '') + '</div><h3>品格</h3><div class="card">' + traitBars(S.traits) + '</div><h3>徽章</h3><div style="display:grid;gap:6px">';
   Object.keys(G.BADGES).forEach(function (k) { var got = S.badges[k]; out += '<div class="badge ' + (got ? '' : 'off') + '"><i></i><div><b>' + G.BADGES[k][0] + '</b><div class="sub">' + G.BADGES[k][1] + '</div></div></div>'; });
   out += '</div><h3>資產一覽</h3><div class="card"><table class="t"><tr><td>現金</td><td>' + n0(S.cash) + '</td></tr><tr><td>銀行存款</td><td>' + n0(S.bank) + '</td></tr><tr><td>投資</td><td>' + n0(G.investValue()) + '</td></tr><tr><td>店舖（估值）</td><td>' + n0(G.netWorth() - S.cash - S.bank - G.investValue() + S.loan) + '</td></tr><tr><td>借款</td><td>−' + n0(S.loan) + '</td></tr><tr class="total"><td>總財產</td><td>' + n0(G.netWorth()) + '</td></tr></table></div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-do="restart">重新開始新遊戲</button></div>';
+    '<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-do="gender">👤 角色性別：' + (XXGender.NAMES[XXGender.get()] || '還沒選') + '（點我更改）</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-do="restart">重新開始新遊戲</button></div>';
   return out;
 }
 function openWealth() {
@@ -2413,6 +2445,7 @@ sheet.addEventListener('click', function (e) {
   else if (d === 'buy') res(G.buy(id, a)); else if (d === 'sell') { var c0 = G.state().cash, rs = G.sell(id, a); if (rs.ok) rs.msg += '（現金 ' + n0(c0) + ' → ' + n0(G.state().cash) + '）'; res(rs); } else if (d === 'dream') { var r2 = G.buyDream(id); res(r2); if (r2.ok) sfx('win'); }
   else if (d === 'honor') res(G.buyHonor()); else if (d === 'ins') res(G.setIns(a)); else if (d === 'dca') res(G.setDca(a === 0 ? null : id, a)); else if (d === 'pw') res(G.donateWork(id, a));
   else if (d === 'math') openMath(null, null);
+  else if (d === 'gender') { XXGender.open(function (g) { applyGender(g); try { refresh(); openPanel('me'); } catch (e) {} }); }
   else if (d === 'restart') { confirmRestart(); }
 });
 
@@ -2504,12 +2537,19 @@ function toTitle() { titleInfo(); $('#title').classList.add('on'); $('#hud').hid
 function enter() {
   try { Guard.start(); } catch (e) {} $('#title').classList.remove('on'); $('#hud').hidden = false; $('#dock').hidden = false; $('#pins').style.display = ''; refresh();
   if (World.ok) { try { World.focus('home'); } catch (e) { fall3d(e); } } save();
-  flow();
+  genderFlow(); flow();
 }
 function intro() {
   showSheet('<h2>歡迎，' + esc(G.state().name) + '店長！</h2><p>這座小島有好多空地，你要慢慢把它變成最棒的商店街，也要在過程中長大。</p><div class="know"><b>每個月你有 3 點行動力</b>可以「學習」（升級、解鎖新東西）、「玩耍」（心情好，生意也好）、「顧店」（客人變多）。做完之後，按「結束這個月」。</div><div class="know"><b>先做這件事</b>點島上亮黃色的「蓋檸檬水攤」，開你的第一家店。</div><div class="row" style="margin-top:12px"><button class="btn coin2" id="iok">出發！</button></div>', true, true);
   $('#iok').onclick = closeSheet;
 }
+function applyGender(g) {
+  var S = G.state(); if (!S || !g) return; S.gender = g; var eq = S.eq || {};
+  var isDef = (eq.hair === 'hair_short' || eq.hair === 'hair_girl') && (eq.outfit === 'out_tee' || eq.outfit === 'out_skirt');
+  if (isDef) { if (g === 'girl') { eq.hair = 'hair_girl'; eq.outfit = 'out_skirt'; } else { eq.hair = 'hair_short'; eq.outfit = 'out_tee'; } }
+  save();
+}
+function genderFlow() { try { var S0 = G.state(); if (S0 && S0.gender && !XXGender.get()) XXGender.set(S0.gender); XXGender.ensure(function (g) { applyGender(g); try { refresh(); } catch (e) {} }); } catch (e) {} }
 function startNew() { var nm = $('#nm').value.trim() || '小店長'; backupSave(); clearSave(); G.newGame(nm, selHat); enter(); }
 $('#go').onclick = function () {
   sfx(); if (!guardGate()) return; var old = loadSave();
