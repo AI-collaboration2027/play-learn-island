@@ -1348,7 +1348,7 @@ var Scene3D = (function () {
   }
 
   /* ---------- 動手操作：進貨、調配、訂價、洗手的過程動畫 ---------- */
-  var flights = [], later = [], FOC = { wide: { x: 0.6, y: 1.5, z: 1.5, k: 1 }, market: { x: 3.2, y: 1.3, z: 1.3, k: 0.66 }, counter: { x: -0.45, y: 1.5, z: 0.4, k: 0.5 }, board: { x: -0.5, y: 0.95, z: 0.7, k: 0.5 }, sink: { x: 2.0, y: 1.2, z: 0.3, k: 0.5 }, register: { x: 0.9, y: 1.4, z: 0.3, k: 0.55 }, boss: { x: 0.15, y: 1.45, z: 0.3, k: 0.58 } }, cs = { x: 0.6, y: 1.5, z: 1.5, k: 1 }, foc = 'wide';
+  var flights = [], later = [], FOC = { wide: { x: 0.6, y: 1.5, z: 1.5, k: 1 }, market: { x: 3.2, y: 1.3, z: 1.3, k: 0.66 }, counter: { x: -0.45, y: 1.5, z: 0.4, k: 0.5 }, board: { x: -0.5, y: 0.95, z: 0.7, k: 0.5 }, sink: { x: 2.0, y: 1.2, z: 0.3, k: 0.5 }, register: { x: 0.9, y: 1.4, z: 0.3, k: 0.55 }, boss: { x: -0.25, y: 1.45, z: 0.3, k: 0.58 } }, cs = { x: 0.6, y: 1.5, z: 1.5, k: 1 }, foc = 'wide';
   var JARK = ['lemon', 'orange', 'berry', 'mint', 'sugar', 'ice', 'soda'], BORD = ['lemon', 'orange', 'berry', 'mint', 'sugar', 'honey', 'soda', 'ice', 'passion', 'peach'];
   function jarPos(k) { var i = JARK.indexOf(k); if (i < 0) i = k === 'honey' ? 4 : 2; var col = i % 4, row = Math.floor(i / 4); return [-3.15 - 0.55 + col * 0.37, 1.75, 0.2 - 0.22 + row * 0.42]; }
   function colX(k) { var i = Math.max(0, BORD.indexOf(k)); return -4.4 + i * 0.5; }
@@ -1466,7 +1466,7 @@ var Scene3D = (function () {
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); yaw += (yawT - yaw) * Math.min(1, dt * 6);
       var fo = G.peekOn ? FOC.boss : FOC[foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
-      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k; if (G.peekOn) { var hwN = [3.7, 3.7, 4.6, 4.9][shopLv] || 4, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } var _d0 = 0, tx = cs.x, ty = cs.y, tz = cs.z, sway = Math.sin(clock * 0.35) * 0.025;
+      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } var _d0 = 0, tx = cs.x, ty = cs.y, tz = cs.z, sway = Math.sin(clock * 0.35) * 0.025;
       var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3) + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
       G.sky.position.copy(CAM.position);
       rd.render(SC, CAM);
