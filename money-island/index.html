@@ -2245,7 +2245,8 @@ function sfx(k) { if (k === 'coin') { beep(880, .09); setTimeout(function () { b
 
 /* ---- 存檔 ---- */
 function writeLook() { try { var S = G.state(), f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; localStorage.setItem('xxcfd-lemon-look', JSON.stringify({ hat: hatColor(), outfit: f('outfit'), acc: f('acc'), hair: f('hair'), gender: (window.XXGender && XXGender.get()) || '' })); } catch (e) {} }   // 給檸檬水攤讀：老闆穿的衣服、帽子跟這裡一樣
-function save() { try { localStorage.setItem(SAVE, JSON.stringify(G.state())); } catch (e) {} writeLook(); schedulePush(); }
+function writeShops() { try { var S = G.state(), o = {}; G.SHOP_ORDER.forEach(function (id) { o[id] = (S.shops[id] && S.shops[id].lv) || 0; }); localStorage.setItem('xxcfd-island-shops', JSON.stringify(o)); } catch (e) {} }   // 給檸檬水攤讀：各家店的等級，兩邊畫面才會長一樣
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(G.state())); } catch (e) {} writeLook(); writeShops(); schedulePush(); }
 function loadSave() { try { var s = localStorage.getItem(SAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function backupSave() { try { var s = localStorage.getItem(SAVE); if (s) localStorage.setItem(SAVE + '-bak', s); } catch (e) {} }
 function loadBak() { try { var s = localStorage.getItem(SAVE + '-bak'); return s ? JSON.parse(s) : null; } catch (e) { return null; } }

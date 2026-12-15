@@ -16,6 +16,7 @@ button.snd{min-height:0;width:32px;height:32px;padding:0;border-radius:50%;backg
 #app.sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;max-height:50vh;overflow:auto;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(30,25,0,.22);padding:10px max(14px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));-webkit-overflow-scrolling:touch}#app.sheet.fresh{animation:up .28s ease-out}
 #app.sheet::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
 #app.sheet.small{max-height:40vh}#app.sheet.peek{display:none}#app.sheet.full{top:0;max-height:none;border-radius:0;padding-top:max(14px,env(safe-area-inset-top,0px));background:var(--bg)}#app.sheet.full::before{display:none}
+#town{position:fixed;left:max(12px,env(safe-area-inset-left,0px));z-index:6;border-radius:999px;background:var(--glass);box-shadow:var(--sh);min-height:34px;padding:2px 14px;font-size:13px}
 #peek{position:fixed;right:max(12px,env(safe-area-inset-right,0px));z-index:6;border-radius:999px;background:var(--glass);box-shadow:var(--sh);min-height:34px;padding:2px 14px;font-size:13px}
 #app>*{max-width:560px;margin-left:auto;margin-right:auto}
 body.flat #app.sheet{position:static;max-height:none;box-shadow:none;border-radius:0;min-height:100%;padding-top:56px;background:var(--bg);animation:none}body.flat #app.sheet::before{display:none}body.flat{overflow:auto}
@@ -56,7 +57,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid
 .mbox{background:var(--bg);border-radius:20px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:up .25s}.mbox.wide{max-width:520px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:60px;z-index:40;background:#222;color:#fff;border-radius:12px;padding:8px 14px}
 </style></head><body>
-<canvas id="stage"></canvas><div id="vig"></div><div id="hud" hidden></div><div id="start" hidden></div><div id="app" class="sheet" hidden></div><button id="peek" hidden></button><div id="modal" hidden></div><div id="gov" hidden></div><div id="toast" hidden></div>
+<canvas id="stage"></canvas><div id="vig"></div><div id="hud" hidden></div><div id="start" hidden></div><div id="app" class="sheet" hidden></div><button id="peek" hidden></button><button id="town" hidden>🏙️ 看全鎮</button><div id="modal" hidden></div><div id="gov" hidden></div><div id="toast" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>window.GAME_ID='lemonade';window.GAME_CONFIG={"url":"https://gtdzlyemtgshqshtdixz.supabase.co","key":"sb_publishable_ENjIXCQPB48yLQmf9UA6UA_eha2ygii"};</script>
@@ -761,7 +762,7 @@ return C;
 var Scene3D = (function () {
   var T = window.THREE, ok = false, rd, SC, CAM, cv, onPick = null, clock = 0, last = 0, onEvent = null;
   var lastPh = '', G = {}, cust = [], leaving = [], fx = [], sel = [], wkey = '', pendSpawn = null, spawnAt = 0;
-  var yaw = 0.0, yawT = 0.0, pitch = 0, drag = null, fitD = 12, intro = 1, curDay = -1, WX = -1, slot = 0, curSig = {};
+  var zoom = 1, zs = 1, ptrs = {}, pinch = null, yaw = 0.0, yawT = 0.0, pitch = 0, drag = null, fitD = 12, intro = 1, curDay = -1, WX = -1, slot = 0, curSig = {};
   var ING_COL = { lemon: 0xffe45e, orange: 0xffa133, berry: 0xff6f91, mint: 0x7be0a0, sugar: 0xfff3c4, honey: 0xf2b84b, water: 0xcdeefb, ice: 0xe8f7ff, soda: 0xd7f3ff, passion: 0xf7b733, peach: 0xffb08a };
   var ING_EMO = { lemon: '🍋', orange: '🍊', berry: '🍓', mint: '🌿', sugar: '🍬', honey: '🍯', water: '💧', ice: '🧊', soda: '🫧', passion: '🟡', peach: '🍑' };
   var SKIN = [0xf6c9a0, 0xe8b98d, 0xf9d9b8, 0xd9a577, 0xc58c5e];
@@ -925,7 +926,7 @@ var Scene3D = (function () {
     { sky: 0xF1D9AC, sea: 0x3AA6B5, grass: 0xC0B04E, leaf: 0xE2873A, leaf2: 0xC9563B },
     { sky: 0xDDEBF2, sea: 0x6BB5C8, grass: 0xEAF3F5, leaf: 0xC4DAD3, leaf2: 0xFFFFFF }
   ];
-  var SEASON = 0;
+  var SEASON = 0, ICX = 11.43, ICZ = -7.95;   // 小島中心（財富島中央）在檸檬水攤的右後方，所以攤位不是在島正中央
   function std(c, o) { var key = 's' + c + (o ? JSON.stringify(o) : ''); if (MC[key]) return MC[key]; return (MC[key] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.92, metalness: 0, flatShading: true }, o || {}))); }
   function sbox(p, w, h, d, c, x, y, z, sh) { return add(p, geo('box', w, h, d), std(c), x, y, z, sh); }
   function scyl(p, rt, rb, h, c, x, y, z, sh, seg) { return add(p, geo('cyl', rt, rb, h, seg || 10), std(c), x, y, z, sh); }
@@ -983,13 +984,167 @@ var Scene3D = (function () {
     }
     blob(G.root, x, z + 0.3, 1.9 * sc, 1.5 * sc, 0.14); return g;
   }
+
+  /* ---------- 鄰店：跟「小小財富島」同一套外觀與等級（程式照 money-island 的 buildShop / tierLayer 搬過來） ---------- */
+  function bx(w, h, d, c, x, y, z) { var m = new T.Mesh(geo('box', w, h, d), std(c)); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function cy(rt, rb, h, seg, c, x, y, z) { var m = new T.Mesh(geo('cyl', rt, rb, h, seg), std(c)); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function bo(r, c, x, y, z, d) { var m = new T.Mesh(geo('ico', r, d === undefined ? 1 : d), std(c)); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function kn(r, h, seg, c, x, y, z) { var m = new T.Mesh(geo('cone', r, h, seg), std(c)); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function ms(g, m, x, y, z) { var o = new T.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); return o; }
+  function gb(w, h, d, c, x, y, z) { var D = new T.Group(), m = gable(D, w, h, d, c, x, y, z); D.remove(m); return m; }
+  function sgn(text, bg, fg, w, h) { return signPlane(text, bg, fg, w, h); }
+  function ad(g) { for (var i = 1; i < arguments.length; i++) g.add(arguments[i]); return g; }
+  var THEME = { lemon: ['檸檬水攤', '#FFC83D', '#12343B'], bakery: ['麵包店', '#E8774F', '#FFFFFF'], ice: ['冰淇淋店', '#7CD6C8', '#12343B'], toy: ['玩具店', '#4F7CF0', '#FFFFFF'], cafe: ['咖啡館', '#8A5A34', '#FFFFFF'], flower: ['花店', '#F28AB0', '#12343B'], book: ['書店', '#2F6F5E', '#FFFFFF'], arcade: ['遊樂場', '#8A6FD6', '#FFFFFF'], inn: ['海景民宿', '#2D8FD5', '#FFFFFF'] };
+  var GEN = { cafe: [0xC9A27A, 0x6B4A2F], flower: [0xF9D7E3, 0xE0759B], book: [0xBFD8CF, 0x2F6F5E], arcade: [0xD8CCF5, 0x6B4FC8], inn: [0xF6F0DF, 0x2D8FD5] };
+  var TWALL = { lemon: 0xFFE48A, bakery: 0xF2C9A0, ice: 0xBDEBDD, toy: 0x9DB4F5, cafe: 0xC9A27A, flower: 0xF9D7E3, book: 0xBFD8CF, arcade: 0xD8CCF5, inn: 0xF6F0DF };
+  function nbShop(id, lv) {
+    var g = new T.Group(), th = THEME[id], sg, i;
+    if (id === 'bakery') {
+      var hy = lv >= 3 ? 2.4 : 1.5;
+      ad(g, bx(2.5, 1.5, 2.0, 0xF6D2A7, 0, 0.75, 0), bx(0.6, 1.0, 0.1, 0x7A4A2B, 0.55, 0.5, 1.02), bx(0.7, 0.5, 0.1, 0xBFE3F0, -0.65, 0.95, 1.02));
+      if (lv >= 3) g.add(bx(2.1, 0.9, 1.7, 0xF3C48E, 0, 1.95, 0), bx(0.5, 0.4, 0.1, 0xBFE3F0, -0.5, 2.0, 0.88), bx(0.5, 0.4, 0.1, 0xBFE3F0, 0.5, 2.0, 0.88));
+      g.add(gb(2.9, 1.0, 2.3, 0xC8483A, 0, hy, 0), bx(0.32, 0.9, 0.32, 0x9A4A3A, 0.8, hy + 0.5, -0.4));
+      awn(g, 6, 2.5, 1.45, 1.15, 0xE8774F, 0xFFFFFF);
+      sg = sgn(th[0], th[1], th[2], 1.5, 0.5); sg.position.set(0, 1.78, 1.2); sg.scale.set(0.9, 0.9, 1); g.add(sg);
+      if (lv >= 2) g.add(bx(1.3, 1.1, 1.6, 0xF6D2A7, -2.0, 0.55, 0.1), gb(1.6, 0.7, 1.9, 0xC8483A, -2.0, 1.1, 0.1), bx(0.4, 0.4, 0.1, 0xBFE3F0, -2.0, 0.7, 0.92));
+    } else if (id === 'ice') {
+      ad(g, bx(2.3, 1.4, 1.9, 0xBDEBDD, 0, 0.7, 0), bx(2.6, 0.18, 2.2, 0xFF8FB1, 0, 1.5, 0), bx(0.6, 1.0, 0.1, 0xFFFFFF, 0.55, 0.5, 0.96), bx(0.7, 0.5, 0.1, 0xFFF1B8, -0.6, 0.9, 0.96));
+      awn(g, 6, 2.5, 1.35, 1.05, 0xFF8FB1, 0xFFFFFF);
+      var cn = kn(0.42, 1.0, 8, 0xE5B16B, 0, 2.2, 0); cn.rotation.x = Math.PI; g.add(cn, bo(0.55, 0xFF9EC1, 0, 2.95, 0, 1), bo(0.1, 0xE0352B, 0.1, 3.55, 0, 0));
+      if (lv >= 3) g.add(bo(0.42, 0xFFF3C4, 0, 3.55, 0, 1), bo(0.1, 0xE0352B, 0.05, 4.0, 0, 0));
+      sg = sgn(th[0], th[1], th[2], 1.7, 0.5); sg.position.set(0, 1.85, 0); sg.visible = false; g.add(sg);
+      var sg2 = sgn(th[0], th[1], th[2], 1.7, 0.5); sg2.position.set(0, 0.0, 0); sg2.position.set(0, 1.2, 0.0); sg2.visible = false;
+      var sgf = sgn(th[0], th[1], th[2], 1.6, 0.5); sgf.position.set(0, 1.78, 1.0); sgf.scale.set(0.9, 0.9, 1); g.add(sgf);
+      if (lv >= 2) { g.add(bx(1.0, 0.8, 0.9, 0xFFFFFF, 1.9, 0.4, 0.4), bx(0.9, 0.06, 0.8, 0x7CD6C8, 1.9, 0.83, 0.4), cy(0.04, 0.04, 2.0, 6, 0xFFFFFF, -1.7, 1.0, 1.0)); var pr = kn(0.9, 0.4, 8, 0xFF8FB1, -1.7, 2.1, 1.0); g.add(pr); }
+    } else if (GEN[id]) {
+      var gc = GEN[id], fl = 1 + Math.floor(lv / 4), hh = 1.5 * fl;
+      ad(g, bx(2.5, hh, 2.0, gc[0], 0, hh / 2, 0), bx(0.6, 1.0, 0.1, 0x7A4A2B, 0.55, 0.5, 1.02), bx(0.8, 0.55, 0.1, 0xBFE3F0, -0.65, 0.95, 1.02), gb(2.9, 1.0, 2.3, gc[1], 0, hh, 0));
+      for (i = 1; i < fl; i++) ad(g, bx(0.5, 0.4, 0.1, 0xBFE3F0, -0.6, 1.5 * i + 0.8, 1.02), bx(0.5, 0.4, 0.1, 0xBFE3F0, 0.6, 1.5 * i + 0.8, 1.02));
+      awn(g, 6, 2.5, 1.45, 1.15, gc[1], 0xFFFFFF);
+      sg = sgn(th[0], th[1], th[2], 1.7, 0.5); sg.position.set(0, 1.85, 1.2); sg.scale.set(0.9, 0.9, 1); g.add(sg);
+      if (id === 'cafe') g.add(cy(0.3, 0.3, 0.05, 10, 0xFFFFFF, 1.9, 0.75, 0.9), cy(0.04, 0.04, 0.75, 5, 0x6B4A2F, 1.9, 0.38, 0.9), bo(0.14, 0x6B4A2F, 1.9, 0.9, 0.9, 0));
+      if (id === 'flower') [0xE0455B, 0xFFC83D, 0xF28AB0, 0x7C5CFF].forEach(function (c, k) { g.add(bo(0.18, c, -1.9 + k * 0.36, 0.3, 1.2, 0)); });
+      if (id === 'book') g.add(bx(0.35, 0.9, 0.35, 0x8A5A34, -1.7, 0.45, 1.1), bx(0.7, 0.14, 0.45, 0xE0455B, -1.7, 1.0, 1.1));
+      if (id === 'arcade') { var wh = ms(new T.TorusGeometry(0.55, 0.06, 6, 16), std(0xFFC83D), 1.9, 1.0, 0.9); g.add(wh); g.add(cy(0.05, 0.05, 1.0, 5, 0xE4EAEC, 1.9, 0.5, 0.9)); }
+      if (id === 'inn') g.add(bx(0.9, 0.08, 0.5, 0xFFFFFF, 1.8, 0.9, 1.2), kn(0.5, 0.35, 8, 0xFF8FB1, 1.8, 1.7, 1.2), cy(0.04, 0.04, 0.9, 5, 0xFFFFFF, 1.8, 1.2, 1.2));
+    } else {
+      ad(g, bx(2.5, 1.6, 2.0, 0x6F8CF0, 0, 0.8, 0), bx(0.6, 1.0, 0.1, 0xFFC83D, 0.6, 0.5, 1.02), bx(0.8, 0.55, 0.1, 0xFFF1B8, -0.65, 1.0, 1.02), bx(2.8, 0.18, 2.3, 0xE0455B, 0, 1.7, 0));
+      var bl = [[0xFFC83D, -0.8], [0x34A86B, 0], [0xEF5B4B, 0.8]];
+      bl.forEach(function (b, k) { var cb = bx(0.7, 0.7, 0.7, b[0], b[1], 2.15, 0); cb.rotation.y = 0.2 * (k - 1); g.add(cb); });
+      g.add(bo(0.35, 0xFFFFFF, 0, 2.85, 0, 1));
+      sg = sgn(th[0], th[1], th[2], 1.5, 0.5); sg.position.set(0, 1.35, 1.08); sg.scale.set(0.9, 0.9, 1); g.add(sg);
+      if (lv >= 2) { g.add(bx(1.3, 1.2, 1.7, 0x6F8CF0, -2.0, 0.6, 0.1), bx(1.5, 0.15, 1.9, 0xE0455B, -2.0, 1.27, 0.1), kn(0.35, 0.5, 5, 0xFFC83D, -2.0, 1.6, 0.1)); }
+      if (lv >= 3) { g.add(bx(0.8, 0.8, 0.8, 0x34A86B, 0, 3.0, 0), cy(0.04, 0.04, 1.2, 6, 0x8A5A34, 0, 3.8, 0), bx(0.55, 0.32, 0.04, 0xEF5B4B, 0.3, 4.2, 0)); }
+    }
+    return g;
+  }
+  function nbTier(r, id, lv) {
+    var i, j;
+    if (lv <= 2) { r.add(bx(0.5, 0.4, 0.5, 0xB98A55, -1.7, 0.2, 1.4), bx(0.4, 0.3, 0.4, 0xA67A48, -1.3, 0.15, 1.7), bx(0.9, 0.05, 0.6, 0xBFA37A, 1.7, 0.03, 1.6)); return; }
+    r.add(bx(3.1, 0.16, 2.5, 0xCFC9BC, 0, 0.08, 0)); r.children[r.children.length - 1].castShadow = false;
+    [-1.5, 1.5].forEach(function (x) { r.add(cy(0.16, 0.12, 0.28, 8, 0xC8624F, x, 0.3, 1.35), bo(0.2, 0x3FAE5A, x, 0.55, 1.35, 0)); });
+    if (lv >= 4) for (i = 0; i < 7; i++) r.add(bo(0.05, 0xFFF3A0, -1.5 + i * 0.5, 2.0 - Math.sin(i / 6 * 3.14) * 0.22, 1.5, 0));
+    if (lv < 5) return;
+    var fl = lv >= 9 ? 4 : lv >= 7 ? 3 : 2, h = fl * 1.35, wall = lv >= 9 ? 0x35506B : lv >= 7 ? 0xDDE5E8 : (TWALL[id] || 0xC9785D), glass = lv >= 7 ? 0x9FD8F0 : 0xFFF1B8, trim = lv >= 9 ? 0xFFC83D : 0x8A8F94;
+    if (lv < 7) wall = lv >= 5 ? 0xC9785D : wall;
+    r.add(bx(2.9, h, 1.6, wall, 0, h / 2, -1.9), bx(3.05, 0.14, 1.75, trim, 0, h + 0.07, -1.9));
+    for (i = 0; i < fl; i++) for (j = 0; j < 3; j++) { var wn = bx(0.5, 0.55, 0.06, glass, -0.9 + j * 0.9, 0.8 + i * 1.35, -1.08); wn.castShadow = false; r.add(wn); }
+    r.add(bx(0.5, 0.5, 0.45, 0xB8C0C4, 0.9, h + 0.38, -2.2), bx(0.28, 0.9, 0.28, 0x9A4A3A, -0.9, h + 0.6, -2.4));
+    if (lv >= 7) { for (i = 0; i < 4; i++) r.add(bx(0.5, 0.18, 0.5, 0x3FAE5A, -1.0 + i * 0.6, h + 0.22, -1.5), bo(0.2, 0x58B85A, -1.0 + i * 0.6, h + 0.4, -1.5, 0)); }
+    if (lv >= 9) {
+      r.add(bx(1.5, 1.7, 1.2, wall, 0, h + 0.85, -1.9), bx(1.65, 0.12, 1.35, 0xFFC83D, 0, h + 1.76, -1.9), cy(0.04, 0.04, 1.6, 5, 0xE4EAEC, 0, h + 2.6, -1.9));
+      var nc = (id === 'bakery' ? 0xFF8A5C : id === 'ice' ? 0x7CF0E0 : id === 'toy' ? 0xFFD166 : 0xFF6FB0);
+      r.add(ms(new T.BoxGeometry(2.6, 0.14, 0.06), std(nc, { emissive: nc, emissiveIntensity: 0.9 }), 0, h * 0.5, -1.06), ms(new T.BoxGeometry(2.6, 0.14, 0.06), std(nc, { emissive: nc, emissiveIntensity: 0.9 }), 0, h - 0.3, -1.06));
+      r.userData.topY = h + 3.2;
+    } else r.userData.topY = h + 1.2;
+  }
+  var NB_ORDER = ['bakery', 'ice', 'toy', 'cafe', 'flower', 'book', 'arcade', 'inn'], NB_MAX = 10;
+  function nbLevels() {   // 讀財富島存的各店等級；沒有存檔就先擺「麵包、冰淇淋、玩具」各 1 級當示範
+    var lv = {}, i, j;
+    NB_ORDER.forEach(function (id) { lv[id] = 0; });
+    try {
+      var q = (location.search.match(/[?&]shops=([^&]+)/) || [])[1];
+      if (q) { decodeURIComponent(q).split(',').forEach(function (p) { var a = p.split(':'); if (lv[a[0]] !== undefined) lv[a[0]] = Math.max(0, Math.min(NB_MAX, +a[1] || 0)); }); return lv; }
+      var raw = localStorage.getItem('xxcfd-island-shops');
+      if (raw) { var o = JSON.parse(raw) || {}; NB_ORDER.forEach(function (id) { lv[id] = Math.max(0, Math.min(NB_MAX, Math.floor(o[id]) || 0)); }); return lv; }
+    } catch (e) { }
+    lv.bakery = 1; lv.ice = 1; lv.toy = 1; return lv;
+  }
+  function nbBuild(id, lv) {
+    var r = new T.Group();
+    if (!lv) {   // 還沒開的空地：沙地加四根小柱子
+      r.add(cy(1.6, 1.7, 0.08, 16, 0xF2E3B5, 0, 0.04, 0));
+      [[-1.3, -1.0], [1.3, -1.0], [-1.3, 1.0], [1.3, 1.0]].forEach(function (p, i) { r.add(cy(0.05, 0.05, 0.7, 5, i % 2 ? 0xFFFFFF : 0xEF5B4B, p[0], 0.4, p[1])); });
+      return r;
+    }
+    var s = nbShop(id, lv); (function (k) { s.scale.set(k, k, k); })(lv <= 2 ? 0.92 : 1 + (lv - 1) * 0.05); r.add(s);
+    nbTier(r, id, lv);
+    if (lv >= 5) [-1.9, 1.9].forEach(function (x) { r.add(cy(0.05, 0.05, 1.4, 5, 0x6B4A2F, x, 0.7, 1.9), bo(0.16, 0xFFC83D, x, 1.5, 1.9, 0)); });
+    var ty = r.userData.topY || 2.5;
+    if (lv >= 7) { r.add(cy(0.04, 0.04, 2.0, 5, 0xE4EAEC, 1.2, ty + 1.0, -1.9)); r.add(bx(0.7, 0.4, 0.04, 0xE0455B, 1.55, ty + 1.8, -1.9)); }
+    if (lv >= 10) { r.add(cy(0.5, 0.4, 0.3, 8, 0xFFC83D, 0, ty + 0.9, -1.9), bo(0.2, 0xFFE27A, 0, ty + 1.3, -1.9, 0)); }
+    return r;
+  }
+  function nbFlat(o) { o.castShadow = false; o.receiveShadow = false; if (o.children) o.children.forEach(nbFlat); }
+  /* 財富島的店舖位置（原始座標 × 1.38）。檸檬水攤就是島上「左前方」那間，所以這裡以它為原點、整座島放大 NBS 倍。 */
+  var NBK = 1.38, NBS = 1.8, NBRAW = { lemon: [-4.6, 3.2], bakery: [-5.4, -2.6], ice: [4.9, 3.2], toy: [4.6, -3.0], bank: [0, -5.8], invest: [0.2, 5.6], cafe: [-3.0, -6.0], flower: [3.2, -6.0], book: [-3.2, 6.2], arcade: [3.6, 6.0], inn: [-7.0, -5.2], home: [0.2, 0.8] };
+  function ip(id) { return [NBRAW[id][0] * NBK, NBRAW[id][1] * NBK]; }
+  function iw(p) { var L = ip('lemon'); return [(p[0] - L[0]) * NBS, (p[1] - L[1]) * NBS]; }   // 財富島座標 → 這裡的世界座標
+  function nbBank() {
+    var g = new T.Group(); ad(g, bx(3.6, 0.3, 2.6, 0xE4EAEC, 0, 0.15, 0), bx(3.0, 1.9, 1.7, 0xF4F7F7, 0, 1.25, -0.2));
+    for (var ci = 0; ci < 4; ci++) g.add(cy(0.2, 0.2, 1.9, 10, 0xFFFFFF, -1.2 + ci * 0.8, 1.25, 0.85));
+    ad(g, bx(3.4, 0.2, 2.4, 0xD9E1E3, 0, 2.3, 0.1), gb(3.6, 1.0, 2.4, 0xBFCBCE, 0, 2.4, 0.1));
+    var bs = sgn('銀行', '#12343B', '#FFC83D', 1.7, 0.6); bs.position.set(0, 2.7, 1.4); g.add(bs, cy(0.5, 0.5, 0.1, 16, 0xFFC83D, 0, 3.55, 0.1)); return g;
+  }
+  function nbInvest() {
+    var g = new T.Group(); ad(g, bx(2.6, 1.3, 1.7, 0xF1F6F6, 0, 0.65, 0), gb(2.9, 0.8, 1.9, 0x34A86B, 0, 1.3, 0));
+    var tx = cTex(256, 160, function (x) { x.fillStyle = '#12343B'; x.fillRect(0, 0, 256, 160); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; for (var gy = 30; gy < 150; gy += 30) { x.beginPath(); x.moveTo(10, gy); x.lineTo(246, gy); x.stroke(); } x.strokeStyle = '#5CE0A0'; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); [[16, 128], [56, 98], [88, 112], [128, 70], [160, 84], [200, 40], [240, 24]].forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.stroke(); });
+    var bd = new T.Group(); bd.add(bx(2.1, 1.35, 0.14, 0x4A3A2A, 0, 0, 0)); var bf = new T.Mesh(new T.PlaneGeometry(1.95, 1.2), new T.MeshBasicMaterial({ map: tx })); bf.position.z = 0.09; bd.add(bf); bd.position.set(0, 3.15, 0.2);
+    var is = sgn('投資站', '#34A86B', '#FFFFFF', 1.6, 0.55); is.position.set(0, 0.95, 0.95); ad(g, bd, cy(0.07, 0.07, 1.2, 6, 0x4A3A2A, -0.9, 2.2, 0.2), cy(0.07, 0.07, 1.2, 6, 0x4A3A2A, 0.9, 2.2, 0.2), is); return g;
+  }
+  function buildNeighbours() {
+    var lv = nbLevels(), hw = iw(ip('home')), k = NBS; G.nb = {}; G.nbLv = lv;
+    // 小廣場（財富島中央的圓形廣場）
+    scyl(G.root, 2.7 * k, 2.8 * k, 0.08, 0xE9DDC2, hw[0], 0.06, hw[1], false, 28).receiveShadow = false; scyl(G.root, 1.6 * k, 1.7 * k, 0.08, 0xF4EBD6, hw[0], 0.09, hw[1], false, 28).receiveShadow = false;
+    NB_ORDER.concat(['bank', 'invest', 'lemon']).forEach(function (id) {
+      var w = iw(ip(id));
+      if (id === 'bank' || id === 'invest') { var bg = grp(G.root, w[0], 0, w[1]); bg.scale.set(k, k, k); var b0 = id === 'bank' ? nbBank() : nbInvest(); nbFlat(b0); bg.add(b0); blob(G.root, w[0], w[1] + 0.3, 3.6, 2.8, 0.14); }
+      else if (id !== 'lemon') { var rt = grp(G.root, w[0], 0, w[1]); rt.scale.set(k, k, k); var b = nbBuild(id, lv[id]); nbFlat(b); rt.add(b); G.nb[id] = rt; blob(G.root, w[0], w[1] + 0.3, 3.6, 2.8, 0.14); }
+      // 小路：從中央廣場通到每一家店
+      var dx = w[0] - hw[0], dz = w[1] - hw[1], dist = Math.hypot(dx, dz), len = dist - (1.9 + 2.5) * k; if (len < 1) return;
+      var ux = dx / dist, uz = dz / dist, mid = 1.9 * k + len / 2;
+      var pm = sbox(G.root, len, 0.06, 0.95 * k, 0xEADFC3, hw[0] + ux * mid, 0.06, hw[1] + uz * mid, false); pm.rotation.y = -Math.atan2(dz, dx); pm.receiveShadow = false;
+      if (id === 'lemon' || lv[id] >= 3 || id === 'bank' || id === 'invest') lantern(G.root, hw[0] + ux * mid + uz * 0.75 * k, hw[1] + uz * mid - ux * 0.75 * k);
+    });
+  }
+  function scatterIsland() {   // 椰子樹、圓樹、花：像財富島一樣散在空地上，避開店舖、小路和攤位前的廣場
+    var seed = 11; function rd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var ids = Object.keys(NBRAW).filter(function (q) { return q !== 'home'; }), home = ip('home'), L0 = ip('lemon');
+    function free(x, z, d) {   // x,z 為財富島座標
+      var i; for (i = 0; i < ids.length; i++) { var p = ip(ids[i]); if (Math.hypot(p[0] - x, p[1] - z) < d) return false; }
+      for (i = 0; i < ids.length; i++) { var q = ip(ids[i]), ax = q[0] - home[0], az = q[1] - home[1], l2 = ax * ax + az * az, t = Math.max(0, Math.min(1, ((x - home[0]) * ax + (z - home[1]) * az) / l2)); if (Math.hypot(home[0] + ax * t - x, home[1] + az * t - z) < 0.9) return false; }
+      var w = iw([x, z]); if (Math.pow(w[0] / 10.2, 2) + Math.pow((w[1] - 2.6) / 7.0, 2) < 1) return false; return true;
+    }
+    var placed = 0, tries = 0, pts = [];
+    while (placed < 30 && tries < 900) {
+      tries++; var a = rd() * 6.283, r = 2.5 + rd() * 9.6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 2.7)) continue;
+      var ok = true; for (var j = 0; j < pts.length; j++) if (Math.hypot(pts[j][0] - x, pts[j][1] - z) < 1.7) ok = false; if (!ok) continue;
+      pts.push([x, z]); var w = iw([x, z]);
+      if (placed % 3 === 2) roundTree(G.root, w[0], w[1], 0.9 + rd() * 0.2); else palm(G.root, w[0], w[1], 1.0 + rd() * 0.3, (rd() - 0.5) * 0.3, rd() * 6); placed++;
+    }
+    G.fl2 = []; var FLC = [0xF28AB0, 0xFFC83D, 0xFFFFFF, 0x8A6FD6, 0xEF5B4B], fq = 0; tries = 0;
+    while (fq < 60 && tries < 900) {
+      tries++; var a2 = rd() * 6.283, r2 = 2.5 + rd() * 10.5, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; if (!free(x2, z2, 2.4)) continue;
+      var w2 = iw([x2, z2]); scyl(G.root, 0.015, 0.02, 0.22, 0x3f9a4a, w2[0], 0.11, w2[1], false, 5); sball(G.root, 0.07, FLC[fq % 5], w2[0], 0.25, w2[1], false, 0); fq++;
+    }
+  }
   function seaMat() {
-    G.seaU = { t: { value: 0 }, deep: { value: new T.Color(SEAP[0].sea) }, shal: { value: new T.Color(SEAP[0].sea).lerp(new T.Color(0xcff4f0), 0.45) }, hor: { value: new T.Color(0xcaefff) }, lit: { value: 1 }, ctr: { value: new T.Vector3(0, 0, 2.5) } };
+    G.seaU = { t: { value: 0 }, deep: { value: new T.Color(SEAP[0].sea) }, shal: { value: new T.Color(SEAP[0].sea).lerp(new T.Color(0xcff4f0), 0.45) }, hor: { value: new T.Color(0xcaefff) }, lit: { value: 1 }, ctr: { value: new T.Vector3(11.43, 0, -7.95) } };
     return new T.ShaderMaterial({ uniforms: G.seaU, vertexShader: 'varying vec3 wp;varying float cd;void main(){vec4 w=modelMatrix*vec4(position,1.0);wp=w.xyz;cd=length(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: 'uniform float t;uniform vec3 deep;uniform vec3 shal;uniform vec3 hor;uniform float lit;varying vec3 wp;varying float cd;' +
-        'void main(){float r=length(wp.xz-vec2(0.0,2.5));float k=smoothstep(18.0,46.0,r);vec3 c=mix(shal,deep,k);' +
+        'void main(){float r=length(wp.xz-vec2(11.43,-7.95));float k=smoothstep(26.0,58.0,r);vec3 c=mix(shal,deep,k);' +
         'float s=sin(wp.x*1.3+t*1.1)*sin(wp.z*1.1-t*0.8)+0.5*sin(wp.x*2.9-t*1.7+wp.z*0.7);float sp=pow(max(0.0,s),6.0)*0.35;c+=vec3(1.0,1.0,0.92)*sp*lit;' +
-        'float f=sin(r*2.4-t*1.4);float fo=smoothstep(0.55,1.0,f)*(1.0-smoothstep(18.5,23.0,r))*step(18.4,r);c=mix(c,vec3(1.0),fo*0.55);' +
+        'float f=sin(r*2.4-t*1.4);float fo=smoothstep(0.55,1.0,f)*(1.0-smoothstep(26.5,31.0,r))*step(26.4,r);c=mix(c,vec3(1.0),fo*0.55);' +
         'c*=lit;float fg=smoothstep(55.0,150.0,cd);c=mix(c,hor,fg);gl_FragColor=vec4(c,1.0);}' });
   }
   function setSeason(si) {
@@ -1012,30 +1167,29 @@ var Scene3D = (function () {
     var sea = new T.Mesh(new T.CircleGeometry(190, 64), seaMat()); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; sea.frustumCulled = false; G.root.add(sea);
     // 小島：沙灘一圈、草地一圈、濕沙一圈（跟財富島一樣的圓形小島）
     var st = sandTex(); st.wrapS = st.wrapT = T.RepeatWrapping; st.repeat.set(5, 5);
-    add(G.root, geo('cyl', 18.2, 19.4, 1.5, 56), new T.MeshStandardMaterial({ color: 0xffffff, map: st, roughness: 1, flatShading: true }), 0, -0.78, 2.5, false);
-    add(G.root, geo('cyl', 18.8, 19.6, 0.34, 56), std(0xD9C98F), 0, -0.86, 2.5, false);
-    var gr = add(G.root, geo('cyl', 15.2, 15.9, 0.7, 56), G.grassM, 0, -0.35, 2.5, false); gr.userData.ground = 1; G.ground = gr;
-    for (var rk = 0; rk < 16; rk++) { var ang = rk * 0.41 + 0.2, rr_ = 19.2; sball(G.root, 0.5 + (rk % 3) * 0.24, 0x9AA7A8, Math.cos(ang) * rr_, -0.6, 2.5 + Math.sin(ang) * rr_, true, 0); }
-    G.foamR = []; for (var ri = 0; ri < 3; ri++) { var rg = new T.Mesh(new T.RingGeometry(19.6, 20.1, 64), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(0, -0.86, 2.5); rg.userData.ph = ri / 3; G.root.add(rg); G.foamR.push(rg); }
+    add(G.root, geo('cyl', 26.6, 27.8, 1.5, 64), new T.MeshStandardMaterial({ color: 0xffffff, map: st, roughness: 1, flatShading: true }), ICX, -0.78, ICZ, false);
+    add(G.root, geo('cyl', 27.1, 27.9, 0.34, 64), std(0xD9C98F), ICX, -0.86, ICZ, false);
+    var gr = add(G.root, geo('cyl', 24.0, 24.7, 0.7, 64), G.grassM, ICX, -0.35, ICZ, false); gr.userData.ground = 1; G.ground = gr;
+    for (var rk = 0; rk < 26; rk++) { var ang = rk * 0.26 + 0.2, rr_ = 27.6; sball(G.root, 0.5 + (rk % 3) * 0.24, 0x9AA7A8, ICX + Math.cos(ang) * rr_, -0.6, ICZ + Math.sin(ang) * rr_, true, 0); }
+    G.foamR = []; for (var ri = 0; ri < 3; ri++) { var rg = new T.Mesh(new T.RingGeometry(28.2, 28.7, 80), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(ICX, -0.86, ICZ); rg.userData.ph = ri / 3; G.root.add(rg); G.foamR.push(rg); }
     // 廣場（跟財富島的小廣場同色）
     var pz = new T.Mesh(new T.CircleGeometry(8.7, 48), new T.MeshStandardMaterial({ color: 0xD9CDB2, map: tileTex(), roughness: 1 })); pz.rotation.x = -Math.PI / 2; pz.scale.set(1, 0.62, 1); pz.position.set(0, 0.06, 2.6); pz.receiveShadow = true; G.root.add(pz);
     var pz2 = add(G.root, geo('cyl', 8.9, 9.0, 0.08, 48), std(0xE9DDC2), 0, -0.01, 2.6, false); pz2.scale.set(1, 1, 0.62);
     // 島上鄰店（跟財富島一樣的麵包店、冰淇淋店、玩具店）
-    islandShop('bakery', -9.8, -5.6, 0.45, 1.55); islandShop('ice', 9.8, -5.6, -0.45, 1.55); islandShop('toy', 0.2, -10.4, 0, 1.7);
-    // 椰子樹、圓樹（跟財富島一樣）
-    [[-8.9, -1.4, 1.15, 0.14, 0.5], [8.7, -1.2, 1.2, -0.12, 2], [-12.4, 3.4, 1.25, 0.16, 1], [12.6, 3.8, 1.3, -0.15, 3], [-7, 9.4, 1.0, 0.1, 4], [7.4, 9.6, 1.1, -0.1, 5], [-14.2, -2.6, 1.0, 0.12, 0.2], [14.4, -2.2, 1.05, -0.1, 1.2], [-3.4, -1.6, 0.8, 0.1, 2.5], [4.1, 11.8, 1.0, 0.1, 3.2]].forEach(function (q) { palm(G.root, q[0], q[1], q[2], q[3], q[4]); });
-    [[-5.6, 8.6, 0.9], [5.9, 8.4, 0.85], [-11, 8, 0.95], [11.4, 8.4, 1.0]].forEach(function (q) { roundTree(G.root, q[0], q[1], q[2]); });
-    lantern(G.root, -5.4, 6.4); lantern(G.root, 5.6, 6.4); lantern(G.root, -9.6, 0.4); lantern(G.root, 9.6, 0.4);
-    // 花
-    G.fl2 = []; for (var fl = 0; fl < 26; fl++) { var fx_ = rnd(-8, 8), fz_ = pick([7.6, 7.9]), fb = sball(G.root, 0.1, pick([0xff8ab0, 0xffe45e, 0xffffff, 0xc58cff]), fx_, 0.26, fz_, false, 0); }
+    buildNeighbours();
+    // 財富島風格的島上裝飾：椰子樹、圓樹、花（位置用固定亂數，避開店舖）
+    scatterIsland();
+    lantern(G.root, -5.4, 6.4); lantern(G.root, 5.6, 6.4);
     // 長椅與盆栽
     sbox(G.root, 1.7, 0.1, 0.5, 0x9c6a38, 6.1, 0.5, 5.9, true); sbox(G.root, 1.7, 0.5, 0.08, 0x9c6a38, 6.1, 0.8, 5.66, true); sbox(G.root, 0.1, 0.5, 0.45, 0x555555, 5.4, 0.25, 5.9, true); sbox(G.root, 0.1, 0.5, 0.45, 0x555555, 6.8, 0.25, 5.9, true);
     scyl(G.root, 0.28, 0.24, 0.8, 0x3f8f5a, -7.4, 0.45, 5.6, true, 10);
-    // 沙灘：遮陽傘、毛巾、沙灘球、衝浪板
-    [[-13.6, 9.6, 0xEF5B4B], [13.4, 9.2, 0x4F7CF0], [-3.2, 15.4, 0xFFC83D], [4.0, 15.6, 0x34A86B]].forEach(function (u, i) {
-      var ug = grp(G.root, u[0], 0, u[1]); scyl(ug, 0.04, 0.04, 2.0, 0xFFFFFF, 0, 1.0, 0, true, 6); var cp = scone(ug, 1.15, 0.6, 10, u[2], 0, 2.1, 0, true); scone(ug, 0.7, 0.3, 10, 0xFFFFFF, 0, 2.25, 0, false); sbox(ug, 1.0, 0.05, 0.55, 0xFFFFFF, 0.95, 0.04, 0.3, false).rotation.y = 0.3; sbox(ug, 0.5, 0.04, 0.5, u[2], 0.95, 0.07, 0.3, false).rotation.y = 0.3; blob(G.root, u[0], u[1], 1.2, 1.0, 0.12);
+    // 沙灘：遮陽傘、毛巾、沙灘球、衝浪板（放在島的前緣沙灘上）
+    [[100, 0xEF5B4B], [78, 0x4F7CF0], [128, 0xFFC83D], [58, 0x34A86B]].forEach(function (u, i) {
+      var an = u[0] * Math.PI / 180, bx_ = ICX + Math.cos(an) * 25.6, bz_ = ICZ + Math.sin(an) * 25.6;
+      var ug = grp(G.root, bx_, 0, bz_); scyl(ug, 0.04, 0.04, 2.0, 0xFFFFFF, 0, 1.0, 0, true, 6); scone(ug, 1.15, 0.6, 10, u[1], 0, 2.1, 0, true); scone(ug, 0.7, 0.3, 10, 0xFFFFFF, 0, 2.25, 0, false); sbox(ug, 1.0, 0.05, 0.55, 0xFFFFFF, 0.95, 0.04, 0.2, false);
     });
-    sball(G.root, 0.22, 0xFF8AB0, 15.6, 0.22, 8.8, true, 1); var sf = sbox(G.root, 0.4, 1.9, 0.07, 0x4F7CF0, -16.4, 0.95, 6.4, true); sf.rotation.z = 0.2; sbox(G.root, 0.42, 0.45, 0.075, 0xFFC83D, -16.4, 1.2, 6.4, false).rotation.z = 0.2;
+    sball(G.root, 0.22, 0xFF8AB0, ICX + Math.cos(1.2) * 25.8, 0.22, ICZ + Math.sin(1.2) * 25.8, true, 1);
+    var sf = sbox(G.root, 0.4, 1.9, 0.07, 0x4F7CF0, ICX + Math.cos(2.3) * 25.8, 0.95, ICZ + Math.sin(2.3) * 25.8, true); sf.rotation.z = 0.2;
     // 遠方小島、帆船、海鷗
     [[-38, -56, 5.5], [34, -64, 6.5], [-4, -84, 7.5]].forEach(function (q, i) { var fi = grp(SC, q[0], 0, q[1]); scyl(fi, q[2], q[2] + 1.1, 1.6, 0xF2E2A8, 0, -0.1, 0, false, 18); scyl(fi, q[2] - 1, q[2] - 0.6, 0.8, SEAP[0].grass, 0, 0.6, 0, false, 18); palm(fi, 0.8, 0.4, 1.5, 0.12, i); palm(fi, -1.6, -0.6, 1.2, -0.1, i + 2); G.hills.push(fi); });
     G.sail = grp(SC, -50, -0.9, -36); sbox(G.sail, 2.6, 0.5, 0.9, 0xFFFFFF, 0, 0.25, 0, false); sbox(G.sail, 2.7, 0.14, 0.95, 0xEF5B4B, 0, 0.5, 0, false); scyl(G.sail, 0.04, 0.04, 2.6, 0x8A5A34, 0, 1.7, 0, false, 5); var sl = scone(G.sail, 0.9, 2.0, 3, 0xFFFFFF, 0.1, 1.9, 0, false); sl.scale.z = 0.08; sl.rotation.y = 0; var sl2 = scone(G.sail, 0.6, 1.5, 3, 0xFFC83D, -0.6, 1.6, 0, false); sl2.scale.z = 0.08;
@@ -1366,7 +1520,8 @@ var Scene3D = (function () {
     var ic = rec && rec.ice || 0; for (var i = 0; i < ic * 2; i++) { var c = box(g, 0.11, 0.11, 0.11, 0xeaf8ff, rnd(-0.12, 0.12), y + 0.02 + (i % 2) * 0.04, rnd(-0.12, 0.12), false); c.rotation.set(rnd(0, 1), rnd(0, 1), 0); c.material = new T.MeshPhongMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.75, shininess: 100 }); }
     if (rec && Object.keys(rec).length) G.liq.material.color.setHex(recipeColor(rec));
   }
-  function setPeek(on) { on = !!on; if (G.peekOn === on) return; G.peekOn = on; G.snap = 1; }
+  function setPeek(on) { on = !!on; if (G.peekOn === on) return; G.peekOn = on; G.snap = 1; zoom = 1; zs = 1; }
+  function toggleTown() { zoom = zoom > 2.2 ? 1 : (CAM && CAM.aspect < 0.8 ? 4.6 : 3.4); return zoom > 2.2; }
   function focus(n) { if (FOC[n]) foc = n; }
   function act(kind, a, b, c) {
     if (!ok) return;
@@ -1466,9 +1621,9 @@ var Scene3D = (function () {
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); yaw += (yawT - yaw) * Math.min(1, dt * 6);
       var fo = G.peekOn ? FOC.boss : FOC[foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
-      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } var _d0 = 0, tx = cs.x, ty = cs.y, tz = cs.z, sway = Math.sin(clock * 0.35) * 0.025;
-      var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3) + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
-      G.sky.position.copy(CAM.position);
+      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); var _d0 = 0, tx = cs.x + Math.min(9, zo * 3.4), ty = cs.y, tz = cs.z - Math.min(9, zo * 3.2), sway = Math.sin(clock * 0.35) * 0.025;
+      var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3) + zo * 7 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
+      G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 28 * fk2; SC.fog.far = 85 * fk2; }
       rd.render(SC, CAM);
     } catch (e) { try { console.error(e); } catch (x) { } }
     requestAnimationFrame(tick);
@@ -1486,17 +1641,28 @@ var Scene3D = (function () {
       CAM = new T.PerspectiveCamera(44, 1, 0.5, 200);
       buildWorld(); WX = 3; slot = 1; setTarget(); applyShop(); drawBoard(28, null); ok = true; resize(); window.addEventListener('resize', resize);
       var ray = new T.Raycaster(), v = new T.Vector2();
-      cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0, yaw: yawT }; });
-      cv.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(e.clientY - drag.y)); yawT = Math.max(-0.7, Math.min(0.7, drag.yaw - dx * 0.005)); });
+      function np() { return Object.keys(ptrs).length; }
+      function pdist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+      cv.addEventListener('pointerdown', function (e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } if (np() >= 2) { pinch = { d0: pdist() || 1, z0: zoom }; if (drag) drag.moved = 999; } else drag = { x: e.clientX, y: e.clientY, moved: 0, yaw: yawT }; });
+      cv.addEventListener('pointermove', function (e) {
+        if (ptrs[e.pointerId]) { ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY; }
+        if (pinch && np() >= 2) { zoom = Math.max(0.3, Math.min(5.0, pinch.z0 * pinch.d0 / (pdist() || 1))); return; }
+        if (!drag) return; var dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(e.clientY - drag.y)); yawT = Math.max(-0.7, Math.min(0.7, drag.yaw - dx * 0.005));
+      });
+      cv.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.3, Math.min(5.0, zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+      cv.addEventListener('dblclick', function () { zoom = 1; });
+      function pend(e) { delete ptrs[e.pointerId]; if (np() < 2) pinch = null; }
+      cv.addEventListener('pointercancel', function (e) { pend(e); drag = null; });
       cv.addEventListener('pointerup', function (e) {
-        var d = drag; drag = null; if (!d || d.moved > 8 || !onPick) return;
+        var wasPinch = !!pinch; pend(e);
+        var d = drag; drag = null; if (wasPinch) return; if (!d || d.moved > 8 || !onPick) return;
         var r = cv.getBoundingClientRect(); v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(v, CAM);
         var hit = ray.intersectObjects(G.cg.children, true)[0]; if (hit) { var o = hit.object; while (o && o.userData.ci === undefined) o = o.parent; if (o) onPick(o.userData.ci); }
       });
       requestAnimationFrame(tick); return true;
     } catch (e) { ok = false; try { console.error(e); } catch (x) { } return false; }
   }
-  return { init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
+  return { getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
 </script><script>/* 檸檬水攤：介面（底部面板＋3D 舞台）。規則全在 Lemon 引擎，這裡只負責顯示與操作。 */
 (function () {
@@ -1786,13 +1952,13 @@ var Scene3D = (function () {
   // 舞台只用「面板上方」的空間，客人和攤位才不會被面板蓋住；可收起面板看全景
   var peek = false, startPeek = false;
   function fitStage() {
-    var a = $('#app'), st = $('#stage'), pk = $('#peek');
+    var a = $('#app'), st = $('#stage'), pk = $('#peek'), tw = $('#town');
     var ss = $('#start .ssheet');
     if (!S) {
       var canPk = ss && !$('#start').hidden && !flat; if (ss) ss.style.display = (canPk && startPeek) ? 'none' : '';
       if (window.Scene3D && Scene3D.ok() && Scene3D.setPeek) Scene3D.setPeek(canPk && startPeek);
       var sh = (canPk && !startPeek) ? ss.offsetHeight : 0; st.style.height = sh ? 'calc(100% - ' + sh + 'px)' : '100%';
-      pk.hidden = !canPk; if (canPk) { pk.style.bottom = (sh + 8) + 'px'; pk.textContent = startPeek ? '▲ 打開選單' : '▼ 收起選單看全景'; }
+      pk.hidden = !canPk; tw.hidden = !canPk; if (canPk) { tw.style.bottom = (sh + 8) + 'px'; pk.style.bottom = (sh + 8) + 'px'; pk.textContent = startPeek ? '▲ 打開選單' : '▼ 收起選單看全景'; }
       if (window.Scene3D && Scene3D.ok()) Scene3D.resize(); return;
     }
     var full = !S || a.hidden || a.classList.contains('full') || flat;
@@ -1800,7 +1966,7 @@ var Scene3D = (function () {
     if (window.Scene3D && Scene3D.ok() && Scene3D.setPeek) Scene3D.setPeek(peek && !full);
     var hh = full ? 0 : (peek ? 0 : a.offsetHeight);
     st.style.height = hh ? 'calc(100% - ' + hh + 'px)' : '100%';
-    pk.hidden = full || big; if (!full && !big) { pk.style.bottom = (hh + 8) + 'px'; pk.textContent = peek ? '▲ 打開操作面板' : '▼ 收起面板看全景'; }
+    pk.hidden = full || big; tw.hidden = full || big; if (!full && !big) { tw.style.bottom = (hh + 8) + 'px'; pk.style.bottom = (hh + 8) + 'px'; pk.textContent = peek ? '▲ 打開操作面板' : '▼ 收起面板看全景'; }
     if (window.Scene3D && Scene3D.ok()) Scene3D.resize();
   }
   window.addEventListener('resize', function () { fitStage(); });
@@ -2080,6 +2246,7 @@ var Scene3D = (function () {
     if (b.id === 'go-rank') { startGame(true); return; }
     if (b.id === 'resume') { var sv = lsGet(SAVE); if (sv) { game = sv.game || null; ranked = !!sv.ranked; begin(sv.seed, sv.tier, sv.log, sv.cfg || null); try { Guard.start(); } catch (x) { } } return; }
     if (b.id === 'peek') { if (!S) startPeek = !startPeek; else peek = !peek; fitStage(); return; }
+    if (b.id === 'town') { var on = window.Scene3D && Scene3D.toggleTown && Scene3D.toggleTown(); b.textContent = on ? '🏠 回攤位' : '🏙️ 看全鎮'; return; }
     if (b.id === 'acct') { openAccount(); return; }
     if (b.id === 'bd') { openBoard(); return; }
     if (b.id === 'parent') { parentPanel(); return; }
