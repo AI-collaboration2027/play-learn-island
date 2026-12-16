@@ -2249,6 +2249,7 @@ function sfx(k) { if (k === 'coin') { beep(880, .09); setTimeout(function () { b
 /* ---- 存檔 ---- */
 function writeLook() { try { var S = G.state(), f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; localStorage.setItem('xxcfd-lemon-look', JSON.stringify({ hat: hatColor(), outfit: f('outfit'), acc: f('acc'), hair: f('hair'), gender: (window.XXGender && XXGender.get()) || '' })); } catch (e) {} }   // 給檸檬水攤讀：老闆穿的衣服、帽子跟這裡一樣
 function writeShops() { try { var S = G.state(), o = {}, d = {}, info = G.sceneView ? G.sceneView() : {}, un = info.unlocked || {}; G.SHOP_ORDER.forEach(function (id) { var sh = S.shops[id] || {}; o[id] = [sh.lv || 0, sh.staff ? 1 : 0, un[id] ? 0 : 1]; }); Object.keys(S.dreams || {}).forEach(function (k) { if (S.dreams[k]) d[k] = 1; }); localStorage.setItem('xxcfd-island-world', JSON.stringify({ v: 1, shops: o, dreams: d, pros: info.pros || 0 })); } catch (e) {} }   // 給檸檬水攤讀：各家店等級、夢想建築、繁榮度，兩邊畫面才會長一樣
+setTimeout(writeShops, 2500); setTimeout(writeShops, 9000); window.addEventListener('pagehide', writeShops);
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(G.state())); } catch (e) {} writeLook(); writeShops(); schedulePush(); }
 function loadSave() { try { var s = localStorage.getItem(SAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function backupSave() { try { var s = localStorage.getItem(SAVE); if (s) localStorage.setItem(SAVE + '-bak', s); } catch (e) {} }

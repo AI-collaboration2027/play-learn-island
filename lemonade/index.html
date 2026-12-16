@@ -934,7 +934,7 @@ var Scene3D = (function () {
   function sball(p, r, c, x, y, z, sh, d) { return add(p, geo('ico', r, d === undefined ? 1 : d), std(c), x, y, z, sh); }
   var BLOBT = null;
   function blobTex() { if (!BLOBT) BLOBT = cTex(128, 128, function (x, w, h) { var g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,34,18,1)'); g.addColorStop(0.55, 'rgba(20,34,18,.55)'); g.addColorStop(1, 'rgba(20,34,18,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); return BLOBT; }
-  function blob(p, x, z, rx, rz, op) { var m = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: Math.min(1, (op || 0.16) * 2.4), depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.scale.set(rx * 1.25, rz * 1.25, 1); m.renderOrder = 1; p.add(m); return m; }
+  function blob(p, x, z, rx, rz, op) { var m = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: Math.min(1, (op || 0.16) * 2.4), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.scale.set(rx * 1.25, rz * 1.25, 1); m.renderOrder = 1; p.add(m); return m; }
   function sandTex() { return cTex(256, 256, function (x, w, h) { x.fillStyle = '#f2e2a8'; x.fillRect(0, 0, w, h); for (var i = 0; i < 700; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,248,214,.45)' : 'rgba(190,160,90,.22)'; x.fillRect(Math.random() * w, Math.random() * h, rnd(1, 3), rnd(1, 2.4)); } }); }
   function signPlane(text, bg, fg, w, h) {
     var c = document.createElement('canvas'); c.width = 256; c.height = 96; var x = c.getContext('2d');
@@ -1083,7 +1083,7 @@ var Scene3D = (function () {
   function nbBuild(id, lv, staff, lock) {
     var r = new T.Group();
     if (!lv) {   // 還沒開的空地：沙地加四根小柱子（還沒解鎖的是灰色）
-      r.add(cy(1.6, 1.7, 0.08, 16, lock ? 0xCDD6D7 : 0xF2E3B5, 0, 0.04, 0));
+      r.add(cy(1.6, 1.7, 0.08, 16, lock ? 0xCDD6D7 : 0xF2E3B5, 0, 0.07, 0));
       [[-1.3, -1.0], [1.3, -1.0], [-1.3, 1.0], [1.3, 1.0]].forEach(function (p, i) { r.add(cy(0.05, 0.05, 0.7, 5, i % 2 ? 0xFFFFFF : 0xEF5B4B, p[0], 0.4, p[1])); });
       return r;
     }
@@ -1160,7 +1160,7 @@ var Scene3D = (function () {
     var hw = iw(NBRAW.home);
     function place(id, g, sc) { var w = iw(NBRAW[id]); g.position.set(w[0], g.userData.y0 || 0, w[1]); g.scale.set(sc, sc, sc); G.root.add(g); return g; }
     // 中央小廣場
-    scyl(G.root, 3.9 * k, 4.0 * k, 0.08, 0xE9DDC2, hw[0], 0.06, hw[1], false, 32).receiveShadow = false; scyl(G.root, 2.3 * k, 2.4 * k, 0.08, 0xF4EBD6, hw[0], 0.09, hw[1], false, 32).receiveShadow = false;
+    scyl(G.root, 3.9 * k, 4.0 * k, 0.08, 0xE9DDC2, hw[0], 0.12, hw[1], false, 32).receiveShadow = false; scyl(G.root, 2.3 * k, 2.4 * k, 0.08, 0xF4EBD6, hw[0], 0.2, hw[1], false, 32).receiveShadow = false;
     // 店舖、銀行、投資站（依等級）
     NB_ORDER.forEach(function (id) { var s = W.shops[id], b = nbBuild(id, s[0], s[1], s[2]); nbFlat(b); var rt = new T.Group(); rt.add(b); place(id, rt, k); G.nb[id] = rt; var w = iw(NBRAW[id]); blob(G.root, w[0], w[1] + 0.3, 3.6, 2.8, 0.14); });
     ['bank', 'invest'].forEach(function (id) { var b = id === 'bank' ? nbBank() : nbInvest(); nbFlat(b); var rt = new T.Group(); rt.add(b); place(id, rt, k); var w = iw(NBRAW[id]); blob(G.root, w[0], w[1] + 0.3, 3.6, 2.8, 0.14); });
@@ -1171,7 +1171,7 @@ var Scene3D = (function () {
     pth.forEach(function (id) {
       var w = iw(NBRAW[id]), dx = w[0] - hw[0], dz = w[1] - hw[1], dist = Math.hypot(dx, dz), len = dist - (4.3 + 3.6) * k; if (len < 1) return;
       var ux = dx / dist, uz = dz / dist, mid = 4.3 * k + len / 2;
-      var pm = sbox(G.root, len, 0.06, 1.3 * k, 0xEADFC3, hw[0] + ux * mid, 0.06, hw[1] + uz * mid, false); pm.rotation.y = -Math.atan2(dz, dx); pm.receiveShadow = false; G.nbPaths.push(pm);
+      var pm = sbox(G.root, len, 0.06, 1.3 * k, 0xEADFC3, hw[0] + ux * mid, 0.12, hw[1] + uz * mid, false); pm.rotation.y = -Math.atan2(dz, dx); pm.receiveShadow = false; G.nbPaths.push(pm);
       var lx = hw[0] + ux * mid + uz * 1.1 * k, lz = hw[1] + uz * mid - ux * 1.1 * k, n0 = G.lamps.length; lantern(G.root, lx, lz); G.nbLamps.push(G.root.children[G.root.children.length - 1]);
     });
     // 以下的亂數、順序跟財富島一模一樣，所以樹、花、房子的位置完全相同
@@ -1241,7 +1241,7 @@ var Scene3D = (function () {
     G.sunL = new T.DirectionalLight(0xffffff, 1); G.sunL.position.set(0, 12, 8); G.sunL.castShadow = true; var sc = G.sunL.shadow;
     sc.mapSize.set(2048, 2048); sc.camera.left = -14; sc.camera.right = 14; sc.camera.top = 11; sc.camera.bottom = -11; sc.camera.near = 1; sc.camera.far = 46; sc.bias = -0.0003; sc.normalBias = 0.02; sc.camera.updateProjectionMatrix();
     SC.add(G.sunL); G.root = new T.Group(); SC.add(G.root);
-    G.grassM = new T.MeshStandardMaterial({ color: SEAP[0].grass, roughness: 1, flatShading: true }); G.leafM = new T.MeshStandardMaterial({ color: SEAP[0].leaf, roughness: 1, flatShading: true }); G.leaf2M = new T.MeshStandardMaterial({ color: SEAP[0].leaf2, roughness: 1, flatShading: true });
+    G.grassM = new T.MeshStandardMaterial({ color: SEAP[0].grass, roughness: 1, flatShading: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }); G.leafM = new T.MeshStandardMaterial({ color: SEAP[0].leaf, roughness: 1, flatShading: true }); G.leaf2M = new T.MeshStandardMaterial({ color: SEAP[0].leaf2, roughness: 1, flatShading: true });
     // 海
     var sea = new T.Mesh(new T.CircleGeometry(420, 72), seaMat()); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; sea.frustumCulled = false; G.root.add(sea);
     // 小島：沙灘一圈、草地一圈、濕沙一圈（跟財富島一樣的圓形小島）
