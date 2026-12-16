@@ -1305,7 +1305,7 @@ var Scene3D = (function () {
   function buildStand() {
     var st = grp(G.root, 0, 0.06, 0); G.stand = st;
     var wm = new T.MeshPhongMaterial({ color: 0xffffff, map: woodTex(), bumpMap: woodTex(), bumpScale: 1.4, specular: 0x2a2018, shininess: 18 });
-    add(st, geo('box', 3.8, 1.0, 1.2), wm, 0, 0.5, 0, true); add(st, geo('box', 4.1, 0.12, 1.5), new T.MeshLambertMaterial({ color: 0xffe2b0, map: woodTex() }), 0, 1.06, 0.03, true);
+    add(st, geo('box', 3.8, 1.0, 0.62), wm, 0, 0.5, 0.3, true); add(st, geo('box', 3.7, 0.46, 0.95), wm, 0, 0.23, -0.58, true);   // 櫃檯變薄、後面是一塊木踏台：老闆站在台上，從後面看也有完整的腿 add(st, geo('box', 4.1, 0.12, 1.5), new T.MeshLambertMaterial({ color: 0xffe2b0, map: woodTex() }), 0, 1.06, 0.03, true);
     box(st, 3.9, 0.08, 1.3, 0x8a5a34, 0, 0.04, 0, false);
     // 黑板菜單（掛在櫃檯正面，會隨價格與配方更新）
     G.boardC = document.createElement('canvas'); G.boardC.width = 512; G.boardC.height = 256; G.boardT = new T.CanvasTexture(G.boardC); G.boardT.anisotropy = 4;
@@ -1346,7 +1346,7 @@ var Scene3D = (function () {
     // 收銀盒、小盆栽
     box(st, 0.55, 0.28, 0.4, 0x5b6b8c, 1.65, 1.26, 0.0, true); box(st, 0.45, 0.04, 0.3, 0x44506b, 1.65, 1.42, 0.0, false); G.cashLbl = label('$', '#ffd34d', '#5a3d00', 0.3, 0.2, 130, { depth: false }); G.cashLbl.position.set(1.65, 1.62, 0.0); st.add(G.cashLbl);
     // 老闆
-    var me = person({ s: 1.12, shirt: 0x4f9cf0, hat: 'cap', hatC: 0xffd34d, apron: true, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.set(0.55, 0.45, -0.28); me.rotation.y = 0; st.add(me); G.me = me;
+    var me = person({ s: 1.12, shirt: 0x4f9cf0, hat: 'cap', hatC: 0xffd34d, apron: true, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.set(0.55, 0.42, -0.28); me.rotation.y = 0; st.add(me); G.me = me;
     G.me.userData.t = 0; G.me.userData.P.face.material = faceMat('happy'); G.ss = { x: 0.55, tx: 0.55, face: 0, wash: false, stir: 0, write: 0, stream: 0 };
     G.foam = grp(G.me, 0, 1.15, 0.38); for (var fi = 0; fi < 7; fi++) sph(G.foam, 0.07 + (fi % 3) * 0.015, 0xffffff, rnd(-0.14, 0.14), rnd(-0.1, 0.1), rnd(-0.05, 0.1), false); G.foam.visible = false;
     G.hyg = label('🙂', null, '#000', 0.5, 0.3, 160); G.hyg.position.set(0.55, 2.3, -0.2); st.add(G.hyg);
