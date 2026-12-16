@@ -1060,7 +1060,7 @@ var Scene3D = (function () {
   }
   var NB_ORDER = ['bakery', 'ice', 'toy', 'cafe', 'flower', 'book', 'arcade', 'inn'], NB_MAX = 10, NBS = 1.8;
   /* 財富島的座標（跟 money-island 的 POS 完全一樣）。檸檬水攤＝島上「左前方」那間，以它為原點、整座島放大 NBS 倍。 */
-  var NBRAW = { lemon: [-11.5, 9.6], bakery: [-15, 0], ice: [14.1, 5.1], toy: [14.1, -5.1], bank: [0, -8], invest: [0, 8], tree: [-15.6, 15.6], wheel: [23, 0], bike: [2.2, 2.4], home: [0, 0],
+  var NBRAW = { lemon: [-11.5, 9.6], bakery: [-15, 0], ice: [14.1, 5.1], toy: [14.1, -5.1], bank: [1.7, -9.4], invest: [1.7, 9.4], tree: [-15.6, 15.6], wheel: [23, 0], bike: [2.2, 2.4], home: [0, 0],
     cafe: [-2.6, -14.8], flower: [7.5, -13], book: [-2.6, 14.8], arcade: [7.5, 13], inn: [-11.5, -9.6],
     fountain: [-2.4, 0.4], lighthouse: [17, -17], windmill: [-24, 0], observatory: [16.3, 16.3], harbor: [0, 25], castle: [0, -24], airship: [-2, -2] };
   function iw(p) { var L = NBRAW.lemon; return [(p[0] - L[0]) * NBS, (p[1] - L[1]) * NBS]; }   // 財富島座標 → 這裡的世界座標
