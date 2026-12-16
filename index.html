@@ -66,12 +66,13 @@ svg{display:block}
   .nav .bar{flex-wrap:wrap;gap:6px 10px;padding:8px 10px 6px}
   .links{order:5;width:100%;margin:0;padding-bottom:2px}
   .nav .btn{margin-left:auto}
-  html{scroll-padding-top:120px}
+  .pill.show{display:none}
+  html{scroll-padding-top:130px}
 }
 
 /* ---------- 英雄區 ---------- */
 .hero{position:relative;isolation:isolate;overflow:hidden;padding:128px 0 0;background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 52%,var(--sky3) 100%);min-height:700px}
-@media (max-width:860px){.hero{padding-top:150px}}
+@media (max-width:860px){.hero{padding-top:156px}}
 .hero .rays{position:absolute;inset:-20% -10% 0 -10%;z-index:-1;background:radial-gradient(circle at 76% 30%,rgba(255,244,190,.9) 0,rgba(255,244,190,0) 38%),conic-gradient(from 200deg at 76% 30%,rgba(255,255,255,.0),rgba(255,255,255,.3) 6%,rgba(255,255,255,0) 12%,rgba(255,255,255,.22) 18%,rgba(255,255,255,0) 26%,rgba(255,255,255,.2) 34%,rgba(255,255,255,0) 44%);opacity:.9}
 .hero .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px;align-items:center}
 @media (max-width:960px){.hero .grid{grid-template-columns:1fr}}
