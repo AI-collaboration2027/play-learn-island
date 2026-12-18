@@ -118,6 +118,11 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 /* 標題畫面 */
 #title { z-index: 10; position: absolute; inset: 0; background: linear-gradient(#8ED7EF 0%, #BFE6F3 55%, #F6E3AE 100%); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; overflow-y: auto; }
 #title.on { display: flex; }
+/* 開始畫面：讓 3D 小島透出來（底下半部才是半透明白色面板），上方空白處可以直接拖曳旋轉小島 */
+body:not(.flat) #title { justify-content: flex-end; background: linear-gradient(to top, rgba(247,252,255,.95) 0, rgba(247,252,255,.92) 62%, rgba(247,252,255,0) 100%); pointer-events: none; padding-top: 12vh; }
+body:not(.flat) #title > * { pointer-events: auto; }
+body:not(.flat).titleon #scene { transform: translateY(-13%); }
+#t3d { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.88); border-radius: 999px; padding: 4px 14px; font-size: .82rem; color: var(--sea); box-shadow: 0 2px 8px rgba(18,52,59,.18); white-space: nowrap; }
 #title h1 { font-family: var(--display); font-size: clamp(2.4rem, 10vw, 4rem); margin: 0; letter-spacing: .08em; color: var(--sea); text-shadow: 0 4px 0 #fff; line-height: 1.1; }
 #title p { margin: 0; max-width: 28em; line-height: 1.6; }
 #title input { font: inherit; font-size: 1.1rem; text-align: center; padding: 10px; border-radius: 14px; border: 3px solid var(--sea); width: 12em; background: #fff; color: var(--ink); }
@@ -188,6 +193,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
   <div id="toasts"></div>
   <div id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
   <div id="title" class="on">
+    <div id="t3d" role="status"></div>
     <h1>小小財富島</h1>
     <p>你是島上的小店長。從 9 歲到 14 歲，在五個章節裡開店、存錢、投資、交朋友，一步一步長大成你想成為的人。</p>
     <input id="nm" maxlength="8" placeholder="替你的店長取名字" value="" aria-label="店長名字">
@@ -207,7 +213,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 var GAME = (function () {
 'use strict';
 var MONTHS = 72, R = Math.random, S = null;
-var VER = 6;
+var VER = 7;
 function setRng(f) { R = f; }
 function hash32(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -369,7 +375,7 @@ var BADGES = {
   scamproof: ['識破騙局', '拒絕了「保證賺錢」'],
   steady: ['冷靜投資人', '股市大跌時沒有慌張賣掉'],
   dreamer: ['夢想起飛', '實現第一個夢想'],
-  rich: ['千金小富翁', '總財產超過 1000 金幣'], legacy: ['留名島史', '建造 3 座島嶼榮耀建築'], explorer: ['開拓者', '開拓第一座新島'], islander: ['群島之主', '開拓全部三座新島'], petlover: ['動物之友', '養了 3 隻店貓店狗'], allround: ['百工達人', '4 種店舖各顧店 3 次'], angler: ['釣魚大師', '集滿全部 22 種魚'], oceanguard: ['海洋守護者', '把 10 件海洋垃圾帶回岸邊回收'], digger: ['小考古家', '集滿全部貝殼與古物'], traveler: ['旅行家', '集滿全部 12 種紀念品'], dexmaster: ['圖鑑達人', '圖鑑收集 30 種'], legend: ['傳說釣手', '釣到傳說級的魚'], sharp: ['過目不忘', '用很少步數完成翻牌'], globe: ['環島達人', '完成一次環島旅行'], helper: ['島民好幫手', '完成 10 個任務'], helper2: ['島嶼之友', '完成 50 個任務'], decade: ['十年老店', '在島上經營了 10 年'], tycoon: ['島嶼大亨', '蓋好全部 9 種店舖'], maxlv: ['登峰造極', '把一家店升到最高等級'], styled: ['時尚小達人', '擁有 10 件造型或裝飾'], fashion: ['愛美大方', '買下一件 5000 金幣以上的造型'],
+  rich: ['千金小富翁', '總財產超過 1000 金幣'], legacy: ['留名島史', '建造 3 座島嶼榮耀建築'], explorer: ['開拓者', '開拓第一座新島'], farmer: ['小農夫', '開拓田園谷，自己種原料'], islander: ['群島之主', '開拓全部三座新島'], petlover: ['動物之友', '養了 3 隻店貓店狗'], allround: ['百工達人', '4 種店舖各顧店 3 次'], angler: ['釣魚大師', '集滿全部 22 種魚'], oceanguard: ['海洋守護者', '把 10 件海洋垃圾帶回岸邊回收'], digger: ['小考古家', '集滿全部貝殼與古物'], traveler: ['旅行家', '集滿全部 12 種紀念品'], dexmaster: ['圖鑑達人', '圖鑑收集 30 種'], legend: ['傳說釣手', '釣到傳說級的魚'], sharp: ['過目不忘', '用很少步數完成翻牌'], globe: ['環島達人', '完成一次環島旅行'], helper: ['島民好幫手', '完成 10 個任務'], helper2: ['島嶼之友', '完成 50 個任務'], decade: ['十年老店', '在島上經營了 10 年'], tycoon: ['島嶼大亨', '蓋好全部 9 種店舖'], maxlv: ['登峰造極', '把一家店升到最高等級'], styled: ['時尚小達人', '擁有 10 件造型或裝飾'], fashion: ['愛美大方', '買下一件 5000 金幣以上的造型'],
   taxpayer: ['小小納稅人', '第一次繳稅'], builder: ['島嶼建設者', '蓋好一座公共設施'], dca: ['定期定額達人', '第一次自動投資'], traitmax: ['品格高手', '任一品格達到 5'],
   ch1: ['第一章完成', '小島開張'], ch2: ['第二章完成', '颱風之後'], ch3: ['第三章完成', '外來的商人'], ch4: ['第四章完成', '小島的公共事務'], ch5: ['全劇完成', '傳承']
 };
@@ -425,7 +431,7 @@ function investValue() { return holdVal('fund') + holdVal('stock') + holdVal('la
 function chap() { var c = 1; for (var i = 1; i < CHAP_END.length; i++) if (S.m >= CHAP_END[i - 1]) c = i + 1; return c; }
 function traitSum() { var t = 0; for (var k in S.traits) t += S.traits[k]; return t; }
 function shopAssets() { var t = 0; for (var id in S.shops) t += S.shops[id].spent * 0.6; return t; }
-function netWorth() { return S.cash + S.bank + investValue() + shopAssets() - S.loan; }
+function netWorth() { return S.cash + S.bank + investValue() + shopAssets() + farmAssets() - S.loan; }
 function level() { var l = 1; for (var i = 1; i < LV_K.length; i++) if (S.k >= LV_K[i]) l = i + 1; return l; }
 function joyF() { return S.joy >= 70 ? 1.08 : S.joy >= 40 ? 1 : S.joy >= 20 ? 0.9 : 0.8; }
 function anyShop() { for (var id in S.shops) if (S.shops[id].lv) return true; return false; }
@@ -470,9 +476,11 @@ function shopCalc(id, opt) {
   var dem = [1.45, 1, S.mods.comp ? 0.3 : 0.5][pi];
   var cust = D.cust * LVM[lv - 1] * D.season[seasonIdx(S.m)] * dem * S.mods.shop * (1 + (S.boost || 0)) * joyF() * (1 + Math.min(S.k, 15) * 0.012) * (1 + S.mods.hustle) * (staff ? 1.25 : 1) * (1 + petBonus(id));
   if (opt.noise) cust *= 0.9 + R() * 0.2;
+  var RC = S.farm ? FRECIPE[id] : null, cov = 0, use = null;
+  if (RC) { use = {}; RC.forEach(function (it) { var need = cust * it[1], have = farmStockOf(it[0]); if (need > 0 && have > 0) { var f = Math.min(1, have / need); cov += f * it[2]; use[it[0]] = r2(Math.min(have, need)); } }); cust *= 1 + 0.03 * cov; }
   cust = Math.round(cust);
-  var unit = D.cost * S.mods.cost * S.infl * (S.bulkUntil > S.m ? (S.bulkHalf ? 0.94 : 0.88) : 1), rev = cust * tierP, goods = cust * unit, wage = staff ? Math.round(D.wage * S.infl) : 0, pc = petUpkeep(id);
-  return { price: tierP, cust: cust, revenue: Math.round(rev), goods: Math.round(goods), wage: wage, pet: pc, profit: Math.round(rev - goods - wage - pc), unit: r2(unit) };
+  var unit = D.cost * S.mods.cost * S.infl * (S.bulkUntil > S.m ? (S.bulkHalf ? 0.94 : 0.88) : 1), rev = cust * tierP, goods = cust * unit * (1 - cov), wage = staff ? Math.round(D.wage * S.infl) : 0, pc = petUpkeep(id);
+  return { price: tierP, cust: cust, revenue: Math.round(rev), goods: Math.round(goods), wage: wage, pet: pc, profit: Math.round(rev - goods - wage - pc), unit: r2(unit), farmSave: Math.round(cust * unit * cov), use: use };
 }
 function build(id) {
   var D = SHOP[id], s = S.shops[id];
@@ -751,8 +759,9 @@ function endMonth() {
   if (S.dca && S.dca.amt > 0 && ch0 >= 4 && unlocked(S.dca.id)) { var da = Math.min(S.dca.amt, S.cash); if (da >= 1) { var br = buy(S.dca.id, da); if (br.ok) { S.st.fees -= br.fee; S.st.trades--; r.dca = Math.round(da); award('dca'); } } }
   SHOP_ALL.forEach(function (id) {
     if (!S.shops[id].lv) return;
-    var c = shopCalc(id, { noise: true }); c.id = id; r.shops.push(c); S.cash += c.profit; profitSum += c.profit; wages += c.wage; S.st.earned += c.profit;
+    var c = shopCalc(id, { noise: true }); c.id = id; r.shops.push(c); farmUse(c.use); S.cash += c.profit; profitSum += c.profit; wages += c.wage; S.st.earned += c.profit;
   });
+  farmSettle(r);
   if (S.cash < 0) { var need = -S.cash; S.cash = 0; S.loan += need; S.st.forced++; r.notes.push('店舖虧錢，錢不夠了，向銀行借了 ' + Math.round(need) + ' 金幣。'); }
   if (S.ins) { if (S.cash + S.bank >= 8) { payNoLoan(8); r.premium = 8; } else { S.ins = false; r.notes.push('錢不夠付保險費，保險取消了。'); } }
   if (ch0 >= 3 && profitSum > 0) { var tx = Math.round(profitSum * 0.08), tp = payNoLoan(tx); S.pub += tp; r.tax = Math.round(tp); if (tp > 0) award('taxpayer'); }
@@ -1120,10 +1129,122 @@ POOL.push(['festival', 2], ['vip', 1], ['storm3', 1], ['scam4', 1], ['award', 1]
 var ENDLESS_AT = { 1: 'allowance', 2: 'festival', 4: 'friend', 5: 'storm3', 8: 'charity', 9: 'scam4', 11: 'angpao' };
 
 
+/* ---------- 田園谷農場：產業鏈（種原料 → 供應店舖 → 賣到市場） ---------- */
+var FARM_OPEN_LV = 4, FARM_OPEN_COST = 500;
+var FARM_LV = [{ plots: 4, cows: 0, up: 0 }, { plots: 6, cows: 2, up: 300 }, { plots: 8, cows: 3, up: 800 }, { plots: 10, cows: 4, up: 1800 }, { plots: 12, cows: 6, up: 4000 }];
+var FPROD = {
+  lemon: { name: '檸檬', base: 1.0, sea: [0.9, 1.15, 1.2, 0.9], spoil: 0.45 },
+  sugar: { name: '蔗糖', base: 1.1, sea: [1, 1, 1, 1.1], spoil: 0 },
+  wheat: { name: '小麥', base: 2.4, sea: [1.05, 0.9, 0.95, 1.1], spoil: 0.05 },
+  berry: { name: '莓果', base: 1.9, sea: [0.9, 1.2, 1.1, 1.0], spoil: 0.5 },
+  milk: { name: '牛奶', base: 1.6, sea: [1, 1.1, 1, 1.05], spoil: 0.6 },
+  flower: { name: '鮮花', base: 4.8, sea: [1.3, 0.9, 1, 1.2], spoil: 0.5 }
+};
+var FPROD_ORDER = ['lemon', 'sugar', 'wheat', 'berry', 'milk', 'flower'];
+var FCROP = {
+  lemon: { name: '檸檬樹', prod: 'lemon', seed: 42, grow: 3, y: 8, per: true, h: [0, 1, 1, 0], plant: [1, 1, 1, 1] },
+  cane: { name: '甘蔗', prod: 'sugar', seed: 14, grow: 4, y: 32, plant: [1, 1, 0, 0] },
+  wheat: { name: '小麥', prod: 'wheat', seed: 12, grow: 3, y: 23, plant: [0, 0, 1, 1] },
+  berry: { name: '草莓', prod: 'berry', seed: 15, grow: 2, y: 16, plant: [1, 0, 0, 1] },
+  flower: { name: '花田', prod: 'flower', seed: 12, grow: 2, y: 16, plant: [1, 1, 1, 0] }
+};
+var FCROP_ORDER = ['lemon', 'cane', 'wheat', 'berry', 'flower'];
+var COW = { cost: 150, feed: 6, milk: 10, sea: [1, 0.75, 1, 1.05] };
+var FARM_HAND = 25;
+var FCARE = [0.03, 0.07, 0.11, 0.15];
+/* 每家店的「原料配方」：[產品, 每位客人用幾份, 占進貨成本幾成] */
+var FRECIPE = {
+  lemon: [['lemon', 1, 0.55], ['sugar', 0.5, 0.2]], bakery: [['wheat', 1, 0.6]], ice: [['milk', 1, 0.5], ['berry', 0.5, 0.35]],
+  cafe: [['milk', 0.6, 0.3], ['sugar', 0.5, 0.1]], flower: [['flower', 1, 0.6]]
+};
+function farmRnd(tag) { return mulberry(hash32(S.seed + '|' + tag))(); }
+function farmCan() { return !!S.farm; }
+function farmPrice(p) { var D = FPROD[p]; return D.base * S.infl * D.sea[seasonIdx(S.m)] * (0.92 + 0.16 * farmRnd('fmk|' + S.m + '|' + p)); }
+function farmWeather(m) {
+  var sn = seasonIdx(m), a = farmRnd('fw|' + m), b = farmRnd('fp|' + m), w = { t: 1, tag: '' };
+  if ((sn === 1 || sn === 2) && a < 0.15) { w.t = S.ins ? 0.75 : 0.45; w.tag = S.ins ? 'typhoonIns' : 'typhoon'; }
+  else if (sn === 1 && a < 0.27) { w.t = 0.8; w.tag = 'drought'; }
+  if (b < 0.08) { w.t *= 0.85; w.tag += (w.tag ? '+' : '') + 'pest'; }
+  return w;
+}
+function farmAssets() { return S.farm ? S.farm.spent * 0.6 : 0; }
+function farmStockOf(p) { return (S.farm && S.farm.stock[p]) || 0; }
+function farmEmpty() { var n = 0; S.farm.plots.forEach(function (pl) { if (!pl.c) n++; }); return n; }
+function openFarm() {
+  if (S.farm) return no('田園谷已經開拓了');
+  if (level() < FARM_OPEN_LV) return no('等級 ' + FARM_OPEN_LV + ' 才能開拓田園谷');
+  var c = Math.round(FARM_OPEN_COST * S.infl); if (S.cash < c) return no('現金不夠，開拓需要 ' + c + ' 金幣');
+  S.cash -= c; S.joy = clamp(S.joy + 10, 0, 100); addK(2);
+  S.farm = { open: S.m + 1, lv: 1, plots: [], cows: 0, hand: false, stock: {}, sold: {}, care: null, spent: c, made: 0, used: 0 };
+  for (var i = 0; i < FARM_LV[0].plots; i++) S.farm.plots.push({ c: null, a: 0 });
+  award('farmer'); return yes('田園谷開拓成功！種些原料給自己的店用吧。');
+}
+function farmUp() {
+  if (!S.farm) return no('還沒開拓田園谷'); var n = S.farm.lv; if (n >= FARM_LV.length) return no('農場已經是最高等級');
+  var c = Math.round(FARM_LV[n].up * S.infl); if (S.cash < c) return no('現金不夠，需要 ' + c + ' 金幣');
+  S.cash -= c; S.farm.spent += c; S.farm.lv++; while (S.farm.plots.length < FARM_LV[n].plots) S.farm.plots.push({ c: null, a: 0 });
+  return yes('農場升到 Lv' + S.farm.lv + '，田地變成 ' + S.farm.plots.length + ' 塊。');
+}
+function farmPlant(crop, n) {
+  if (!S.farm) return no('還沒開拓田園谷'); var D = FCROP[crop]; if (!D) return no('參數不對');
+  if (!isInt(n) || n < 1) return no('參數不對'); if (!D.plant[seasonIdx(S.m)]) return no('現在這個季節不適合種' + D.name);
+  var e = farmEmpty(); if (e < 1) return no('沒有空的田地'); n = Math.min(n, e);
+  var c = Math.round(D.seed * S.infl * n); if (S.cash < c) return no('現金不夠，需要 ' + c + ' 金幣');
+  S.cash -= c; var k = 0; S.farm.plots.forEach(function (pl) { if (!pl.c && k < n) { pl.c = crop; pl.a = 0; k++; } });
+  return yes('種下了 ' + k + ' 塊' + D.name + '，花了 ' + c + ' 金幣。', { n: k, cost: c });
+}
+function farmClear(crop, n) {
+  if (!S.farm) return no('還沒開拓田園谷'); if (!FCROP[crop] || !isInt(n) || n < 1) return no('參數不對'); var k = 0;
+  S.farm.plots.forEach(function (pl) { if (pl.c === crop && k < n) { pl.c = null; pl.a = 0; k++; } });
+  return k ? yes('剷除了 ' + k + ' 塊田。') : no('沒有這種作物');
+}
+function farmCare(perf) {
+  if (!S.farm) return no('還沒開拓田園谷'); if (S.ap < 1) return no('這個月的行動力用完了');
+  if (!(perf >= 0 && perf <= 3) || perf !== (perf | 0)) return no('參數不對'); if (S.farm.care != null) return no('這個月已經照顧過了');
+  S.ap--; mc('farm'); S.farm.care = perf; S.joy = clamp(S.joy + (perf >= 2 ? 1 : -2), 0, 100);
+  return yes(['雜草沒除乾淨，但有學到。', '照顧得不錯！', '作物長得很好！', '完美！今年一定大豐收。'][perf] + '本月收成 +' + Math.round(FCARE[perf] * 100) + '%', { perf: perf });
+}
+function farmHand() {
+  if (!S.farm) return no('還沒開拓田園谷'); if (S.farm.lv < 2) return no('農場 Lv2 才能請農工');
+  S.farm.hand = !S.farm.hand; return yes(S.farm.hand ? '請了一位農工，每月 ' + Math.round(FARM_HAND * S.infl) + ' 金幣。' : '農工回家了。');
+}
+function farmCow(n) {
+  if (!S.farm) return no('還沒開拓田園谷'); if (!isInt(n) || n < 1) return no('參數不對'); var cap = FARM_LV[S.farm.lv - 1].cows;
+  if (S.farm.cows >= cap) return no(cap ? '牧場已滿，先升級農場' : '農場 Lv2 才能養乳牛'); n = Math.min(n, cap - S.farm.cows);
+  var c = Math.round(COW.cost * S.infl * n); if (S.cash < c) return no('現金不夠，需要 ' + c + ' 金幣');
+  S.cash -= c; S.farm.spent += c; S.farm.cows += n; return yes('買了 ' + n + ' 頭乳牛。每月飼料 ' + Math.round(COW.feed * S.infl) + ' 金幣一頭。');
+}
+function farmSell(p, q) {
+  if (!S.farm) return no('還沒開拓田園谷'); if (!FPROD[p] || !isInt(q) || q < 1) return no('參數不對');
+  var have = farmStockOf(p); if (have < 1) return no('倉庫沒有這個'); q = Math.min(q, Math.floor(have));
+  var pr = farmPrice(p), sold = S.farm.sold[p] || 0, t = 0;
+  for (var i = 0; i < q; i++) t += pr * Math.max(0.55, 1 - 0.01 * (sold + i));
+  t = Math.round(t * 100) / 100; S.farm.stock[p] = r2(have - q); S.farm.sold[p] = sold + q; S.cash += t; S.st.earned += t;
+  return yes('賣出 ' + q + ' 份' + FPROD[p].name + '，得到 ' + Math.round(t) + ' 金幣。', { q: q, t: t });
+}
+function farmUse(use) { if (!S.farm || !use) return; for (var p in use) { S.farm.stock[p] = r2(Math.max(0, farmStockOf(p) - use[p])); S.farm.used += use[p]; } }
+function farmSettle(r) {
+  var F = S.farm; if (!F) return; var sn = seasonIdx(S.m), fr = r.farm = { harvest: {}, spoil: {}, cost: 0, w: null, lost: 0 };
+  Object.keys(F.sold).forEach(function (k) { F.sold[k] = 0; });
+  FPROD_ORDER.forEach(function (p) { var have = farmStockOf(p), l = Math.round(have * FPROD[p].spoil * 100) / 100; if (l > 0) { F.stock[p] = r2(have - l); fr.spoil[p] = l; fr.lost += l * farmPrice(p); } });
+  var w = farmWeather(S.m); fr.w = w.tag || null;
+  var bonus = F.care != null ? FCARE[F.care] : (F.hand ? 0.04 : -0.08);
+  F.plots.forEach(function (pl) {
+    if (!pl.c) return; var D = FCROP[pl.c]; pl.a++;
+    if (D.per) { if (pl.a >= D.grow && D.h[sn]) { var y = Math.round(D.y * (1 + bonus) * w.t); F.stock[D.prod] = r2(farmStockOf(D.prod) + y); fr.harvest[D.prod] = (fr.harvest[D.prod] || 0) + y; } }
+    else if (pl.a >= D.grow) { var y2 = Math.round(D.y * (1 + bonus) * w.t); F.stock[D.prod] = r2(farmStockOf(D.prod) + y2); fr.harvest[D.prod] = (fr.harvest[D.prod] || 0) + y2; pl.c = null; pl.a = 0; }
+  });
+  if (F.cows) { var mk = Math.round(F.cows * COW.milk * COW.sea[sn] * (1 + bonus)); F.stock.milk = r2(farmStockOf('milk') + mk); fr.harvest.milk = (fr.harvest.milk || 0) + mk; }
+  var cost = (F.hand ? Math.round(FARM_HAND * S.infl) : 0) + Math.round(F.cows * COW.feed * S.infl); S.cash -= cost; fr.cost = cost;
+  Object.keys(fr.harvest).forEach(function (p) { F.made += fr.harvest[p]; });
+  F.care = null;
+}
+
 /* ---------- 操作紀錄與重播（防作弊用） ---------- */
 function L(code, fn, always) { return function () { var a = [].slice.call(arguments), r = fn.apply(null, a); if (always || (r && r.ok !== false)) S.log.push([code].concat(a)); return r; }; }
 var lBuild = L('b', build), lUp = L('u', upgrade), lPrice = L('p', setPrice, true), lStaff = L('t', toggleStaff, true);
 var lDep = L('d', deposit), lWd = L('w', withdraw), lBor = L('bo', borrow), lRep = L('rp', repay), lBuy = L('by', buy), lSell = L('sl', sell);
+var lFo = L('fo', openFarm), lFl = L('fl', farmUp), lFp = L('fp', farmPlant), lFx = L('fx', farmClear), lFc = L('fc', farmCare), lFh = L('fh', farmHand), lFa = L('fa', farmCow), lFs = L('fs', farmSell);
 var lScene = L('sc', sceneChoose), lIns = L('in', setIns), lDca = L('da', setDca), lPw = L('pw', donateWork);
 /* ---------- 活動中心：釣魚、挖寶、翻牌、出遊、任務看板、圖鑑 ---------- */
 var FISH = {
@@ -1323,6 +1444,14 @@ function replay(seed, name, hat, log) {
       case 'mm': if (!isInt(e[1]) || !isInt(e[2])) return bad(i, 'arg'); r = lMem(e[1], e[2]); break;
       case 'tr': if (!isInt(e[1])) return bad(i, 'arg'); r = lTrip(e[1]); break;
       case 'qc': if (!isInt(e[1])) return bad(i, 'arg'); r = lQuest(e[1]); break;
+      case 'fo': r = lFo(); break;
+      case 'fl': r = lFl(); break;
+      case 'fp': if (!isId(FCROP, e[1]) || !isInt(e[2]) || e[2] < 1 || e[2] > 99) return bad(i, 'arg'); r = lFp(e[1], e[2]); break;
+      case 'fx': if (!isId(FCROP, e[1]) || !isInt(e[2]) || e[2] < 1 || e[2] > 99) return bad(i, 'arg'); r = lFx(e[1], e[2]); break;
+      case 'fc': if (!isInt(e[1]) || e[1] < 0 || e[1] > 3) return bad(i, 'arg'); r = lFc(e[1]); break;
+      case 'fh': r = lFh(); break;
+      case 'fa': if (!isInt(e[1]) || e[1] < 1 || e[1] > 9) return bad(i, 'arg'); r = lFa(e[1]); break;
+      case 'fs': if (!isId(FPROD, e[1]) || !isInt(e[2]) || e[2] < 1 || e[2] > 9999) return bad(i, 'arg'); r = lFs(e[1], e[2]); break;
       case 'em': lEnd(); r = { ok: true }; break;
       case 'hn': r = lHonor(); break;
       case 'cs': if (!isId(COS_BY, e[1])) return bad(i, 'id'); r = lCos(e[1]); break;
@@ -1348,7 +1477,7 @@ return {
   ASSET: ASSET, ASSET_ORDER: ASSET_ORDER, DREAMS: DREAMS, BADGES: BADGES, LESSONS: LESSONS, BANK_RATE: BANK_RATE, LOAN_RATE: LOAN_RATE, LOAN_MAX: LOAN_MAX, EV: EV,
   setRng: setRng, newGame: newGame, load: load, state: state, calMonth: calMonth, seasonIdx: seasonIdx,
   px: px, holdVal: holdVal, investValue: investValue, netWorth: netWorth, level: level, joyF: joyF, shopCount: shopCount, anyShop: anyShop,
-  shopCalc: shopCalc, build: lBuild, upgrade: lUp, upgradeCost: upgradeCost, setPrice: lPrice, toggleStaff: lStaff,
+  shopCalc: shopCalc, FARM_OPEN_LV: FARM_OPEN_LV, FARM_OPEN_COST: FARM_OPEN_COST, FARM_LV: FARM_LV, FPROD: FPROD, FPROD_ORDER: FPROD_ORDER, FCROP: FCROP, FCROP_ORDER: FCROP_ORDER, FRECIPE: FRECIPE, COW: COW, FARM_HAND: FARM_HAND, FCARE: FCARE, farmPrice: farmPrice, farmWeather: farmWeather, farmStockOf: farmStockOf, farmEmpty: farmEmpty, openFarm: lFo, farmUp: lFl, farmPlant: lFp, farmClear: lFx, farmCare: lFc, farmHand: lFh, farmCow: lFa, farmSell: lFs, build: lBuild, upgrade: lUp, upgradeCost: upgradeCost, setPrice: lPrice, toggleStaff: lStaff,
   deposit: lDep, withdraw: lWd, borrow: lBor, repay: lRep, unlocked: unlocked, buy: lBuy, sell: lSell,
   studyBegin: studyBegin, studyAnswer: lStudyAnswer, rest: lRest, work: lWork, buyDream: lDream,
   eventView: eventView, choose: lChoose, closeEvent: lClose, endMonth: lEnd, advice: advice, finalReport: finalReport, flush: flush, checkBadges: checkBadges, lessonById: lessonById
@@ -1369,12 +1498,13 @@ var POS = { lemon: [-11.5, 9.6], bakery: [-15, 0], ice: [14.1, 5.1], toy: [14.1,
   fountain: [-2.4, 0.4], lighthouse: [17, -17], windmill: [-24, 0], observatory: [16.3, 16.3], harbor: [0, 25], castle: [0, -24], airship: [-2, -2] };
 var K = 2.8;
 W.POS = POS;
-var ISC = [[0, 0], [68, -10], [-61, 27], [10, 71]], ISK = 0.52, ISP = 0.42, ISQ = 0.28, BASE9 = ['lemon', 'bakery', 'ice', 'toy', 'cafe', 'flower', 'book', 'arcade', 'inn'];
+var ISC = [[0, 0], [68, -10], [-61, 27], [10, 71], [-56, -50]], ISK = 0.52, ISP = 0.42, ISQ = 0.28, BASE9 = ['lemon', 'bakery', 'ice', 'toy', 'cafe', 'flower', 'book', 'arcade', 'inn'];
 var ISLTHEME = [null, { sand: 0xF2E2A8, grass: 0x93D86C, tree: 'palm', name: '椰風灣' }, { sand: 0xDCE6EA, grass: 0xEEF5F8, tree: 'pine', name: '雪松嶺' }, { sand: 0xBFC7CC, grass: 0xA9B4BA, tree: 'none', name: '星光港' }];
 function baseOf(id) { return id.replace(/_\d$/, ''); }
 var ANCHOR = { 'shop:lemon': POS.lemon, 'shop:bakery': POS.bakery, 'shop:ice': POS.ice, 'shop:toy': POS.toy, 'shop:cafe': POS.cafe, 'shop:flower': POS.flower, 'shop:book': POS.book, 'shop:arcade': POS.arcade, 'shop:inn': POS.inn, 'bank': POS.bank, 'invest': POS.invest };
 BASE9.forEach(function (b) { for (var n = 1; n <= 3; n++) ANCHOR['shop:' + b + '_' + n] = [Math.round((ISC[n][0] + POS[b][0] * ISP) * 100) / 100, Math.round((ISC[n][1] + POS[b][1] * ISP) * 100) / 100]; });
 for (var an = 1; an <= 3; an++) ANCHOR['isl:' + an] = [ISC[an][0], ISC[an][1]];
+ANCHOR.farm = [ISC[4][0], ISC[4][1]];
 var SEA = [
   { sky: 0xBFE6F3, sea: 0x39B8C8, grass: 0x7DCB6B, leaf: 0x58B85A, leaf2: 0xF2A6BE, hemi: 0.85, sun: 0.95, p: 'petal' },
   { sky: 0x93DAF1, sea: 0x1FA7C4, grass: 0x58BE55, leaf: 0x2E9E4F, leaf2: 0x3FB15C, hemi: 0.9, sun: 1.05, p: null },
@@ -1542,6 +1672,89 @@ W.init = function (canvas, onPick) {
     ISL[n] = I;
   }
   for (var isn = 1; isn <= 3; isn++) buildIsland(isn);
+  /* ----- 田園谷：農場島（做在財富島的產業鏈上） ----- */
+  var FM = { g: null, dev: null, sign: null, plots: [], sig: {}, anim: [], crates: null, cows: null, hand: null, open: false, stock: -1, cowN: -1, handOn: null, lv: 0 };
+  try { (function buildFarmIsland() {
+    var C = ISC[4], g = new T.Group(); g.position.set(C[0], 0, C[1]); g.userData.key = 'farm'; FM.g = g;
+    g.add(cyl(9.8, 10.8, 1.3, 28, 0xE8D9A4, 0, -0.95, 0), cyl(8.6, 9.2, 0.7, 28, 0xA4D86C, 0, -0.35, 0));
+    for (var rk = 0; rk < 9; rk++) { var ra = rk * 0.7 + 4; g.add(ball(0.45 + (rk % 3) * 0.2, 0x9AA7A8, Math.cos(ra) * 10.2, -0.5, Math.sin(ra) * 10.2, 0)); }
+    FM.sign = sign('田園谷・未開拓', '#12343B', '#FFC83D', 2.8, 0.7); FM.sign.position.set(0, 2.4, 0); g.add(FM.sign);
+    for (var wi = 0; wi < 7; wi++) { var wa = wi * 0.9 + 1, wr = 3 + (wi % 3) * 2.2; wildTree(g, 'palm', Math.cos(wa) * wr, Math.sin(wa) * wr, 0.9); }
+    root.add(g);
+    var dev = new T.Group(); dev.position.set(C[0], 0, C[1]); dev.visible = false; root.add(dev); FM.dev = dev;
+    /* 田地格：先放土，作物之後依成長畫 */
+    for (var i = 0; i < 12; i++) {
+      var pg = new T.Group(); pg.position.set(-4.4 + (i % 4) * 2.1, 0, -3.6 + Math.floor(i / 4) * 2.1);
+      var soil = box(1.8, 0.1, 1.8, 0x8A5A33, 0, 0.05, 0); soil.castShadow = false; pg.add(soil); pg.userData.soil = soil; dev.add(pg); FM.plots.push(pg);
+    }
+    /* 穀倉 */
+    var barn = new T.Group(); barn.position.set(5.6, 0, -3.0);
+    barn.add(box(3.0, 1.8, 2.4, 0xC8493C, 0, 0.9, 0), gable(3.2, 1.2, 2.6, 0x8D2F2A, 0, 1.8, 0), box(1.0, 1.3, 0.1, 0xF7EFD9, 0, 0.7, 1.22), box(0.1, 1.3, 0.1, 0xF7EFD9, -0.5, 0.7, 1.24), box(0.1, 1.3, 0.1, 0xF7EFD9, 0.5, 0.7, 1.24));
+    var bs = sign('倉庫', '#12343B', '#FFC83D', 1.4, 0.5); bs.position.set(0, 2.9, 1.3); barn.add(bs); dev.add(barn);
+    FM.crates = new T.Group(); FM.crates.position.set(5.6, 0, -0.8); dev.add(FM.crates);
+    /* 牧場 */
+    var pas = new T.Group(); pas.position.set(-2.4, 0, 5.2);
+    pas.add(box(5.6, 0.05, 3.4, 0x8FCB5E, 0, 0.03, 0));
+    [[-2.8, 0, 0.08, 3.4], [2.8, 0, 0.08, 3.4]].forEach(function (f) { pas.add(box(f[2], 0.7, f[3], 0xB98A55, f[0], 0.35, f[1])); });
+    [[0, -1.7, 5.6, 0.08], [0, 1.7, 5.6, 0.08]].forEach(function (f) { pas.add(box(f[2], 0.7, f[3], 0xB98A55, f[0], 0.35, f[1])); });
+    dev.add(pas); FM.cows = new T.Group(); FM.cows.position.set(-2.4, 0, 5.2); dev.add(FM.cows);
+    /* 風車、水井、碼頭 */
+    var wm = new T.Group(); wm.position.set(-6.4, 0, 1.2); wm.add(cyl(0.5, 0.85, 3.0, 8, 0xF2E8D0, 0, 1.5, 0), cone(0.7, 0.8, 8, 0xC8493C, 0, 3.4, 0));
+    var bl = new T.Group(); bl.position.set(0, 2.8, 0.75); for (var b = 0; b < 4; b++) { var arm = box(0.18, 1.9, 0.05, 0xFFFFFF, 0, 0.95, 0); var ag = new T.Group(); ag.rotation.z = b * 1.5708; ag.add(arm); bl.add(ag); } wm.add(bl); dev.add(wm);
+    FM.anim.push(function (t) { bl.rotation.z = t * 0.9; });
+    var well = new T.Group(); well.position.set(2.8, 0, 3.2); well.add(cyl(0.5, 0.55, 0.5, 10, 0x9AA7A8, 0, 0.25, 0), cyl(0.05, 0.05, 1.2, 5, 0x6B4A2F, -0.45, 0.8, 0), cyl(0.05, 0.05, 1.2, 5, 0x6B4A2F, 0.45, 0.8, 0), box(1.2, 0.1, 0.8, 0xC8493C, 0, 1.45, 0)); dev.add(well);
+    var dk = box(2.2, 0.15, 3.4, 0xB98A55, 0, 0.1, 9.0); dev.add(dk);
+    var pth = box(0.9, 0.05, 6.0, 0xEADFC3, 0.6, 0.03, 4.6); pth.castShadow = false; dev.add(pth);
+    var bo = new T.Group(); bo.position.set(2.0, 0, 10.4); bo.add(box(1.0, 0.5, 2.2, 0x4F7CF0, 0, 0.25, 0), box(0.8, 0.9, 0.08, 0xFFFFFF, 0, 0.95, 0)); dev.add(bo);
+    FM.anim.push(function (t) { bo.position.y = Math.sin(t * 1.3) * 0.06; bo.rotation.z = Math.sin(t * 1.1) * 0.04; });
+    /* 稻草人 */
+    var sc = new T.Group(); sc.position.set(1.3, 0, -1.2); sc.add(cyl(0.05, 0.05, 1.5, 5, 0x6B4A2F, 0, 0.75, 0), box(1.0, 0.08, 0.08, 0x6B4A2F, 0, 1.2, 0), ball(0.22, 0xF2D18B, 0, 1.6, 0, 0), cone(0.35, 0.3, 8, 0xC9955A, 0, 1.9, 0)); dev.add(sc);
+    g.scale.set(1.5, 1.5, 1.5); dev.scale.set(1.5, 1.5, 1.5);
+  })(); } catch (e) { FM.bad = 1; console.error("farm3d build", e); }
+  var CROPCOL = { berry: [0x3E9B4F, 0xE0455B], flower: [0x3E9B4F, 0xF28AB0] };
+  function farmPaint(i, pl, S) {
+    var pg = FM.plots[i], old = pg.userData.crop; if (old) { pg.remove(old); } pg.userData.crop = null;
+    var F = S.farm, built = i < F.plots.length; pg.userData.soil.material.color.setHex(built ? 0x8A5A33 : 0xB7C98A); if (!built) { pg.userData.soil.scale.y = 0.4; return; } pg.userData.soil.scale.y = 1;
+    if (!pl.c) return; var D = G.FCROP[pl.c], s = Math.min(1, pl.a / D.grow), cg = new T.Group(), k;
+    if (pl.c === 'wheat') { for (k = 0; k < 9; k++) cg.add(box(0.1, 0.2 + 0.8 * s, 0.1, s >= 1 ? 0xE8C14F : 0x7DBF4A, -0.55 + (k % 3) * 0.55, 0.1 + (0.1 + 0.4 * s), -0.55 + Math.floor(k / 3) * 0.55)); }
+    else if (pl.c === 'cane') { for (k = 0; k < 6; k++) cg.add(cyl(0.07, 0.09, 0.3 + 1.5 * s, 6, 0x59B35B, -0.55 + (k % 3) * 0.55, 0.1 + (0.15 + 0.75 * s), -0.4 + Math.floor(k / 3) * 0.8)); }
+    else if (pl.c === 'berry') { for (k = 0; k < 6; k++) { var bx = -0.55 + (k % 3) * 0.55, bz = -0.4 + Math.floor(k / 3) * 0.8; cg.add(ball(0.2 + 0.1 * s, 0x3E9B4F, bx, 0.28, bz, 1)); if (s >= 1) cg.add(ball(0.08, 0xE0455B, bx + 0.1, 0.42, bz + 0.1, 0), ball(0.08, 0xE0455B, bx - 0.1, 0.38, bz - 0.08, 0)); } }
+    else if (pl.c === 'flower') { var cols = [0xF28AB0, 0xFFD34D, 0xB48CF2]; for (k = 0; k < 9; k++) { var fx = -0.55 + (k % 3) * 0.55, fz = -0.55 + Math.floor(k / 3) * 0.55; cg.add(cyl(0.025, 0.025, 0.2 + 0.3 * s, 4, 0x3E9B4F, fx, 0.2 + 0.15 * s, fz)); if (s >= 0.5) cg.add(ball(0.12, cols[k % 3], fx, 0.45 + 0.3 * s, fz, 1)); } }
+    else if (pl.c === 'lemon') { cg.add(cyl(0.1, 0.14, 0.5 + 0.5 * s, 6, 0x7A5230, 0, 0.35 + 0.25 * s, 0), ball(0.35 + 0.35 * s, 0x3FAE5A, 0, 0.9 + 0.5 * s, 0, 1)); if (s >= 1 && D.h[seasonIdxJS(S.m)]) for (k = 0; k < 5; k++) cg.add(ball(0.1, 0xFFD94D, Math.cos(k * 1.3) * 0.5, 1.0 + 0.5 * s + (k % 2) * 0.2, Math.sin(k * 1.3) * 0.5, 0)); }
+    cg.position.y = 0.08; pg.add(cg); pg.userData.crop = cg;
+  }
+  function seasonIdxJS(m) { var cm = ((2 + m) % 12) + 1; return cm >= 3 && cm <= 5 ? 0 : cm >= 6 && cm <= 8 ? 1 : cm >= 9 && cm <= 11 ? 2 : 3; }
+  var CRATECOL = { lemon: 0xFFD94D, sugar: 0xF5F0E0, wheat: 0xE8C14F, berry: 0xE0455B, milk: 0xDDEBF5, flower: 0xF28AB0 };
+  function cowMesh() {
+    var c = new T.Group(); c.add(box(0.9, 0.55, 0.5, 0xFFFFFF, 0, 0.55, 0), box(0.25, 0.25, 0.2, 0x222222, -0.2, 0.7, 0.2), box(0.2, 0.2, 0.2, 0x222222, 0.2, 0.5, -0.2), box(0.35, 0.35, 0.35, 0xFFFFFF, 0.6, 0.7, 0), box(0.12, 0.12, 0.32, 0xF2B8B0, 0.82, 0.6, 0));
+    [[-0.3, 0.2], [-0.3, -0.2], [0.3, 0.2], [0.3, -0.2]].forEach(function (l) { c.add(box(0.1, 0.35, 0.1, 0xEDEDED, l[0], 0.17, l[1])); }); c.add(box(0.1, 0.1, 0.1, 0x222222, 0.7, 0.95, 0.1), box(0.1, 0.1, 0.1, 0x222222, 0.7, 0.95, -0.1)); return c;
+  }
+  FM.sync = function (S) {
+    var F = S.farm, op = !!F; FM.dev.visible = op; FM.sign.visible = !op;
+    if (!op) return; FM.open = true;
+    for (var i = 0; i < 12; i++) {
+      var pl = i < F.plots.length ? F.plots[i] : { c: null, a: 0 }, D = pl.c && G.FCROP[pl.c], sg = (i < F.plots.length ? 'b' : 'u') + ':' + (pl.c || '-') + ':' + (D ? Math.min(D.grow, pl.a) + (D.per ? ':' + seasonIdxJS(S.m) : '') : 0);
+      if (FM.sig[i] !== sg) { FM.sig[i] = sg; farmPaint(i, pl, S); }
+    }
+    var tot = 0; G.FPROD_ORDER.forEach(function (p) { tot += (F.stock[p] || 0); }); var cn = Math.min(10, Math.ceil(tot / 10)) + ':' + G.FPROD_ORDER.map(function (p) { return (F.stock[p] || 0) > 0 ? 1 : 0; }).join('');
+    if (FM.stock !== cn) {
+      FM.stock = cn; while (FM.crates.children.length) FM.crates.remove(FM.crates.children[0]); var ks = G.FPROD_ORDER.filter(function (p) { return (F.stock[p] || 0) > 0; }), n = Math.min(10, Math.ceil(tot / 10));
+      for (var c = 0; c < n; c++) { var p2 = ks[c % Math.max(1, ks.length)]; FM.crates.add(box(0.7, 0.5, 0.7, CRATECOL[p2] || 0xC9955A, -1.0 + (c % 4) * 0.8, 0.25 + Math.floor(c / 8) * 0.5, Math.floor((c % 8) / 4) * 0.8)); }
+    }
+    if (FM.cowN !== F.cows) {
+      FM.cowN = F.cows; while (FM.cows.children.length) FM.cows.remove(FM.cows.children[0]); FM.cowList = [];
+      for (var q = 0; q < F.cows; q++) { var cw = cowMesh(); cw.position.set(-2 + (q % 3) * 1.8, 0, -0.5 + Math.floor(q / 3) * 1.1); cw.rotation.y = q * 1.7; cw.userData.b = q; FM.cows.add(cw); FM.cowList.push(cw); }
+    }
+    if (FM.handOn !== F.hand) {
+      FM.handOn = F.hand; if (FM.hand) { FM.dev.remove(FM.hand); FM.hand = null; }
+      if (F.hand) { var h = new T.Group(); h.add(cyl(0.22, 0.26, 0.7, 8, 0x4F7CF0, 0, 0.55, 0), ball(0.22, 0xF2D18B, 0, 1.1, 0, 0), cone(0.4, 0.2, 8, 0xE8C14F, 0, 1.3, 0)); FM.dev.add(h); FM.hand = h; }
+    }
+  };
+  FM.anim.push(function (t) {
+    if (FM.cowList) FM.cowList.forEach(function (c, i) { c.position.x += Math.sin(t * 0.4 + i) * 0.002; c.rotation.y += Math.sin(t * 0.3 + i * 2) * 0.004; c.position.y = Math.abs(Math.sin(t * 2 + i)) * 0.02; });
+    if (FM.hand) { FM.hand.position.set(-4.4 + ((t * 0.6) % 4) * 1.8 - (((t * 0.6) % 8) > 4 ? 0 : 0), 0, -4.8 + Math.sin(t * 0.5) * 0.1); FM.hand.position.x = -4.4 + Math.abs(((t * 0.5) % 6) - 3) * 2.4 - 0.0; FM.hand.position.z = 2.2; }
+  });
+
 
   /* ----- 銀行、投資站 ----- */
   var bank = new T.Group(); bank.position.set(POS.bank[0], 0, POS.bank[1]); bank.userData.key = 'bank';
@@ -1839,11 +2052,12 @@ W.init = function (canvas, onPick) {
   }
   var clouds = [];
   for (var cI = 0; cI < 6; cI++) {
-    var cg = new T.Group(), cm = M(0xFFFFFF, { transparent: true, opacity: 0.92 });
-    [[0, 0, 0, 1.2], [1.1, -0.1, 0.2, 0.9], [-1.1, -0.2, 0, 0.8]].forEach(function (b) { var bm = new T.Mesh(new T.IcosahedronGeometry(b[3], 1), cm); bm.position.set(b[0], b[1], b[2]); cg.add(bm); });
-    cg.position.set(-66 + cI * 26, 16 + (cI % 3) * 3, -30 + (cI * 17) % 50); cg.scale.set(1.8, 1.8, 1.8); cg.userData.sp = 0.3 + (cI % 3) * 0.15; scene.add(cg); clouds.push(cg);
+    var cg = new T.Group(), cm = new T.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9, depthWrite: false, fog: false });   // 白色、不受光、邊緣圓滑的雲（不再是灰色多面體）
+    [[0, 0, 0, 1.2], [1.2, -0.15, 0.2, 0.9], [-1.2, -0.2, 0, 0.85], [0.3, 0.35, -0.1, 0.8]].forEach(function (b) { var bm = new T.Mesh(new T.SphereGeometry(b[3], 18, 12), cm); bm.position.set(b[0], b[1], b[2]); bm.scale.y = 0.62; cg.add(bm); });
+    cg.userData.mat = cm; cg.userData.o = 0.9;
+    cg.position.set(-66 + cI * 26, 26 + (cI % 3) * 3, -30 + (cI * 17) % 50); cg.scale.set(1.8, 1.8, 1.8); cg.userData.sp = 0.3 + (cI % 3) * 0.15; scene.add(cg); clouds.push(cg);
   }
-  var boat = new T.Group(); add(boat, box(1.6, 0.35, 0.7, 0xE8774F, 0, 0, 0), cyl(0.04, 0.04, 1.6, 5, 0x8A5A34, 0, 0.9, 0), box(0.04, 1.1, 0.8, 0xFFFFFF, 0.02, 1.0, 0.0)); root.add(boat);
+  var boat = new T.Group(); add(boat, box(1.6, 0.35, 0.7, 0xE8774F, 0, 0, 0), cyl(0.04, 0.04, 1.6, 5, 0x8A5A34, 0, 0.9, 0), box(0.04, 1.4, 0.8, 0xFFFFFF, 0.02, 0.92, 0.0)); root.add(boat);
 
   /* ----- 天氣粒子 ----- */
   var WN = 520, wGeo = new T.BufferGeometry(), wPos = new Float32Array(WN * 3), wVel = new Float32Array(WN);
@@ -1876,7 +2090,7 @@ W.init = function (canvas, onPick) {
   function fit() {
     var w = canvas.clientWidth || 800, h = canvas.clientHeight || 600, asp = w / h;
     renderer.setSize(w, h, false); camera.aspect = asp;
-    var base = 56 + (asp < 1.3 ? (1.3 - asp) * 50 : 0); cam.base = Math.min(cam.maxR, Math.max(cam.minR, base)); cam.tr = cam.base * (view.n ? 0.72 : 1); cam.off = asp < 0.9 ? Math.round(h * 0.1) : 0;
+    var base = Math.max(56 + (asp < 1.3 ? (1.3 - asp) * 50 : 0), 22 / (Math.tan(camera.fov * Math.PI / 360) * asp));   // 窄螢幕（手機直向）要退遠一點，左右兩側的建築才不會被畫面邊緣切掉 cam.base = Math.min(cam.maxR, Math.max(cam.minR, base)); cam.tr = cam.base * (view.n ? 0.72 : 1); cam.off = asp < 0.9 ? Math.round(h * 0.1) : 0;
     if (cam.off) camera.setViewOffset(w, h, 0, cam.off, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
@@ -1926,6 +2140,7 @@ W.init = function (canvas, onPick) {
       I.open = op; I.dev.visible = op; I.sign.visible = !op; I.wild.forEach(function (w, wi) { w.visible = !op || wi < 3; });
       I.houses.forEach(function (h) { h.visible = op && sumLv >= 12; }); I.towers.forEach(function (h) { h.visible = op && sumLv >= 40; });
     }
+    try { FM.sync(S); } catch (e) { if (!FM.bad) { FM.bad = 1; console.error('farm3d', e); } }
     Object.keys(S.dreams).forEach(function (id) { if (S.dreams[id] && !dreamObj[id]) buildDream(id); });
     var hs = JSON.stringify(info.look || {}) + ':' + info.level; if (hs !== heroSig) { heroSig = hs; buildHero(info.look, info.level); }
     buildPet((info.look || {}).pet);
@@ -1959,6 +2174,7 @@ W.init = function (canvas, onPick) {
     var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     cam.th += (cam.tth - cam.th) * 0.12; cam.ph += (cam.tph - cam.ph) * 0.12; var rr = camera.position.length(); cam.r += (cam.tr - cam.r) * 0.1;
     var th = cam.th + (reduce ? 0 : Math.sin(t * 0.12) * 0.04);
+    try { for (var fa = 0; fa < FM.anim.length; fa++) FM.anim[fa](t); } catch (e) { if (!FM.bad2) { FM.bad2 = 1; console.error('farm3d anim', e); } }
     viewC.x += (viewT.x - viewC.x) * 0.07; viewC.z += (viewT.z - viewC.z) * 0.07;
     camera.position.set(viewC.x + Math.sin(th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r + 0.5, viewC.z + Math.cos(th) * Math.sin(cam.ph) * cam.r); camera.lookAt(viewC.x, 0.4, viewC.z + 0.4);
     sun.position.set(viewC.x + 24, 48, viewC.z + 28); sun.target.position.set(viewC.x, 0, viewC.z); sun.target.updateMatrixWorld && sun.target.updateMatrixWorld(); wPts.position.set(viewC.x, 0, viewC.z);
@@ -1982,7 +2198,14 @@ W.init = function (canvas, onPick) {
     for (var id in shopRoot) { var c = shopRoot[id].userData.coin; if (c) { c.position.y = 1.5 + Math.sin(t * 2 + id.length) * 0.15; c.rotation.z = t * 1.5; } }
     spin.forEach(function (b) { b.rotation.z = t * 0.8; }); if (dreamObj.airship) { dreamObj.airship.position.y = 9 + Math.sin(t * 0.7) * 0.3; dreamObj.airship.position.x = -2 + Math.sin(t * 0.15) * 3; }
     if (wheelRing) { wheelRing.rotation.z = t * 0.25; wheelRing.children.forEach(function (ch) { if (ch.userData.gond) ch.rotation.z = -wheelRing.rotation.z; }); }
-    clouds.forEach(function (c) { c.position.x += c.userData.sp * dt; if (c.position.x > 90) c.position.x = -90; });
+    clouds.forEach(function (c) {
+      c.position.x += c.userData.sp * dt; if (c.position.x > 90) c.position.x = -90;
+      /* 雲飄到「鏡頭 → 畫面中心」這條視線上時變透明，不會擋住銀行和建築 */
+      var ax = camera.position.x, ay = camera.position.y, az = camera.position.z, bx = viewC.x, bz = viewC.z, dx = bx - ax, dy = -ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1;
+      var u = Math.max(0, Math.min(1, ((c.position.x - ax) * dx + (c.position.y - ay) * dy + (c.position.z - az) * dz) / L2)), px = ax + dx * u - c.position.x, py = ay + dy * u - c.position.y, pz = az + dz * u - c.position.z;
+      var near = Math.sqrt(px * px + py * py + pz * pz) < 16, cd = Math.sqrt((c.position.x - ax) * (c.position.x - ax) + (c.position.y - ay) * (c.position.y - ay) + (c.position.z - az) * (c.position.z - az));
+      var to = (near || cd < 22) ? 0.06 : 0.9; c.userData.o += (to - c.userData.o) * Math.min(1, dt * 3); c.userData.mat.opacity = c.userData.o; c.visible = c.userData.o > 0.03;
+    });
     boat.position.set(Math.cos(t * 0.1) * 38, -1.0 + Math.sin(t * 1.5) * 0.06, Math.sin(t * 0.1) * 38); boat.rotation.y = -t * 0.1;
     rings.forEach(function (r, i) { var ph = ((t * 0.18 + i / 3) % 1); r.scale.setScalar(1 + ph * 0.35); r.material.opacity = 0.32 * (1 - ph); });
     var sway = curStorm ? 0.06 : 0.015; trees.forEach(function (tr) { tr.g.rotation.z = Math.sin(t * (curStorm ? 3 : 1.2) + tr.g.userData.ph) * sway; });
@@ -2248,7 +2471,7 @@ function sfx(k) { if (k === 'coin') { beep(880, .09); setTimeout(function () { b
 
 /* ---- 存檔 ---- */
 function writeLook() { try { var S = G.state(), f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; localStorage.setItem('xxcfd-lemon-look', JSON.stringify({ hat: hatColor(), outfit: f('outfit'), acc: f('acc'), hair: f('hair'), gender: (window.XXGender && XXGender.get()) || '' })); } catch (e) {} }   // 給檸檬水攤讀：老闆穿的衣服、帽子跟這裡一樣
-function writeShops() { try { var S = G.state(), o = {}, d = {}, info = G.sceneView ? G.sceneView() : {}, un = info.unlocked || {}; G.SHOP_ORDER.forEach(function (id) { var sh = S.shops[id] || {}; o[id] = [sh.lv || 0, sh.staff ? 1 : 0, un[id] ? 0 : 1]; }); Object.keys(S.dreams || {}).forEach(function (k) { if (S.dreams[k]) d[k] = 1; }); localStorage.setItem('xxcfd-island-world', JSON.stringify({ v: 1, shops: o, dreams: d, pros: info.pros || 0 })); } catch (e) {} }   // 給檸檬水攤讀：各家店等級、夢想建築、繁榮度，兩邊畫面才會長一樣
+function writeShops() { try { var S = G.state(), o = {}, d = {}, info = G.sceneView ? G.sceneView() : {}, un = info.unlocked || {}; G.SHOP_ORDER.forEach(function (id) { var sh = S.shops[id] || {}; o[id] = [sh.lv || 0, sh.staff ? 1 : 0, un[id] ? 0 : 1]; }); Object.keys(S.dreams || {}).forEach(function (k) { if (S.dreams[k]) d[k] = 1; }); localStorage.setItem('xxcfd-island-world', JSON.stringify({ v: 1, shops: o, dreams: d, pros: info.pros || 0, farm: S.farm ? 1 : 0 })); } catch (e) {} }   // 給檸檬水攤讀：各家店等級、夢想建築、繁榮度，兩邊畫面才會長一樣
 setTimeout(writeShops, 2500); setTimeout(writeShops, 9000); window.addEventListener('pagehide', writeShops);
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(G.state())); } catch (e) {} writeLook(); writeShops(); schedulePush(); }
 function loadSave() { try { var s = localStorage.getItem(SAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -2313,7 +2536,7 @@ function afterAct() { try { if (panel) renderPanel(); } catch (e) { console.erro
 /* ---- 地圖標籤 ---- */
 var pins = {}, viewIsl = 0;
 function pinsInit() {
-  var box = $('#pins'), keys = G.SHOP_ALL.map(function (i) { return 'shop:' + i; }).concat(['bank', 'invest', 'isl:1', 'isl:2', 'isl:3']);
+  var box = $('#pins'), keys = G.SHOP_ALL.map(function (i) { return 'shop:' + i; }).concat(['bank', 'invest', 'isl:1', 'isl:2', 'isl:3', 'farm']);
   keys.forEach(function (k) { var b = document.createElement('button'); b.className = 'pin'; b.setAttribute('data-k', k); box.appendChild(b); pins[k] = b; });
   box.addEventListener('click', function (e) { var b = e.target.closest('.pin'); if (b) pick(b.getAttribute('data-k')); });
 }
@@ -2321,8 +2544,9 @@ function pinsUpdate() {
   var S = G.state(); if (!S) return;
   for (var k in pins) {
     var b = pins[k], html, cls = 'pin';
-    var off = k === 'bank' || k === 'invest' || k.indexOf('isl:') === 0 ? viewIsl !== 0 : G.shopIsland(k.slice(5)) !== viewIsl; if (b.__off !== off) { b.__off = off; if (off) b.setAttribute('data-hide', ''); else b.removeAttribute('data-hide'); }
+    var off = k === 'farm' ? viewIsl !== 0 && viewIsl !== 4 : k === 'bank' || k === 'invest' || k.indexOf('isl:') === 0 ? viewIsl !== 0 : G.shopIsland(k.slice(5)) !== viewIsl; if (b.__off !== off) { b.__off = off; if (off) b.setAttribute('data-hide', ''); else b.removeAttribute('data-hide'); }
     if (k === 'bank') html = '銀行'; else if (k === 'invest') html = '投資站';
+    else if (k === 'farm') { if (S.farm) html = '田園谷 <span class="lv">' + (viewIsl === 4 ? '管理' : '前往') + '</span>'; else if (G.level() < G.FARM_OPEN_LV) { html = '田園谷・Lv' + G.FARM_OPEN_LV + ' 解鎖'; cls += ' lock'; } else { html = '開拓田園谷'; cls += ' go'; } }
     else if (k.indexOf('isl:') === 0) { var In = +k.slice(4), I2 = G.ISLANDS[In], open = S.isl && S.isl[In]; if (open) html = esc(I2.name) + ' <span class="lv">前往</span>'; else if (G.level() < I2.lv) { html = esc(I2.name) + '・Lv' + I2.lv + ' 解鎖'; cls += ' lock'; } else { html = '開拓' + esc(I2.name); cls += ' go'; } }
     else { var id = k.slice(5), D = G.SHOP[id], s = S.shops[id];
       if (s.lv) html = esc(D.name) + ' <span class="lv">Lv' + s.lv + '</span>';
@@ -2336,9 +2560,14 @@ function pinsFrame() {
 }
 function pinsFrame0() {
   if (!G.state() || $('#title').classList.contains('on')) return;
-  for (var k in pins) { var p = World.screenPos(k); if (!p) continue; var b = pins[k]; b.style.display = p.v ? '' : 'none'; b.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px) translate(-50%,-100%)'; }
+  var shown = [];
+  for (var k in pins) { var p = World.screenPos(k); if (!p) continue; var b = pins[k]; b.style.display = p.v ? '' : 'none'; if (!p.v || b.hasAttribute('data-hide')) continue; shown.push({ b: b, x: p.x, y: p.y, w: b.offsetWidth || 80, h: b.offsetHeight || 28, d: p.d || 0 }); }
+  /* 標籤互相重疊時，往上疊開（近的在下面、遠的往上推），旋轉視角也不會糊成一團 */
+  shown.sort(function (a, c) { return c.y - a.y; });
+  for (var i = 0; i < shown.length; i++) { var A = shown[i]; for (var j = 0; j < i; j++) { var B = shown[j]; if (Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 2 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 2) A.y = B.y - B.h - 4; } }
+  shown.forEach(function (o) { var W = $('#pins').clientWidth || 360, x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, o.x)); o.b.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(o.y) + 'px) translate(-50%,-100%)'; });
 }
-function pick(key) { sfx(); if (World.ok) World.focus(key); openPanel(key); }
+function pick(key) { sfx(); if (key === 'farm') { if (World.ok) World.focus(key); openPanel('farm'); return; } if (World.ok) World.focus(key); openPanel(key); }
 
 /* ---- 抽屜 ---- */
 var veil = $('#veil'), sheet = $('#sheet'), lockClose = false;
@@ -2381,7 +2610,7 @@ function bankHtml() {
   var S = G.state(), rate = S.mods.rate * 100, ex = S.bank * S.mods.rate;
   return '<h2>島上銀行</h2><p class="sub">存款每月有利息，領出來隨時可以用。</p>' +
     '<div class="grid2"><div class="card"><div class="sub">現金</div><b style="font-size:1.4rem">' + n0(S.cash) + '</b></div><div class="card"><div class="sub">存款</div><b style="font-size:1.4rem">' + n0(S.bank) + '</b></div></div>' +
-    '<p>每月利息 <b>' + rate.toFixed(1) + '%</b>，下個月可以多拿約 <b class="pos">' + ex.toFixed(1) + '</b> 金幣。</p>' +
+    '<p>每月利息 <b>' + rate.toFixed(1) + '%</b>，下個月可以多拿約 <b class="pos">' + ex.toFixed(2) + '</b> 金幣。</p>' +
     '<h3>存錢和領錢</h3><div class="row">' + [50, 100].map(function (a) { return '<button class="btn sm" data-do="dep" data-a="' + a + '">存 ' + a + '</button>'; }).join('') + '<button class="btn sm" data-do="dep" data-a="9999999">全部存入</button></div>' +
     '<div class="row" style="margin-top:6px">' + [50, 100].map(function (a) { return '<button class="btn sm ghost" data-do="wd" data-a="' + a + '">領 ' + a + '</button>'; }).join('') + '<button class="btn sm ghost" data-do="wd" data-a="9999999">全部領出</button></div>' +
     '<div class="know"><b>小知識：滾雪球（複利）</b>利息也會再生利息。存 100 金幣，每月 0.3% 看起來很少，但存得越久、存得越多，雪球就滾得越大。</div>' +
@@ -2492,8 +2721,9 @@ function doEnd() { var r = G.endMonth(); toasts(); save(); closeSheet(); sfx('co
 function showReport(r) {
   var h = '<h2>' + (function () { var yy = Math.floor(r.m / 12) + 1, mm = r.m % 12 + 1; return '第 ' + yy + ' 年 ' + mm + ' 月結算'; })() + '</h2>';
   if (r.shops.length) { h += '<div class="card"><table class="t">'; r.shops.forEach(function (c) { h += '<tr><td>' + esc(G.SHOP[c.id].name) + '（' + c.cust + ' 位客人）</td><td class="' + cl(c.profit) + '">' + sgn(c.profit) + '</td></tr>'; }); h += '<tr class="total"><td>店舖利潤合計</td><td class="' + cl(r.profit) + '">' + sgn(r.profit) + '</td></tr></table></div>'; } else h += '<p class="sub">這個月沒有店舖收入。</p>';
-  h += '<div class="card" style="margin-top:8px"><table class="t"><tr><td>存款利息</td><td class="pos">+' + r.bankInt.toFixed(1) + '</td></tr>' + (r.premium ? '<tr><td>保險費</td><td class="neg">−' + r.premium + '</td></tr>' : '') + (r.dca ? '<tr><td>定期定額自動買進<div class="sub">錢變成投資，不是不見了</div></td><td class="neg">−' + r.dca + '</td></tr>' : '') + (r.tax ? '<tr><td>稅金（利潤的 8%）</td><td class="neg">−' + r.tax + '</td></tr>' : '') + (r.loanInt > 0 ? '<tr><td>借款利息</td><td class="neg">−' + r.loanInt.toFixed(1) + '</td></tr>' : '') + '</table></div>';
+  h += '<div class="card" style="margin-top:8px"><table class="t"><tr><td>存款利息<div class="sub">已加進存款：' + mtN(r.bank0 != null ? r.bank0 : G.state().bank - r.bankInt) + ' → ' + mtN(G.state().bank) + '</div></td><td class="pos">+' + mtN(r.bankInt) + '</td></tr>' + (r.premium ? '<tr><td>保險費</td><td class="neg">−' + r.premium + '</td></tr>' : '') + (r.dca ? '<tr><td>定期定額自動買進<div class="sub">錢變成投資，不是不見了</div></td><td class="neg">−' + r.dca + '</td></tr>' : '') + (r.tax ? '<tr><td>稅金（利潤的 8%）</td><td class="neg">−' + r.tax + '</td></tr>' : '') + (r.loanInt > 0 ? '<tr><td>借款利息</td><td class="neg">−' + r.loanInt.toFixed(1) + '</td></tr>' : '') + '</table></div>';
   var S = G.state(); if (S.inv.fund.u + S.inv.stock.u + S.inv.land.u > 0) { h += '<h3>市場變化</h3><div class="card"><table class="t">'; G.ASSET_ORDER.forEach(function (id) { if (S.inv[id].u > 0) h += '<tr><td>' + esc(G.ASSET[id].name) + '</td><td class="' + cl(r.moves[id]) + '">' + (r.moves[id] >= 0 ? '▲ ' : '▼ ') + Math.abs(r.moves[id] * 100).toFixed(1) + '%</td></tr>'; }); h += '</table></div>'; }
+  if (r.farm) { var fr = r.farm, hv = Object.keys(fr.harvest).map(function (p) { return G.FPROD[p].name + ' +' + fr.harvest[p]; }).join('、'), sp = Object.keys(fr.spoil).map(function (p) { return G.FPROD[p].name + ' ' + fr.spoil[p].toFixed(0); }).join('、'); h += '<h3>田園谷</h3><div class="card"><table class="t"><tr><td>收成</td><td>' + (hv || '沒有') + '</td></tr>' + (sp ? '<tr><td>放壞了</td><td class="neg">' + sp + '</td></tr>' : '') + (fr.cost ? '<tr><td>飼料與農工</td><td class="neg">−' + fr.cost + '</td></tr>' : '') + '</table></div>' + (fr.w ? '<div class="know" style="background:#FBE0DC">' + (/typhoonIns/.test(fr.w) ? '颱風來了，幸好有買保險，損失比較小。' : /typhoon/.test(fr.w) ? '颱風來了！收成少了一半以上。沒有保險，損失很大。' : '') + (/drought/.test(fr.w) ? '這個月太乾旱，收成少了。' : '') + (/pest/.test(fr.w) ? '有病蟲害，收成又少了一些。' : '') + '</div>' : ''); }
   h += (typeof mtPredCard === 'function' ? mtPredCard() : ''); r.pend.forEach(function (m) { h += '<div class="know">' + esc(m) + '</div>'; }); r.notes.forEach(function (m) { h += '<div class="know" style="background:#FBE0DC">' + esc(m) + '</div>'; });
   var dn = r.net1 - r.net0; h += '<p style="margin-top:10px">總財產 <b>' + n0(r.net0) + '</b> → <b>' + n0(r.net1) + '</b> <b class="' + cl(dn) + '">（' + sgn(dn) + '）</b></p><div class="row" style="margin-top:12px"><button class="btn ghost" id="rmath">📐 數學小教室</button><button class="btn coin2" id="rnext">' + (S.over || S.sceneId || S.chapterReports.length > S.reportSeen ? '繼續' : '下個月') + '</button></div>';
   showSheet(h, true, true); save(); $('#rmath').onclick = function () { openMath(null, function () { showReport(r); }); }; $('#rnext').onclick = function () { veil.className = ''; afterMonth(); };
@@ -2538,9 +2768,10 @@ function confirmRestart() { showSheet('<h2>重新開始？</h2><p>目前的進�
 
 /* ---- 標題與開始 ---- */
 function hatsUi() { var h = $('#hats'); h.innerHTML = ''; G.HATS.forEach(function (c, i) { var b = document.createElement('button'); b.style.background = c.color; b.className = i === selHat ? 'on' : ''; b.setAttribute('aria-label', c.name); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === selHat); b.onclick = function () { selHat = i; hatsUi(); }; h.appendChild(b); }); }
-function toTitle() { titleInfo(); $('#title').classList.add('on'); $('#hud').hidden = true; $('#dock').hidden = true; $('#pins').style.display = 'none'; $('#cont').hidden = !loadSave(); $('#undo').hidden = !loadBak(); $('#undo').hidden = !loadBak(); }
+function t3dChip() { var c = $('#t3d'); if (c) { c.textContent = World.ok ? '🏝 3D 小島已載入・拖曳上方可旋轉' : '簡易畫面（這台裝置不支援 3D）'; c.style.display = ''; } }
+function toTitle() { titleInfo(); document.body.classList.add('titleon'); t3dChip(); $('#title').classList.add('on'); $('#hud').hidden = true; $('#dock').hidden = true; $('#pins').style.display = 'none'; $('#cont').hidden = !loadSave(); $('#undo').hidden = !loadBak(); $('#undo').hidden = !loadBak(); }
 function enter() {
-  try { Guard.start(); } catch (e) {} $('#title').classList.remove('on'); $('#hud').hidden = false; $('#dock').hidden = false; $('#pins').style.display = ''; refresh();
+  try { Guard.start(); } catch (e) {} document.body.classList.remove('titleon'); $('#title').classList.remove('on'); $('#hud').hidden = false; $('#dock').hidden = false; $('#pins').style.display = ''; refresh();
   if (World.ok) { try { World.focus('home'); } catch (e) { fall3d(e); } } save();
   genderFlow(); flow();
 }
@@ -3273,10 +3504,10 @@ function shFinish() {
   if (!r.ok) { say(r.msg, false); return closeSheet(); }
   var J = JOBS[id], fav = (S.fav || {})[id] || 0;
   showSheet('<h2>下班了！</h2><div class="card" style="text-align:center"><div class="stars" style="font-size:1.5rem">' + '★'.repeat(perf) + '☆'.repeat(3 - perf) + '</div><b>' + esc(r.msg) + '</b><div class="sub">' + esc(G.SHOP[id].name) + '・' + J.job + '・目前是「' + shRank(id) + '」，已上班 ' + r.shifts + ' 次</div></div>' +
-    '<div class="know"><b>今天學到：</b>' + J.learn + '。<br><b>現實中的相關工作：</b>' + J.real + '。</div><div class="sub" style="margin-top:6px">這份工作你喜歡嗎？</div><div id="shfav" style="text-align:center">' + [1, 2, 3].map(function (i) { return '<button class="sh-heart" data-shfav="' + i + '" style="color:' + (i <= fav ? '#EF476F' : '#C8D6DA') + '">♥</button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button class="btn coin2" data-shmore>' + (S.ap > 0 && S.mods.hustle < 0.16 ? '再上一班' : '回地圖') + '</button></div>', true, true);
+    '<div class="know"><b>今天學到：</b>' + J.learn + '。<br><b>現實中的相關工作：</b>' + J.real + '。</div><div class="sub" style="margin-top:6px">這份工作你喜歡嗎？</div><div id="shfav" style="text-align:center">' + [1, 2, 3].map(function (i) { return '<button class="sh-heart" data-shfav="' + i + '" style="color:' + (i <= fav ? '#EF476F' : '#C8D6DA') + '">♥</button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button class="btn ghost" data-shhome>回小島</button>' + (S.ap > 0 && S.mods.hustle < 0.16 ? '<button class="btn coin2" data-shmore>再上一班！</button>' : '') + '</div>', true, false);
 }
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('#sheet [data-shop],#sheet [data-shtap],#sheet [data-shdone],#sheet [data-shstop],#sheet [data-shseq],#sheet [data-shpk],#sheet [data-shnext],#sheet [data-shfav],#sheet [data-shmore],#sheet [data-shquit]'); if (!b || b.disabled) return;
+  var b = e.target.closest && e.target.closest('#sheet [data-shop],#sheet [data-shtap],#sheet [data-shdone],#sheet [data-shstop],#sheet [data-shseq],#sheet [data-shpk],#sheet [data-shnext],#sheet [data-shfav],#sheet [data-shmore],#sheet [data-shhome],#sheet [data-shquit]'); if (!b || b.disabled) return;
   var g = function (n) { return b.getAttribute(n); }, st = SH.step;
   if (b.hasAttribute('data-shop')) { sfx(); SH.res = []; shStart(g('data-shop')); }
   else if (b.hasAttribute('data-shtap')) { if (st.n >= 99) return; st.n++; sfx(); var max = Math.max(st.hi + 6, 10); $('#shf').style.width = Math.min(100, st.n / max * 100) + '%'; $('#shn').textContent = st.n + ' ' + st.what; }
@@ -3288,13 +3519,14 @@ document.addEventListener('click', function (e) {
   else if (b.hasAttribute('data-shfav')) { var f = +g('data-shfav'); G.state().fav[SH.id] = f; sfx(); save(); $('#shfav').querySelectorAll('button').forEach(function (x, i) { x.style.color = i < f ? '#EF476F' : '#C8D6DA'; }); }
   else if (b.hasAttribute('data-shquit')) { shStop(); SH.res = null; sfx(); openShift(); }
   else if (b.hasAttribute('data-shmore')) { sfx(); openShift(); }
+  else if (b.hasAttribute('data-shhome')) { sfx(); SH.res = null; closeSheet(); }
 });
 window.openShift = openShift; window.SH = SH; window.mgGen = mgGen;
 
 /* ---- 開拓新島、店貓店狗 ---- */
 (function () { var st = document.createElement('style'); st.textContent = '.pin[data-hide]{display:none !important}.isl-card{border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin:8px 0;background:#fff}.isl-card.here{border-color:#12343B;background:#FFF3C4}.isl-card h3{margin:0 0 2px}'; document.head.appendChild(st); })();
 function isleHtml() {
-  var S = G.state(), h = '<h2>出海・島嶼</h2><div class="know">賺到錢、學到本事，就能出海開拓新島，在那裡開分店。每座島的客人和季節都不一樣。現在在：<b>' + esc(G.ISLANDS[viewIsl].name) + '</b></div>';
+  var S = G.state(), h = '<h2>出海・島嶼</h2><div class="know">賺到錢、學到本事，就能出海開拓新島，在那裡開分店。每座島的客人和季節都不一樣。現在在：<b>' + esc(islName(viewIsl)) + '</b></div>';
   G.ISLANDS.forEach(function (I) {
     var n = I.id, open = n === 0 || (S.isl && S.isl[n]), here = viewIsl === n, cost = n ? Math.round(I.cost * S.infl) : 0, cnt = 0, prof = 0;
     G.SHOP_ALL.forEach(function (id) { if (G.shopIsland(id) === n && S.shops[id].lv) { cnt++; var c = G.shopCalc(id); if (c) prof += c.profit; } });
@@ -3303,6 +3535,7 @@ function isleHtml() {
       (n ? '<div class="sub">' + (open ? '分店 ' + cnt + ' 間・每月預估利潤 ' + sgn(prof) : '開拓費用 ' + n0(cost) + ' 金幣・需要等級 Lv' + I.lv + '（' + G.LV_TITLES[I.lv - 1] + '）' + (prev ? '・要先開拓前一座島' : '')) + '</div>' : '<div class="sub">主島的店舖 ' + cnt + ' 間</div>') +
       '<div class="row" style="margin-top:8px">' + (open ? '<button class="btn sm ' + (here ? 'ghost' : 'coin2') + '" data-isl-go="' + n + '" ' + (here ? 'disabled' : '') + '>' + (here ? '正在這裡' : '前往') + '</button>' : '<button class="btn sm coin2" data-isl-open="' + n + '" ' + (can ? '' : 'disabled') + '>' + (!lvOk ? '等級不夠' : prev ? '先開拓前一座' : S.cash < cost ? '現金不夠' : '開拓這座島') + '</button>') + '</div></div>';
   });
+  (function () { var F = S.farm, here = viewIsl === 4; h += '<div class="isl-card ' + (here ? 'here' : '') + '"><h3>田園谷' + (here ? '（你在這裡）' : '') + '</h3><div class="sub">種檸檬、小麥、甘蔗、莓果和花，還能養乳牛，供給你的店當原料。</div><div class="row" style="margin-top:8px">' + (F ? '<button class="btn sm ' + (here ? 'ghost' : 'coin2') + '" data-isl-go="4" ' + (here ? 'disabled' : '') + '>' + (here ? '正在這裡' : '前往') + '</button><button class="btn sm coin2" data-isl-farm>農場管理</button>' : '<button class="btn sm coin2" data-isl-farmopen ' + (G.level() >= G.FARM_OPEN_LV && S.cash >= Math.round(G.FARM_OPEN_COST * S.infl) ? '' : 'disabled') + '>' + (G.level() < G.FARM_OPEN_LV ? 'Lv' + G.FARM_OPEN_LV + ' 解鎖' : '開拓（' + n0(Math.round(G.FARM_OPEN_COST * S.infl)) + '）') + '</button>') + '</div></div>'; })();
   h += '<div class="know"><b>小知識：擴張</b>開分店要先投入一大筆錢，不一定馬上賺回來。要先看自己的現金夠不夠、本業穩不穩，再決定要不要擴張。</div>';
   return h;
 }
@@ -3324,15 +3557,96 @@ var rp0 = renderPanel; renderPanel = function () {
   rp0();
 };
 var isleKeep = null;
-function goIsland(n) { viewIsl = n; if (World.ok) World.setIsland(n); pinsUpdate(); closeSheet(); say('來到「' + G.ISLANDS[n].name + '」', true); }
+function goIsland(n) { viewIsl = n; if (World.ok) World.setIsland(n); pinsUpdate(); closeSheet(); say('來到「' + islName(n) + '」', true); }
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('#sheet [data-isl-go],#sheet [data-isl-open],#sheet [data-pet],#dock [data-isle]'); if (!b || b.disabled) return;
+  var b = e.target.closest && e.target.closest('#sheet [data-isl-go],#sheet [data-isl-open],#sheet [data-isl-farm],#sheet [data-isl-farmopen],#sheet [data-pet],#dock [data-isle]'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-isle')) { sfx(); openPanel('isle'); return; }
+  if (b.hasAttribute('data-isl-farm')) { sfx(); openPanel('farm'); return; }
+  if (b.hasAttribute('data-isl-farmopen')) { var rf = G.openFarm(); res(rf); if (rf.ok) { sfx('win'); goIsland(4); openPanel('farm'); } return; }
   if (b.hasAttribute('data-isl-go')) { sfx(); goIsland(+b.getAttribute('data-isl-go')); return; }
   if (b.hasAttribute('data-isl-open')) { var r = G.openIsland(+b.getAttribute('data-isl-open')); res(r); if (r.ok) sfx('win'); return; }
   if (b.hasAttribute('data-pet')) { if (!panel || panel.indexOf('shop:') !== 0) return; var r2 = G.shopPet(panel.slice(5), b.getAttribute('data-pet')); res(r2); if (r2.ok) sfx('coin'); }
 });
-var toTitle0 = toTitle; toTitle = function () { viewIsl = 0; if (World.ok) World.setIsland(0); toTitle0(); };
+/* ---- 田園谷：地圖標籤、面板、照顧小遊戲 ---- */
+var SEASON_N = ['春', '夏', '秋', '冬'];
+function islName(n) { return n === 4 ? '田園谷' : G.ISLANDS[n].name; }
+var farmGame = null;
+function farmStopGame() { if (farmGame) { cancelAnimationFrame(farmGame.raf); farmGame = null; } }
+function farmHtml() {
+  var S = G.state(), F = S.farm, sn = G.seasonIdx(S.m), h = '<h2>田園谷 <span class="hm-cash">行動力 ' + S.ap + '</span></h2>';
+  h += '<div class="know">田園谷是你的農場。種出來的原料會自動送到你的店裡，<b>省下進貨錢</b>，客人還會因為「用料新鮮」變多。吃不完的可以賣到市場。現在是<b>' + SEASON_N[sn] + '天</b>。</div>';
+  if (!F) {
+    var c = Math.round(G.FARM_OPEN_COST * S.infl), lvOk = G.level() >= G.FARM_OPEN_LV;
+    return h + '<div class="card"><div class="sub">開拓需要 ' + n0(c) + ' 金幣・等級 Lv' + G.FARM_OPEN_LV + '（' + G.LV_TITLES[G.FARM_OPEN_LV - 1] + '）。</div><div class="row" style="margin-top:8px"><button class="btn coin2" data-f-open ' + (lvOk && S.cash >= c ? '' : 'disabled') + '>' + (!lvOk ? '等級不夠' : S.cash < c ? '現金不夠' : '開拓田園谷') + '</button></div></div>' +
+      '<div class="know"><b>小知識：供應鏈</b>麵包要用麥子、冰淇淋要用牛奶。自己種原料，等於把「進貨」這一段也包下來，這叫垂直整合。</div>';
+  }
+  var cap = G.FARM_LV[F.lv - 1], used = F.plots.filter(function (p) { return p.c; }).length;
+  h += '<div class="card"><table class="t"><tr><td>農場等級</td><td>Lv' + F.lv + '・田 ' + F.plots.length + ' 塊（種了 ' + used + '）・乳牛 ' + F.cows + '/' + cap.cows + '</td></tr></table></div>';
+  /* 田地 */
+  h += '<h3>田地</h3><div class="card">';
+  var cnt = {}; F.plots.forEach(function (p) { if (p.c) { cnt[p.c] = cnt[p.c] || []; cnt[p.c].push(p.a); } });
+  var any = false; G.FCROP_ORDER.forEach(function (k) { if (!cnt[k]) return; any = true; var D = G.FCROP[k], mx = Math.max.apply(null, cnt[k]);
+    h += '<div class="row sp"><div><b>' + D.name + ' × ' + cnt[k].length + '</b><div class="sub">' + (D.per ? (mx >= D.grow ? '成熟了，夏秋兩季每月收成' : '長大中（' + mx + '/' + D.grow + ' 月）') : '長大中（' + mx + '/' + D.grow + ' 月）') + '</div></div><button class="btn sm ghost" data-f-clear="' + k + '">剷除</button></div>'; });
+  if (!any) h += '<div class="sub">田還是空的。選一種作物種下去吧。</div>';
+  h += '</div><h3>種什麼？（空田 ' + G.farmEmpty() + ' 塊）</h3><div class="card">';
+  G.FCROP_ORDER.forEach(function (k) { var D = G.FCROP[k], ok = D.plant[sn], cost = Math.round(D.seed * S.infl), e = G.farmEmpty(), n = Math.min(e, Math.floor(S.cash / Math.max(1, cost)));
+    h += '<div class="row sp" style="margin:4px 0"><div><b>' + D.name + '</b><div class="sub">每塊 ' + cost + ' 金幣・' + (D.per ? '種一次年年收（要 ' + D.grow + ' 個月長大）' : D.grow + ' 個月收成') + '・每塊約 ' + D.y + ' 份' + esc(G.FPROD[D.prod].name) + '・' + (ok ? '現在可以種' : '這季不能種') + '</div></div><button class="btn sm coin2" data-f-plant="' + k + '" ' + (ok && e > 0 && n > 0 ? '' : 'disabled') + '>全種（' + Math.max(0, n) + '）</button></div>'; });
+  h += '</div>';
+  /* 照顧 */
+  var done = F.care != null;
+  h += '<h3>照顧作物</h3><div class="card"><div class="sub">每月親自照顧一次（用 1 點行動力）：照顧得好，這個月收成最多 +15%。沒照顧會少 8%，請農工可以補一點。</div><div class="row" style="margin-top:8px"><button class="btn sm coin2" data-f-care ' + (done || S.ap < 1 ? 'disabled' : '') + '>' + (done ? '本月已照顧（收成 +' + Math.round(G.FCARE[F.care] * 100) + '%）' : S.ap < 1 ? '行動力不夠' : '去照顧（小遊戲）') + '</button></div></div>';
+  /* 倉庫與市場 */
+  h += '<h3>倉庫與市場</h3><div class="card"><table class="t">';
+  G.FPROD_ORDER.forEach(function (p) { var have = G.farmStockOf(p), pr = G.farmPrice(p), D = G.FPROD[p];
+    h += '<tr><td>' + esc(D.name) + '<div class="sub">市價 ' + pr.toFixed(1) + (D.spoil ? '・每月壞 ' + Math.round(D.spoil * 100) + '%' : '・不會壞') + '</div></td><td style="text-align:right"><b>' + have.toFixed(0) + '</b> 份 <button class="btn sm ghost" data-f-sell="' + p + '" ' + (have < 1 ? 'disabled' : '') + '>全賣</button></td></tr>'; });
+  h += '</table><div class="sub" style="margin-top:6px">一次賣越多，價格越被壓低（供需）。放太久會壞掉，所以不要囤太多。</div></div>';
+  /* 供應店舖 */
+  h += '<h3>自家原料供應</h3><div class="card"><table class="t">';
+  var lines = 0; Object.keys(G.FRECIPE).forEach(function (b) { G.SHOP_ALL.forEach(function (id) { if (G.shopBase(id) !== b || !S.shops[id].lv) return; var c = G.shopCalc(id); if (!c) return; lines++;
+    h += '<tr><td>' + esc(G.SHOP[id].name) + '<div class="sub">要用：' + G.FRECIPE[b].map(function (it) { return G.FPROD[it[0]].name; }).join('、') + '</div></td><td class="' + (c.farmSave > 0 ? 'pos' : '') + '">' + (c.farmSave > 0 ? '省 ' + c.farmSave + ' 金幣/月' : '原料不夠') + '</td></tr>'; }); });
+  if (!lines) h += '<tr><td colspan="2" class="sub">還沒有用得到原料的店。檸檬水、麵包、冰淇淋、咖啡、花店都用得到。</td></tr>';
+  h += '</table></div>';
+  /* 升級 */
+  var nx = F.lv < G.FARM_LV.length ? G.FARM_LV[F.lv] : null, uc = nx ? Math.round(nx.up * S.infl) : 0, cc = Math.round(G.COW.cost * S.infl);
+  h += '<h3>擴建</h3><div class="card">';
+  h += '<div class="row sp"><div><b>升級農場</b><div class="sub">' + (nx ? '田 ' + nx.plots + ' 塊・乳牛上限 ' + nx.cows + '・' + n0(uc) + ' 金幣' : '已是最高等級') + '</div></div><button class="btn sm coin2" data-f-up ' + (nx && S.cash >= uc ? '' : 'disabled') + '>升級</button></div>';
+  h += '<div class="row sp" style="margin-top:6px"><div><b>乳牛</b>（' + F.cows + '/' + cap.cows + '）<div class="sub">每頭 ' + cc + ' 金幣・每月飼料 ' + Math.round(G.COW.feed * S.infl) + '・產奶約 ' + G.COW.milk + ' 份</div></div><button class="btn sm coin2" data-f-cow ' + (F.cows < cap.cows && S.cash >= cc ? '' : 'disabled') + '>' + (cap.cows ? '買一頭' : 'Lv2 才能養') + '</button></div>';
+  h += '<div class="row sp" style="margin-top:6px"><div><b>農工</b><div class="sub">每月 ' + Math.round(G.FARM_HAND * S.infl) + ' 金幣，你沒空時也有 +4% 收成</div></div><button class="btn sm ' + (F.hand ? 'ghost' : 'coin2') + '" data-f-hand ' + (F.lv < 2 ? 'disabled' : '') + '>' + (F.lv < 2 ? 'Lv2 才能請' : F.hand ? '請他回家' : '請農工') + '</button></div></div>';
+  h += '<div class="know"><b>小知識：農業的風險</b>颱風、乾旱、病蟲害會讓收成變少，有買保險損失比較小。多種幾種作物、不要把雞蛋放在同一個籃子裡，就能分散風險。自己種比外購省錢，但要先投入、也要承擔天氣的風險，所以不一定每次都划算。</div>';
+  return h;
+}
+function farmCareGame() {
+  farmStopGame();
+  var h = '<h2>照顧作物</h2><div class="know">指針來回跑，按「除草」讓它停在<b>綠色區</b>裡。一共 3 次，越準收成越多！</div><div id="fgbar" style="position:relative;height:44px;border-radius:12px;background:#E8D9B8;overflow:hidden;margin:12px 0"><div id="fgz" style="position:absolute;top:0;bottom:0;background:#8ED081"></div><div id="fgp" style="position:absolute;top:0;bottom:0;width:6px;background:#12343B"></div></div><div class="row sp"><div id="fgs" class="sub">第 1 次</div><button class="btn coin2" id="fgb">除草！</button></div>';
+  showSheet(h, false); panel = 'farmgame';
+  var g = farmGame = { x: 0, d: 1, sp: 0.9, hits: 0, n: 0, zw: 0.26, zc: 0.2 + Math.random() * 0.6, t: 0, raf: 0 };
+  var z = $('#fgz'), p = $('#fgp'), s = $('#fgs'), b = $('#fgb'); if (!z) return;
+  function zone() { g.zc = 0.18 + Math.random() * 0.64; z.style.left = (g.zc - g.zw / 2) * 100 + '%'; z.style.width = g.zw * 100 + '%'; }
+  zone();
+  function frame(t) { if (farmGame !== g) return; if (!document.body.contains(p)) { farmGame = null; return; } var dt = g.t ? Math.min(0.05, (t - g.t) / 1000) : 0; g.t = t; g.x += g.d * g.sp * dt * (1 + g.n * 0.25); if (g.x > 1) { g.x = 1; g.d = -1; } if (g.x < 0) { g.x = 0; g.d = 1; } p.style.left = 'calc(' + g.x * 100 + '% - 3px)'; g.raf = requestAnimationFrame(frame); }
+  g.raf = requestAnimationFrame(frame);
+  b.onclick = function () {
+    if (farmGame !== g) return; var hit = Math.abs(g.x - g.zc) <= g.zw / 2; if (hit) g.hits++; g.n++; sfx(hit ? 'coin' : undefined);
+    if (g.n >= 3) { var perf = g.hits; farmStopGame(); var r = G.farmCare(perf); panel = 'farm'; res(r); renderPanel(); return; }
+    s.textContent = '第 ' + (g.n + 1) + ' 次（已命中 ' + g.hits + '）'; zone();
+  };
+}
+var rp1 = renderPanel; renderPanel = function () { if (panel === 'farm') { showSheet(farmHtml(), false); return; } if (panel !== 'farmgame') farmStopGame(); rp1(); };
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#sheet [data-f-open],#sheet [data-f-plant],#sheet [data-f-clear],#sheet [data-f-care],#sheet [data-f-sell],#sheet [data-f-up],#sheet [data-f-cow],#sheet [data-f-hand],#sheet [data-f-isle]'); if (!b || b.disabled) return;
+  var S = G.state(), r, a = b.attributes, nm = ''; for (var i = 0; i < a.length; i++) if (a[i].name.indexOf('data-f-') === 0) nm = a[i].name.slice(7);
+  var v = b.getAttribute('data-f-' + nm);
+  if (nm === 'care') { sfx(); farmCareGame(); return; }
+  if (nm === 'open') r = G.openFarm();
+  else if (nm === 'plant') { var D = G.FCROP[v], n = Math.min(G.farmEmpty(), Math.floor(S.cash / Math.max(1, Math.round(D.seed * S.infl)))); r = G.farmPlant(v, n); }
+  else if (nm === 'clear') r = G.farmClear(v, 99);
+  else if (nm === 'sell') r = G.farmSell(v, 9999);
+  else if (nm === 'up') r = G.farmUp();
+  else if (nm === 'cow') r = G.farmCow(1);
+  else if (nm === 'hand') r = G.farmHand();
+  if (r) { res(r); if (r.ok) sfx('coin'); if (nm === 'open' && r.ok) { goIsland(4); openPanel('farm'); } }
+});
+var toTitle0 = toTitle; toTitle = function () { farmStopGame(); viewIsl = 0; if (World.ok) World.setIsland(0); toTitle0(); };
 var dock1 = buildDock; buildDock = function () { dock1(); var d = $('#dock'), end = d.querySelector('.end'), html = '<button class="act" data-isle="1" aria-label="出海"><svg viewBox="0 0 24 24" fill="none" stroke="#12343B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17c3 2 6 2 9 0s6-2 9 0M5 14l7-9 7 9z"/></svg>出海<small>開拓新島</small></button>'; if (end) end.insertAdjacentHTML('beforebegin', html); else d.insertAdjacentHTML('beforeend', html); };
 
 /* ---- 數學小教室：用自己的真實數字驗證課本理論（國中數學預演） ---- */
@@ -3738,7 +4052,8 @@ $('#parent').onclick = function () { sfx(); openParent(); };
 /* ---- 啟動 ---- */
 G.newGame('小店長', 0); hatsUi(); pinsInit();
 var ok = false; try { ok = World.init($('#scene'), pick); } catch (e) { ok = false; }
-if (ok) { World.onFrame = pinsFrame; } else { document.body.classList.add('flat'); $('#scene').style.display = 'none'; }
+document.body.classList.add('titleon'); if (ok) { World.onFrame = pinsFrame; } else { document.body.classList.add('flat'); $('#scene').style.display = 'none'; }
+t3dChip();
 $('#pins').style.display = 'none'; $('#cont').hidden = !loadSave(); $('#undo').hidden = !loadBak();
 titleInfo(); Cloud.init().then(function () { titleInfo(); if (Cloud.loggedIn()) Cloud.pullPlay(Guard.today()).then(function (x) { if (x) Guard.mergeUsed(x); }); });
 })();
