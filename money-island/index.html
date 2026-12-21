@@ -2750,6 +2750,7 @@ function showReport(r) {
   if (r.farm) { var fr = r.farm, hv = Object.keys(fr.harvest).map(function (p) { return G.FPROD[p].name + ' +' + fr.harvest[p]; }).join('、'), sp = Object.keys(fr.spoil).map(function (p) { return G.FPROD[p].name + ' ' + fr.spoil[p].toFixed(0); }).join('、'); h += '<h3>田園谷</h3><div class="card"><table class="t"><tr><td>收成</td><td>' + (hv || '沒有') + '</td></tr>' + (sp ? '<tr><td>放壞了</td><td class="neg">' + sp + '</td></tr>' : '') + (fr.cost ? '<tr><td>飼料與農工</td><td class="neg">−' + fr.cost + '</td></tr>' : '') + '</table></div>' + (fr.w ? '<div class="know" style="background:#FBE0DC">' + (/typhoonIns/.test(fr.w) ? '颱風來了，幸好有買保險，損失比較小。' : /typhoon/.test(fr.w) ? '颱風來了！收成少了一半以上。沒有保險，損失很大。' : '') + (/drought/.test(fr.w) ? '這個月太乾旱，收成少了。' : '') + (/pest/.test(fr.w) ? '有病蟲害，收成又少了一些。' : '') + '</div>' : ''); }
   h += (typeof mtPredCard === 'function' ? mtPredCard() : ''); r.pend.forEach(function (m) { h += '<div class="know">' + esc(m) + '</div>'; }); r.notes.forEach(function (m) { h += '<div class="know" style="background:#FBE0DC">' + esc(m) + '</div>'; });
   var dn = r.net1 - r.net0; h += '<p style="margin-top:10px">總財產 <b>' + n0(r.net0) + '</b> → <b>' + n0(r.net1) + '</b> <b class="' + cl(dn) + '">（' + sgn(dn) + '）</b></p><div class="row" style="margin-top:12px"><button class="btn ghost" id="rmath">📐 數學小教室</button><button class="btn coin2" id="rnext">' + (S.over || S.sceneId || S.chapterReports.length > S.reportSeen ? '繼續' : '下個月') + '</button></div>';
+  (function () { var nowNet = Math.round(G.netWorth()); if (nowNet !== Math.round(r.net1)) h += '<div class="know" style="background:#FBE0DC">⚡ 這份結算單之後，馬上又發生了一件事（看完這頁就會說明）：總財產 ' + n0(r.net1) + ' → <b>' + n0(nowNet) + '</b>。畫面上方的數字已經是新的數字，所以和這頁不一樣。</div>'; })();
   showSheet(h, true, true); save(); $('#rmath').onclick = function () { openMath(null, function () { showReport(r); }); }; $('#rnext').onclick = function () { veil.className = ''; afterMonth(); };
 }
 function afterMonth() { closeSheet(); refresh(); flow(); }
@@ -3752,7 +3753,7 @@ function mtPred() {
   if (p && p.m === S.m && !p.done) { box.innerHTML = '<p>你已經預測 <b>' + mtI(p.pick) + '</b> 金幣。結算下個月時，我們來對答案！</p>'; return; }
   if (S.bank < 20) { box.innerHTML = '<p class="sub">存款到 20 金幣以上，就可以來預測下個月的利息。先到銀行存一些吧！</p>'; return; }
   var vals = [G.state().bank * S.mods.rate, S.bank * S.mods.rate * 10, S.bank * S.mods.rate / 10].map(function (v) { return Math.round(v * 100) / 100; }), rot = S.m % 3, opts = vals.map(function (v, i) { return vals[(i + rot) % 3]; });
-  box.innerHTML = '<p>你現在的存款是 <b>' + mtI(S.bank) + '</b>，每月利率 ' + mtPc(S.mods.rate) + '。<br>你覺得<b>下個月</b>會多出多少利息？（沒有存提款的話）</p><div class="mt-pick">' + opts.map(function (v) { return '<button class="btn sm ghost" data-mt="pred" data-v="' + v + '">' + mtN(v) + '</button>'; }).join('') + '</div><div class="sub">不用怕猜錯，下個月結算會告訴你答案，不影響成績。</div>';
+  box.innerHTML = '<p>你現在的存款是 <b>' + mtI(S.bank) + '</b>，每月利率 ' + mtPc(S.mods.rate) + '。<br>你覺得<b>下個月</b>會多出多少利息？（沒有存提款的話）</p><div class="mt-pick">' + opts.map(function (v) { return '<button class="btn sm ghost" data-mt="pred" data-v="' + v + '">' + mtI(v) + '</button>'; }).join('') + '</div><div class="sub">不用怕猜錯，下個月結算會告訴你答案，不影響成績。</div>';
 }
 function mtChg(S, L) {
   if (!L) return mtFrame('漲跌百分比', '<div class="know">先結算一個月，這裡就會用股價的真實變化算給你看。</div>');

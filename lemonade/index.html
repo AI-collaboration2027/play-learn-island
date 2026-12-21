@@ -894,7 +894,7 @@ var Scene3D = (function () {
     if (t === 'athlete') { cyl(P.armL, 0.035, 0.035, 0.2, 0x6ec6ff, 0, -0.5, 0.0, false, 8); }
     if (t === 'foodie') { box(P.armR, 0.2, 0.14, 0.12, 0x2a2a2a, 0, -0.52, 0.06, true); sph(P.armR, 0.05, 0x9fd3ee, 0, -0.52, 0.13, false); }
     if (t === 'critic') { box(P.armR, 0.26, 0.34, 0.03, 0xffffff, 0, -0.5, 0.08, true); box(P.armR, 0.2, 0.02, 0.035, 0x888888, 0, -0.42, 0.1, false); }
-    if (c.rt) { var RE = { lemon: '🍋', sugar: '🍬', ice: '🧊', water: '💧', orange: '🍊' }, rl = label(RE[c.rt[0]] + ' : ' + RE[c.rt[1]] + '＝' + c.rt[2] + ' : ' + c.rt[3], 'rgba(255,248,214,.97)', '#7a3b00', 1.55, 0.42, 84); rl.userData.mk = 1; rl.userData.base = [1.55, 0.42]; rl.material.depthTest = true; rl.position.set(0, 3.1, 0); g.add(rl); g.userData.rl = rl; }
+    if (c.rt) { var RE = { lemon: '🍋', sugar: '🍬', ice: '🧊', water: '💧', orange: '🍊' }, rl = label(RE[c.rt[0]] + ' : ' + RE[c.rt[1]] + '＝' + c.rt[2] + ' : ' + c.rt[3], 'rgba(255,248,214,.97)', '#7a3b00', 1.16, 0.31, 84); rl.userData.mk = 1; rl.userData.base = [1.16, 0.31]; rl.material.depthTest = true; rl.position.set(0, 3.1, 0); g.add(rl); g.userData.rl = rl; }
     if (umbrella) { var um = grp(g, 0, 0, 0); cyl(um, 0.012, 0.012, 1.2, 0x555555, 0.28, 1.45, 0, false, 5); var cn = add(um, geo('cone', 0.62, 0.3, 12), lam(pick([0xef5b4b, 0x4f7cf0, 0x34a86b, 0xffc83d])), 0.28, 2.1, 0, true); g.userData.um = um; }
     var pc = [0, 0xef5b4b, 0xffc83d, 0x34a86b][c.pa];
     var dot = emoD(['', '😤', '🙂', '😌'][c.pa], 0.34); dot.userData.base = 0.34; dot.position.set(0, 2.3, 0); g.add(dot); g.userData.dot = dot;
@@ -1508,11 +1508,11 @@ var Scene3D = (function () {
   }
 
   /* ---------- 客人 ---------- */
-  var SLOTS = []; for (var si = 0; si < 16; si++) SLOTS.push([(((si % 8) - 3.5) * 1.12) + (Math.floor(si / 8) ? 0.56 : 0), 1.85 + Math.floor(si / 8) * 1.1 + (si % 2) * 0.5]);
+  var SLOTS = []; for (var si = 0; si < 18; si++) { var srow = Math.floor(si / 6), scol = si % 6; SLOTS.push([(scol - 2.5) * 1.2 + (srow % 2 ? 0.6 : 0), 1.85 + srow * 1.1 + (scol % 2) * 0.5]); }
   var LANE = 4.3;
   function spawn(list) {
     var rain = WX === 0; list.forEach(function (c, i) {
-      var g = makeCust(c, i, rain), sl = SLOTS[i] || SLOTS[15], fromL = (i % 2 === 0); var sx = fromL ? -9.5 - i * 0.5 : 9.5 + i * 0.5;
+      var g = makeCust(c, i, rain), sl = SLOTS[i] || SLOTS[17], fromL = (i % 2 === 0); var sx = fromL ? -9.5 - i * 0.5 : 9.5 + i * 0.5;
       g.position.set(sx, 0.06, LANE + (i % 3) * 0.2); g.userData.path = [[sl[0], LANE + (i % 3) * 0.15], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.22; g.visible = true;
       G.cg.add(g); cust.push(g);
     });
@@ -1528,7 +1528,8 @@ var Scene3D = (function () {
   function react(g, emoji, face, big) {
     var s = emo(emoji, big ? 0.7 : 0.55); s.position.set(g.position.x, 2.5 * g.scale.y + 0.3, g.position.z); s.userData.fx = 'react'; s.userData.ci = g.userData.ci; G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.5, vy: 0.9, sx: 1, follow: g }); if (face) g.userData.P.face.material = faceMat(face);
   }
-  function coinPop(x, z, txt) { var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 1.15, 0.5, 110); s.position.set(x * 0.4, 2.2, 0.9); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.4, vy: 1.1, sx: 1 }); for (var i = 0; i < 4; i++) { var sp = emo('✨', 0.3); sp.position.set(x * 0.4 + rnd(-0.5, 0.5), 2.0 + rnd(0, 0.5), 0.9); G.fxg.add(sp); fx.push({ sp: sp, t: 0, dur: 0.9, vy: rnd(0.4, 1.0), sx: 1 }); } }
+  function coinPop(x, z, txt, y0) { var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 0.8, 0.34, 110); var px = Math.max(-4, Math.min(4, x)); s.position.set(px, y0 || 2.4, z); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.2, vy: 0.7, sx: 1 }); for (var i = 0; i < 3; i++) { var sp = emo('✨', 0.22); sp.position.set(px + rnd(-0.4, 0.4), (y0 || 2.4) - 0.2 + rnd(0, 0.4), z); G.fxg.add(sp); fx.push({ sp: sp, t: 0, dur: 0.8, vy: rnd(0.3, 0.8), sx: 1 }); } }
+  function clearFx() { fx.forEach(function (e) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material && e.sp.material.dispose && e.own) e.sp.material.dispose(); }); fx.length = 0; if (G.fxg) while (G.fxg.children.length) G.fxg.remove(G.fxg.children[0]); }
   function emit(k) { try { onEvent && onEvent(k); } catch (e) { } }
   function playWave(results, price) {
     var oks = 0; G.staffUp = 1.2; results.forEach(function (r) {
@@ -1539,6 +1540,9 @@ var Scene3D = (function () {
     leaving = leaving.concat(cust); cust = []; sel = [];
   }
   /* 頭上標記（心情、比例提示、優先編號）：固定在頭頂；不受客人縮放影響；離鏡頭太近時縮小，最大畫面尺寸有上限 */
+  /* 螢幕像素上限：把「世界尺寸 h」換成畫面像素，限制在 lo~hi 之間，回傳縮放倍率（標記、飄字用，避免近處巨大、遠處看不見） */
+  function pxf(d, h, lo, hi) { var H = (rd && rd.domElement && rd.domElement.clientHeight) || window.innerHeight || 700, tn = Math.tan(CAM.fov * Math.PI / 360), px = h * H / (2 * Math.max(0.5, d) * tn); return px > hi ? hi / px : (px < lo ? lo / px : 1); }
+  function topOf(g) { try { var b = new T.Box3(), any = false; g.updateMatrixWorld(true); g.traverse(function (o) { if (o.isMesh && !o.isSprite) { var bb = new T.Box3().setFromObject(o); if (!bb.isEmpty()) { b.union(bb); any = true; } } }); return any ? Math.max(1.3, (b.max.y - b.min.y) / (g.scale.y || 1)) : 1.75; } catch (e) { return 1.75; } }
   var markAcc = 0;
   /* 每一幀把編號、心情、比例標籤重新貼到客人頭頂；尺寸依「到鏡頭距離」計算，上限＝原尺寸；離開的客人一律清掉；沒有主人的標記一律移除 */
   function updateMarks(dt) {
@@ -1550,12 +1554,15 @@ var Scene3D = (function () {
     G.cg.traverse(function (o) { if (o.userData && o.userData.mk && o.isSprite) { var p = o.parent, ok = false; while (p && p !== G.cg) { if (p.userData && p.userData.cust && cust.indexOf(p) >= 0) { ok = true; break; } p = p.parent; } if (!ok) orphan.push(o); } });
     orphan.forEach(function (o) { if (o.parent) o.parent.remove(o); if (o.material && o.userData.cv) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
+  /* 標記位置：以「這個客人頭頂的實際高度」為基準往上疊（編號最近、心情點在右上、比例標籤最上），尺寸以螢幕像素為準（不會巨大、也不會小到看不見） */
   function placeMarks(g) {
-    var u = g.userData, sy = g.scale.y || 1, d = CAM ? Math.max(1, CAM.position.distanceTo(g.position)) : 10, f = Math.max(0.3, Math.min(1, 9 / d));
-    function put(sp, y, base) { if (!sp) return; var bw = base[0], bh = base[1]; sp.position.set(0, y, 0); sp.scale.set(bw * f / sy, bh * f / sy, 1); }
-    if (u.dot) put(u.dot, 2.3 + Math.sin(clock * 3 + u.ci) * 0.04, [u.dot.userData.base, u.dot.userData.base]);
-    if (u.num) put(u.num, 2.72, [0.62, 0.46]);
-    if (u.rl) put(u.rl, u.num ? 3.15 : 2.8, u.rl.userData.base);
+    var u = g.userData, sy = g.scale.y || 1; if (u.top == null) u.top = topOf(g);
+    var d = CAM ? CAM.position.distanceTo(g.position) : 10, top = u.top;
+    function put(sp, x, y, base, hi) { if (!sp) return; var f = CAM ? pxf(d, base[1], 18, hi) : 1; sp.position.set(x / sy, y / sy + (0), 0); sp.scale.set(base[0] * f / sy, base[1] * f / sy, 1); sp.userData.px = Math.round(base[1] * f * (rd && rd.domElement ? rd.domElement.clientHeight : 700) / (2 * Math.max(0.5, d) * Math.tan(CAM.fov * Math.PI / 360))); }
+    var ty = top * sy;
+    if (u.num) put(u.num, 0, ty + 0.3, [0.62, 0.46], 38);
+    if (u.dot) { var bs = u.dot.userData.base; put(u.dot, u.num ? 0.42 : 0, ty + (u.num ? 0.3 : 0.26) + Math.sin(clock * 3 + u.ci) * 0.03, [bs, bs], 40); }
+    if (u.rl) { var rb = u.rl.userData.base; put(u.rl, 0, ty + (u.num ? 0.82 : 0.62), rb, 30); }
   }
   function killMark(g, k) { var m = g.userData[k]; if (!m) return; g.remove(m); if (m.material && m.material.map && m.userData.cv) { m.material.map.dispose(); m.material.dispose(); } g.userData[k] = null; }
   function clearMarks(g) { killMark(g, 'num'); killMark(g, 'dot'); killMark(g, 'rl'); }
@@ -1571,7 +1578,7 @@ var Scene3D = (function () {
     } else if (u.state === 'resolve') {
       u.rdelay -= dt; walkAnim(g, false, dt); if (u.rdelay > 0) return;
       var r = u.res; u.state = 'react'; u.rt = 0;
-      if (r === 'ok') { react(g, '😋', 'happy'); coinPop(g.position.x, g.position.z, '+$' + (u.price || '')); u.cup = grp(P.armR, 0, -0.43, 0.08); cyl(u.cup, 0.07, 0.055, 0.17, 0xffffff, 0, 0.05, 0, false, 10); cyl(u.cup, 0.06, 0.06, 0.12, 0xffe45e, 0, 0.07, 0, false, 10); P.armR.rotation.x = -1.1; u.hold = true; G.me.userData.armUp = 0.6; emit('ok'); }
+      if (r === 'ok') { react(g, '😋', 'happy'); coinPop(g.position.x, g.position.z, '+$' + (u.price || ''), (u.top || 1.75) * (g.scale.y || 1) + 0.95); u.cup = grp(P.armR, 0, -0.43, 0.08); cyl(u.cup, 0.07, 0.055, 0.17, 0xffffff, 0, 0.05, 0, false, 10); cyl(u.cup, 0.06, 0.06, 0.12, 0xffe45e, 0, 0.07, 0, false, 10); P.armR.rotation.x = -1.1; u.hold = true; G.me.userData.armUp = 0.6; emit('ok'); }
       else if (r === 'no') { react(g, '🤔', 'think'); emit('no'); }
       else if (r === 'to') { react(g, '💢', 'angry', true); emit('bad'); }
       else if (r === 'so') { react(g, '😢', 'sad'); emit('bad'); }
@@ -1662,7 +1669,7 @@ var Scene3D = (function () {
     var w = S.wx[S.day]; if (w !== WX) { WX = w; slot = slotOf(S); setTarget(); }
     var sl = slotOf(S); if (sl !== slot) { slot = sl; setTarget(); }
     if (S.day !== curDay) { curDay = S.day; intro = 0; G.festName = window.Lemon && S.cfg ? Lemon.evName(S, S.day) : ''; var evk = S.day + ':' + S.ev[S.day]; G.evk = evk; setEvent(S.ev[S.day]); }
-    if (S.ph !== 'p') G.draftPrice = null; var shownP = (S.ph === 'p' && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var sig = shownP + '|' + JSON.stringify(S.rec || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, S.rec); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
+    var preSvc = /^[cbrp]$/.test(S.ph); if (S.ph !== 's' && fx.length) clearFx(); if (!preSvc) G.draftPrice = null; var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var sig = shownP + '|' + JSON.stringify(S.rec || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, S.rec); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
     relabel(G.hyg, S.hyg >= 60 ? '🙂' : S.hyg >= 40 ? '😐' : '🤢', null, '#000', 160);
     G.me.userData.P.face.material = faceMat(S.hyg >= 40 ? 'happy' : 'sad');
     G.jars.forEach(function (j) { var h = Math.max(0.01, Math.min(0.3, (S.stock[j.k] || 0) / 60 * 0.3)); j.fill.scale.y = h; j.fill.position.y = 1.0 + h / 2 + 0.005; j.fill.visible = (S.stock[j.k] || 0) > 0; });
@@ -1689,7 +1696,7 @@ var Scene3D = (function () {
       G.leaves.forEach(function (l) { if (l.visible) { l.position.y -= dt * 0.5 * l.userData.v; l.position.x += Math.sin(clock + l.userData.ph) * dt * 0.8; l.rotation.x += dt * 2; l.rotation.z += dt; if (l.position.y < 0.15) { l.position.y = rnd(5, 8); l.position.x = rnd(-9, 9); } } });
       G.bfly.forEach(function (b) { if (b.visible) { b.userData.ph += dt; b.position.x += Math.sin(b.userData.ph * 0.7) * dt * 0.9; b.position.y = 1.6 + Math.sin(b.userData.ph * 2) * 0.3; b.position.z += Math.cos(b.userData.ph * 0.5) * dt * 0.5; b.children.forEach(function (w, i) { w.rotation.z = Math.sin(clock * 22) * 0.9 * (w.userData.sg || 0); }); } });
       if (G.seaU) G.seaU.t.value = clock;
-      G.trees.forEach(function (c, i) { if (CAM) { if (!c.userData.s0) c.userData.s0 = [c.scale.x, c.scale.y, c.scale.z]; var wp = c.getWorldPosition ? c.getWorldPosition(new T.Vector3()) : c.position, dd = CAM.position.distanceTo(wp), ff = Math.max(0.12, Math.min(1, (dd - 3) / 9)), s0 = c.userData.s0; c.scale.set(s0[0] * ff, s0[1] * ff, s0[2] * ff); c.userData.near = ff; } c.rotation.z = Math.sin(clock * 0.9 + (c.userData.ph || i)) * 0.035; c.rotation.x = Math.cos(clock * 0.7 + (c.userData.ph || i)) * 0.02; });
+      G.trees.forEach(function (c, i) { if (CAM) { if (!c.userData.s0) { c.userData.s0 = [c.scale.x, c.scale.y, c.scale.z]; try { var tb = new T.Box3().setFromObject(c); c.userData.h0 = Math.max(0.5, tb.max.y - tb.min.y); } catch (e) { c.userData.h0 = 4; } } var wp = c.getWorldPosition ? c.getWorldPosition(new T.Vector3()) : c.position, dd = CAM.position.distanceTo(wp), s0 = c.userData.s0, HH = (rd && rd.domElement && rd.domElement.clientHeight) || 700, ff = Math.max(0.1, Math.min(1, (dd - 3) / 9, pxf(dd, c.userData.h0, 0, HH * 0.2))); c.scale.set(s0[0] * ff, s0[1] * ff, s0[2] * ff); c.userData.near = ff; } c.rotation.z = Math.sin(clock * 0.9 + (c.userData.ph || i)) * 0.035; c.rotation.x = Math.cos(clock * 0.7 + (c.userData.ph || i)) * 0.02; });
       if (G.spinL) G.spinL.forEach(function (b) { b.rotation.z = clock * 0.8; }); if (G.wheelRing) { G.wheelRing.rotation.z = clock * 0.25; G.wheelRing.children.forEach(function (ch) { if (ch.userData.gond) ch.rotation.z = -G.wheelRing.rotation.z; }); } if (G.airship) { G.airship.position.y = 9 + Math.sin(clock * 0.7) * 0.3; }
       if (G.foamR) G.foamR.forEach(function (r) { var k = (clock * 0.12 + r.userData.ph) % 1; r.scale.set(1 + k * 0.12, 1 + k * 0.12, 1); r.material.opacity = 0.32 * (1 - k); });
       if (G.sail) { G.sail.position.x += dt * 0.5; if (G.sail.position.x > 62) G.sail.position.x = -62; G.sail.position.y = -0.9 + Math.sin(clock * 1.2) * 0.05; G.sail.rotation.z = Math.sin(clock * 1.1) * 0.04; }
@@ -1727,7 +1734,7 @@ var Scene3D = (function () {
         if (!e.own) { e.own = true; e.sp.material = e.sp.material.clone(); e.b = [e.sp.scale.x, e.sp.scale.y]; }
         if (k >= 1) { G.fxg.remove(e.sp); if (e.sp.material.dispose) e.sp.material.dispose(); fx.splice(f, 1); continue; }
         e.sp.position.y += dt * e.vy; e.sp.material.opacity = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
-        var fd = Math.min(1, 10 / Math.max(1, CAM.position.distanceTo(e.sp.position))); e.sp.scale.set(e.b[0] * fd, e.b[1] * fd, 1);
+        var fd = pxf(CAM.position.distanceTo(e.sp.position), e.b[1], 14, e.sp.userData.cv ? 42 : 38); e.sp.scale.set(e.b[0] * fd, e.b[1] * fd, 1);
       }
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); if (zoom > 1.05) G.bigZ = 1; else if (G.bigZ) { G.bigZ = 0; G.resetV = 1; } if (G.resetV && !drag) { var tw = Math.PI * 2, wr = Math.round(yaw / tw) * tw; yaw -= wr; yawT = 0; G.resetV = 2; } if (G.resetV === 2 && !drag) { pitch += (0 - pitch) * Math.min(1, dt * 4); if (Math.abs(pitch) < 0.01) { pitch = 0; G.resetV = 0; } } yaw += (yawT - yaw) * Math.min(1, dt * 6);
@@ -1779,7 +1786,7 @@ var Scene3D = (function () {
     var allMk = 0; if (G.cg) G.cg.traverse(function (o) { if (o.userData && o.userData.mk) allMk++; });
     return { cust: cust.map(inf), leaving: leaving.map(inf), sel: sel.slice(), fx: fx.length, fxg: G.fxg ? G.fxg.children.length : 0, allMk: allMk, custCount: G.cg ? G.cg.children.length : 0 };
   }
-  function setDraftPrice(p) { if (!ok || !G.boardM) return; if (G.draftPrice === p) return; G.draftPrice = p; var S0 = G.lastS; if (S0 && S0.ph === 'p') { var sg = p + '|' + JSON.stringify(S0.rec || {}); if (sg !== curSig.board) { curSig.board = sg; drawBoard(p, S0.rec); } } }
+  function setDraftPrice(p) { if (!ok || !G.boardM) return; if (G.draftPrice === p) return; G.draftPrice = p; var S0 = G.lastS; if (S0 && /^[cbrp]$/.test(S0.ph)) { var sg = p + '|' + JSON.stringify(S0.rec || {}); if (sg !== curSig.board) { curSig.board = sg; drawBoard(p, S0.rec); } } }
   function diagHandles() { return { named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
   return { setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
@@ -2092,7 +2099,7 @@ var Scene3D = (function () {
   function syncScene() {
     if (!window.Scene3D || !Scene3D.ok() || !S) return;
     try {
-      Scene3D.sync(S, S.ph === 's' ? L.genWave(S, S.day, S.w) : null); Scene3D.setSel(sel); if (S.ph === 'p') Scene3D.setDraftPrice(price);
+      Scene3D.sync(S, S.ph === 's' ? L.genWave(S, S.day, S.w) : null); Scene3D.setSel(sel); if (/^[cbrp]$/.test(S.ph)) Scene3D.setDraftPrice(price);
       Scene3D.focus(washOpen && S.ph === 's' ? 'sink' : S.ph === 'b' ? 'market' : S.ph === 'r' ? 'counter' : S.ph === 'p' ? 'board' : (S.ph === 'k' || S.ph === 'e') ? 'register' : 'wide');
       if (S.ph === 'b') Scene3D.setBasket(draftQ); if (S.ph === 'r') Scene3D.setLayers(draftR);
     } catch (e) { try { console.error(e); } catch (x) { } }
@@ -2173,7 +2180,8 @@ var Scene3D = (function () {
     el.innerHTML = '<div class="hero"><div class="lm">🍋</div><h1>檸檬水攤</h1><div class="sub">玩學島　每玩一次，就懂一點</div></div><div class="ssheet">' +
       (can ? '<button class="go" id="resume">▶ 繼續上次那一局</button>' : '') + '<div class="card"><p>一局要連續做 <b>3 天</b>生意。每天：看天氣 → 進貨 → 調配方 → 訂價 → 服務客人 → 算帳。賺到的錢可以升級，從手推車開到人氣商店！</p></div>' +
       '<div class="card"><b>難度</b><div class="row"><button class="' + (tier === 1 ? 'on' : '') + '" data-tier="1">入門（9–10 歲）</button><button class="' + (tier === 2 ? 'on' : '') + '" data-tier="2">挑戰（11 歲以上）</button></div></div>' +
-      '<div class="card"><div class="row" style="justify-content:space-between"><b>' + SHOPICON[meta.shop] + ' ' + L.SHOPS[meta.shop].n + '</b><span class="sm">' + L.SEASONS[meta.runs % 4].n + '・經營了 ' + meta.runs + ' 局</span></div>' + fameBar() + '<div class="row"><span class="pill2">💰 資金 ' + money(meta.bank) + '</span><button id="shopbtn">🛠 升級店鋪</button></div></div>' +
+      (can && t ? '<div class="card"><b>▶ 進行中的這局</b><div class="sm">第 ' + (t.day + 1) + ' 天・現金 ' + money(t.cash) + '・名氣 ' + t.rep + '。這局打完，才會算進下面的店鋪資金、名氣和局數。</div></div>' : '') +
+      '<div class="card"><div class="row" style="justify-content:space-between"><b>' + SHOPICON[meta.shop] + ' ' + L.SHOPS[meta.shop].n + '</b><span class="sm">' + L.SEASONS[meta.runs % 4].n + '・已完成 ' + meta.runs + ' 局</span></div>' + fameBar() + '<div class="row"><span class="pill2">💰 店鋪資金 ' + money(meta.bank) + '（只算已完成的局）</span><button id="shopbtn">🛠 升級店鋪</button></div></div>' +
       '<div class="card"><b>怎麼玩？</b><button class="opt" id="go-prac">🏪 經營局：賺錢升級你的店（進度會保存，不上排行榜）' + '</button>' +
       '<button class="opt" id="go-rank">🏆 排名局：伺服器出題、固定條件、上排行榜' + (li ? '（' + esc(Cloud.nick) + '）' : '（要先登入）') + '</button>' +
       '<div class="sm">排名局的題目（天氣、客人）由伺服器統一發，每個人一樣，也<b>不能用升級和解鎖</b>，所以分數才公平。</div>' + (notice ? '<div class="warn">' + notice + '</div>' : '') + '</div>' +
