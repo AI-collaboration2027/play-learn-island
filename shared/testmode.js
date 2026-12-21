@@ -1,131 +1,338 @@
-/* ===== 玩學島：自動化測試專用接口 =====
-   只有網址帶 ?testMode=true 時才會被載入（各頁面的開頭有一小段開關程式，沒帶就完全不載入這個檔案）。
-   - window.__PLAY_LEARN_STATE__：唯讀鏡像（複製出來的資料，改它不會影響遊戲）
-   - window.__TEST_SET_PLAYTIME__(minutes)：讓「今日已玩分鐘數」變成指定值（不改遊戲本身的存檔）
-   - window.__TEST_FAST_FORWARD_DAY__()：快速結算一天（檸檬水攤）或一個月（小小財富島），走遊戲本來的按鈕流程
-   測試模式下預設不會把任何東西送到雲端（排行榜、存檔、遊玩時間），避免污染真實資料；若真的要測雲端，網址再加 &testCloud=true。 */
+/* ===== 玩學島：自動化測試專用接口（第二版，隔離存檔）=====
+   只有網址帶 ?testMode=true 才會被載入；各頁面開頭的一小段開關程式在沒帶時完全不載入這個檔案，也不建立任何全域變數。
+   載入後（必須比遊戲程式更早執行，所以是同步載入）：
+   1. 儲存隔離：把正式存檔（localStorage）複製一份放在記憶體，所有讀寫都只碰這份「測試用存檔」（另存在本分頁的 sessionStorage 專用鍵 __xxcfd_test_sandbox__）。
+      真正的 localStorage 一個字都不會被寫入，離開測試模式、用一般網址重新整理，正式進度、今日遊玩分鐘、成就完全不變。
+   2. 雲端隔離：任何送到 Supabase 的寫入（POST/PUT/PATCH/DELETE、sendBeacon）一律擋下，並把雲端寫入函式換成空殼 → 不會上傳排行榜、不會同步存檔。
+   3. 角標：畫面一角顯示「測試模式」（不攔截點擊）。
+   4. window.__PLAY_LEARN_STATE__：唯讀快照（凍結的複本，改它不影響遊戲）。
+   5. 指令：__TEST_SET_PLAYTIME__、__TEST_FAST_FORWARD_DAY__、__TEST_RESET_STATE__、__TEST_SET_SEED__。
+   家長 PIN 完全不進入狀態，任何指令都不會繞過 PIN；鎖定／家長解鎖畫面照遊戲原本的流程出現。 */
 (function () {
   'use strict';
   if (window.__PLAY_LEARN_TESTMODE__) return;
-  var Q = location.search || '';
-  if (!/[?&]testMode=true(?:&|#|$)/.test(Q)) return;
+  if (!/[?&]testMode=true(?:&|#|$)/.test(location.search || '')) return;
   window.__PLAY_LEARN_TESTMODE__ = true;
-  var ALLOW_CLOUD = /[?&]testCloud=true(?:&|#|$)/.test(Q);
-  try { document.documentElement.setAttribute('data-test-mode', '1'); } catch (e) {}
 
+  var SCHEMA = 2, SBK = '__xxcfd_test_sandbox__', TK = 'xxcfd-play', PK = 'xxcfd-parent';
   var PATH = location.pathname, PAGE = /\/lemonade\//.test(PATH) ? 'lemonade' : /\/money-island\//.test(PATH) ? 'island' : 'lobby';
-  var OFFK = 'xxcfd-test-playoffset', TK = 'xxcfd-play', PK = 'xxcfd-parent';
+  var GAMEID = { lobby: 'platform-lobby', island: 'money-island', lemonade: 'lemonade-3d' }[PAGE];
   var WX = ['下雨', '涼爽', '多雲', '晴天', '炎熱'], ING = { lemon: '檸檬', orange: '柳橙', berry: '莓果', mint: '薄荷', sugar: '糖', honey: '蜂蜜', water: '水', ice: '冰塊', soda: '氣泡水', passion: '百香果', peach: '水蜜桃' };
   var $ = function (s) { return document.querySelector(s); };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  function rd(store, k) { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } }
-  function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
-  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var r2 = function (x) { return Math.round(x * 100) / 100; };
+  function clone(o) { try { return o === undefined ? null : JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
   function deepFreeze(o) { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.keys(o).forEach(function (k) { deepFreeze(o[k]); }); } return o; }
-  function r2(x) { return Math.round(x * 100) / 100; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
-  /* ---- 遊玩時間：覆寫 Guard.usedSec（只在測試模式），其餘邏輯照原本的計時、上限、鎖定流程跑 ---- */
-  var realUsed = function () { var t = rd(localStorage, TK); return (t && t.days && t.days[today()]) || 0; };
-  var offset = (function () { var o = rd(sessionStorage, OFFK); return o && o.day === today() ? +o.sec || 0 : 0; })();
+  /* ================= 1. 儲存隔離 ================= */
+  var SP = Storage.prototype, oGet = SP.getItem, oSet = SP.setItem, oRem = SP.removeItem, oClr = SP.clear, oKey = SP.key;
+  var lenDesc = Object.getOwnPropertyDescriptor(SP, 'length');
+  var realLS = null; try { realLS = window.localStorage; } catch (e) {}
+  var sb = { d: {}, off: 0, seed: null }, realWriteBlocked = 0, sbSave = null;
+  (function load() {
+    var raw = null; try { raw = oGet.call(window.sessionStorage, SBK); } catch (e) {}
+    var p = null; try { p = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (p && p.d && typeof p.d === 'object') { sb = p; return; }
+    var d = {}; try { for (var i = 0; realLS && i < oLen(); i++) { var k = oKey.call(realLS, i); d[k] = oGet.call(realLS, k); } } catch (e) {}
+    sb = { d: d, off: 0, seed: null };
+  })();
+  function oLen() { return lenDesc.get.call(realLS); }
+  function persist() {
+    if (sbSave) return; sbSave = setTimeout(function () { sbSave = null; try { oSet.call(window.sessionStorage, SBK, JSON.stringify(sb)); } catch (e) {} }, 80);
+  }
+  function persistNow() { try { oSet.call(window.sessionStorage, SBK, JSON.stringify(sb)); } catch (e) {} }
+  var isReal = function (t) { return realLS && t === realLS; };
+  SP.getItem = function (k) { if (isReal(this)) { k = String(k); return Object.prototype.hasOwnProperty.call(sb.d, k) ? sb.d[k] : null; } return oGet.apply(this, arguments); };
+  SP.setItem = function (k, v) { if (isReal(this)) { sb.d[String(k)] = String(v); persist(); return; } return oSet.apply(this, arguments); };
+  SP.removeItem = function (k) { if (isReal(this)) { delete sb.d[String(k)]; persist(); return; } return oRem.apply(this, arguments); };
+  SP.clear = function () { if (isReal(this)) { sb.d = {}; persist(); return; } return oClr.apply(this, arguments); };
+  SP.key = function (i) { if (isReal(this)) { var ks = Object.keys(sb.d); return i >= 0 && i < ks.length ? ks[i] : null; } return oKey.apply(this, arguments); };
+  Object.defineProperty(SP, 'length', { configurable: true, enumerable: lenDesc.enumerable, get: function () { return isReal(this) ? Object.keys(sb.d).length : lenDesc.get.call(this); } });
+  function rd(k) { try { var v = sb.d[k]; return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
+  var realFreeze = function () { /* 保留：給驗證用，真正的 localStorage 從未被寫入 */ };
+
+  /* ================= 2. 雲端隔離（只擋寫入；讀取照常） ================= */
+  var netBlocked = [];
+  function isCloud(u) { try { return /supabase\.(co|in)|\/functions\/v1\//i.test(String(u && u.url || u)); } catch (e) { return false; } }
+  function logBlock(m, u) { try { var x = new URL(String(u && u.url || u), location.href); netBlocked.push({ method: m, host: x.host, path: x.pathname }); if (netBlocked.length > 50) netBlocked.shift(); } catch (e) { netBlocked.push({ method: m }); } }
+  var oFetch = window.fetch;
+  if (oFetch) window.fetch = function (u, o) {
+    var m = String((o && o.method) || (u && u.method) || 'GET').toUpperCase();
+    if (isCloud(u) && m !== 'GET' && m !== 'HEAD') { logBlock(m, u); return Promise.resolve(new Response(JSON.stringify({ error: 'test_mode_blocked', message: '測試模式不會寫到雲端' }), { status: 503, headers: { 'Content-Type': 'application/json' } })); }
+    return oFetch.apply(this, arguments);
+  };
+  var oOpen = XMLHttpRequest.prototype.open, oSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (m, u) { this.__tmBlock = isCloud(u) && !/^(GET|HEAD)$/i.test(m) ? [String(m).toUpperCase(), u] : null; return oOpen.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function () { if (this.__tmBlock) { logBlock(this.__tmBlock[0], this.__tmBlock[1]); var x = this; setTimeout(function () { try { x.dispatchEvent(new Event('error')); } catch (e) {} }, 0); return; } return oSend.apply(this, arguments); };
+  if (navigator.sendBeacon) { var oBeacon = navigator.sendBeacon; navigator.sendBeacon = function (u) { if (isCloud(u)) { logBlock('BEACON', u); return false; } return oBeacon.apply(navigator, arguments); }; }
+  var tampered = false;
+  function recSub(kind, info) { sb.sub = sb.sub || []; var r = { kind: kind, at: new Date().toISOString(), test: true, tamperedByTestCommand: tampered }; for (var k in info) r[k] = info[k]; sb.sub.push(r); if (sb.sub.length > 30) sb.sub.shift(); persist(); return r; }
+  function stubCloud() {
+    if (typeof Cloud === 'undefined' || Cloud.__tmStub) return; Cloud.__tmStub = true;
+    ['pushSave', 'pushPlay', 'saveSettings'].forEach(function (k) { if (typeof Cloud[k] === 'function') Cloud[k] = function () { netBlocked.push({ method: 'STUB', path: k }); return Promise.resolve({ ok: false, code: 'test_mode', msg: '測試模式不會寫到雲端', why: '測試模式不會寫到雲端' }); }; });
+    /* 成績送出：不呼叫伺服器，改成「模擬成功」並記在測試存檔裡（可用 __TEST_CLEAR_SUBMISSIONS__ 或 __TEST_RESET_STATE__ 清掉） */
+    if (typeof Cloud.submitRun === 'function') Cloud.submitRun = function (S, ch) { netBlocked.push({ method: 'STUB', path: 'submitRun' }); var net = null; try { net = Math.round(GAME.netWorth()); } catch (e) {} var r = recSub('island-run', { ver: S && S.ver, seed: S && S.seed, logLength: S && S.log ? S.log.length : null, chapter: ch || 1, netWorth: net }); return Promise.resolve({ ok: true, simulated: true, rank: 1, stars: null, net: net, grade: 'TEST', record: r }); };
+    if (typeof Cloud.lemonSubmit === 'function') Cloud.lemonSubmit = function (game, log) { netBlocked.push({ method: 'STUB', path: 'lemonSubmit' }); var r = recSub('lemonade-run', { tier: game && game.tier, seed: game && game.seed, logLength: log ? log.length : null }); return Promise.resolve({ ok: true, simulated: true, rank: 1, record: r }); };
+  }
+
+  /* ================= 3. 角標 ================= */
+  function badge() {
+    if (document.getElementById('__test_badge__')) return;
+    var b = document.createElement('div'); b.id = '__test_badge__'; b.textContent = '測試模式'; b.setAttribute('aria-hidden', 'true');
+    b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);left:2px;z-index:2147483647;padding:1px 7px;font:700 11px/16px system-ui,sans-serif;color:#fff;background:rgba(214,40,57,.88);border-radius:8px;pointer-events:none;letter-spacing:.5px';
+    (document.body || document.documentElement).appendChild(b);
+  }
+  if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
+  document.documentElement.setAttribute('data-test-mode', '1');
+
+  /* ================= 4. 亂數種子 ================= */
+  var oRand = Math.random, seeded = false, gR = null, cR = null, inAct = false, curSeed = null;
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash(s) { s = String(s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function applySeed(seed) { curSeed = seed; var n = typeof seed === 'number' && isFinite(seed) ? (seed >>> 0) : hash(seed); gR = mulberry(n); cR = mulberry(n ^ 0x9e3779b9); seeded = true; return n; }
+  /* 玩家點擊／按鍵那一刻用「遊戲流」（決定天氣、顧客、事件的種子），其餘（畫面動畫）用「裝飾流」，所以動畫幀數不會打亂可重現性。 */
+  Math.random = function () { return seeded ? (inAct ? gR() : cR()) : oRand(); };
+  ['click', 'pointerdown', 'keydown', 'change', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { inAct = true; Promise.resolve().then(function () { inAct = false; }); }, true); });
+  if (sb.seed != null) applySeed(sb.seed);
+
+  /* ================= 5. 遊玩時間（只動測試存檔／測試期間的 Guard） ================= */
+  var offset = +sb.off || 0, simLogin = false;
   function hookGuard() {
-    if (typeof Guard === 'undefined' || Guard.__testHooked) return;
-    var orig = Guard.usedSec; Guard.__testHooked = true;
-    realUsed = function () { return orig.call(Guard); };
+    if (typeof Guard === 'undefined' || Guard.__tmHook) return; Guard.__tmHook = true;
+    var orig = Guard.usedSec; Guard.__origUsed = orig;
     Guard.usedSec = function () { return Math.max(0, orig.call(Guard) + offset); };
   }
-  function parentSettings() { var s = rd(localStorage, PK) || {}; return { limit: s.limit || 40, bedStart: s.bedStart != null ? s.bedStart : 1260, bedEnd: s.bedEnd != null ? s.bedEnd : 360, breakEvery: s.breakEvery || 20, hasPin: !!s.pin, extraMin: s.extra && s.extra.day === today() ? s.extra.min : 0 }; }
+  function baseUsed() { if (typeof Guard !== 'undefined' && Guard.__origUsed) return Guard.__origUsed.call(Guard); var t = rd(TK); return (t && t.days && t.days[today()]) || 0; }
+  function parentSettings() { var s = rd(PK) || {}; return { limit: s.limit || 40, bedStart: s.bedStart != null ? s.bedStart : 1260, bedEnd: s.bedEnd != null ? s.bedEnd : 360, extraMin: s.extra && s.extra.day === today() ? (+s.extra.min || 0) : 0 }; }
   function inBed(s) { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return s.bedStart > s.bedEnd ? (m >= s.bedStart || m < s.bedEnd) : (m >= s.bedStart && m < s.bedEnd); }
   function popup() {
-    var g = $('#gov'), shown = g && !g.hidden && (g.className === 'on' || g.className.indexOf('on') >= 0 || !g.hasAttribute('hidden')) && g.innerHTML.length > 0 && getComputedStyle(g).display !== 'none';
-    if (!shown) return { visible: false, kind: '', pinPrompt: false };
+    var g = $('#gov'), cs = g && getComputedStyle(g), shown = !!g && !g.hidden && g.innerHTML.length > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && (g.getBoundingClientRect().width > 0);
+    if (!shown) return { visible: false, kind: '', parentUnlock: false };
     var t = g.innerText || '', kind = /睡覺|該睡/.test(t) ? 'bed' : /營業時間結束|今天玩夠了|打烊/.test(t) ? 'limit' : /休息一下/.test(t) ? 'break' : 'other';
-    return { visible: true, kind: kind, pinPrompt: !!g.querySelector('#gpin') };
+    return { visible: true, kind: kind, parentUnlock: !!g.querySelector('#gpin, input') || /家長密碼|家長解鎖/.test(t) };
   }
   function health() {
-    var s = parentSettings(), used = (typeof Guard !== 'undefined' ? Guard.usedSec() : Math.max(0, realUsed() + offset)), lim = (s.limit + s.extraMin) * 60, bed = inBed(s) && !(typeof Guard !== 'undefined' && Date.now() <= Guard.bedOverride);
-    var st = typeof Guard !== 'undefined' ? Guard.status() : (bed ? 'bed' : used >= lim ? 'limit' : ''), p = popup();
-    return { usedSeconds: used, usedMinutes: r2(used / 60), limitMinutes: s.limit + s.extraMin, remainingSeconds: Math.max(0, lim - used), status: st, limitReached: used >= lim, bedtimeLocked: !!bed, lockPopupVisible: p.visible && (p.kind === 'bed' || p.kind === 'limit'), popupKind: p.kind, parentPinPrompt: p.pinPrompt, settings: { dailyLimitMin: s.limit, extraTodayMin: s.extraMin, bedStartMin: s.bedStart, bedEndMin: s.bedEnd, breakEveryMin: s.breakEvery, parentPinSet: s.hasPin }, testOffsetSeconds: offset };
+    var s = parentSettings(), used = (typeof Guard !== 'undefined' && Guard.usedSec) ? Guard.usedSec() : Math.max(0, baseUsed() + offset), lim = (s.limit + s.extraMin) * 60;
+    var st = typeof Guard !== 'undefined' && Guard.status ? Guard.status() : (inBed(s) ? 'bed' : used >= lim ? 'limit' : ''), p = popup();
+    return { playedMinutesToday: r2(used / 60), dailyLimitMinutes: s.limit + s.extraMin, remainingSeconds: Math.max(0, lim - used), timeLimitTriggered: st === 'limit' || used >= lim, bedtimeLockTriggered: st === 'bed', guardStatus: st, lockPopup: { visible: p.visible, kind: p.kind, parentUnlockScreen: p.parentUnlock } };
   }
   function account() {
     var li = typeof Cloud !== 'undefined' && Cloud.loggedIn && Cloud.loggedIn();
-    return { status: li ? 'nickname' : 'guest', nickname: li ? String(Cloud.nick) : null, cloudEnabled: typeof Cloud !== 'undefined' && Cloud.enabled ? !!Cloud.enabled() : false };
+    return { mode: li ? 'nickname' : 'guest', nickname: li ? String(Cloud.nick) : null, simulated: simLogin };
   }
 
-  /* ---- 遊戲核心數值（只讀、複製） ---- */
+  /* ================= 6. 各遊戲核心數值 ================= */
+  function scalars(o) { var r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { var v = o[k]; if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') r[k] = v; }); return r; }
   function islandGame() {
-    if (typeof GAME === 'undefined') return null; var S = GAME.state(); if (!S) return null;
-    var last = (S.led && S.led.length) ? S.led[S.led.length - 1] : null, rate = S.mods && S.mods.rate != null ? S.mods.rate : 0.003;
-    return { inGame: !document.querySelector('#title.on'), month: S.m + 1, season: GAME.seasonIdx ? GAME.seasonIdx(S.m) : null, level: GAME.level(), actionPoints: S.ap, cash: r2(S.cash), principal: r2(S.bank), monthlyRate: rate, nextMonthInterest: r2(S.bank * rate), lastSettledInterest: last ? last.int : null, lastSettledBase: last ? last.bank0 : null, totalInterest: r2((S.st && S.st.interest) || 0), loan: r2(S.loan || 0), reserveFund: r2(S.cash + S.bank), reserveFundNote: '預備金＝現金＋存款（遊戲裡「錢包快空了」提醒也用這個算法）', netWorth: Math.round(GAME.netWorth()), shops: Object.keys(S.shops || {}).filter(function (k) { return S.shops[k].lv; }).map(function (k) { return { id: k, lv: S.shops[k].lv }; }), farm: S.farm ? { lv: S.farm.lv, stock: clone(S.farm.stock) } : null, over: !!S.over };
+    if (typeof GAME === 'undefined') return null; var S = GAME.state(); if (!S) return { inGame: false };
+    var last = (S.led && S.led.length) ? S.led[S.led.length - 1] : null, rate = S.mods && S.mods.rate != null ? S.mods.rate : 0.003, F = S.farm || null;
+    return { inGame: !document.querySelector('#title.on'), month: S.m + 1, level: GAME.level(), actionPoints: S.ap, cash: r2(S.cash), deposit: r2(S.bank), principal: r2(S.bank), monthlyRate: rate,
+      interest: { monthlyRate: rate, principal: r2(S.bank), nextMonthInterest: r2(S.bank * rate), lastSettled: last ? { base: last.bank0 != null ? last.bank0 : null, interest: last.int != null ? last.int : null } : null, totalEarned: r2((S.st && S.st.interest) || 0) },
+      reserveFund: r2(S.cash + S.bank), reserveFundNote: '預備金＝現金＋存款', netWorth: Math.round(GAME.netWorth()), loan: r2(S.loan || 0), investValue: GAME.investValue ? Math.round(GAME.investValue()) : null,
+      shops: Object.keys(S.shops || {}).filter(function (k) { return S.shops[k] && S.shops[k].lv; }).map(function (k) { return { id: k, lv: S.shops[k].lv }; }),
+      farm: F ? { open: true, level: F.lv, plots: clone(F.plots), cows: F.cows, hasHand: !!F.hand, stock: clone(F.stock), sold: clone(F.sold), spent: F.spent, made: F.made, used: F.used, care: clone(F.care) } : { open: false },
+      lastSettlement: last ? scalars(last) : null, lastSettlementFarm: last && last.farm ? clone(last.farm) : null,
+      score: { basis: 'netWorth', value: Math.round(GAME.netWorth()), gameOver: !!S.over }, over: !!S.over };
   }
   function lemonGame() {
-    if (typeof LemonUI === 'undefined' || !LemonUI.S) return { inRun: false, meta: LemonUI && LemonUI.meta ? clone(LemonUI.meta) : null };
-    var S = LemonUI.S, rec = S.rec || {}, keys = Object.keys(rec).filter(function (k) { return rec[k] > 0; }), wx = S.wx ? S.wx[Math.min(S.day, S.wx.length - 1)] : null, dayLast = S.days && S.days.length ? S.days[S.days.length - 1] : null;
-    return { inRun: true, ranked: !!S.tier, day: S.day + 1, phase: S.ph, wave: S.w, weatherIndex: wx, weather: wx != null ? WX[wx] : null, stock: clone(S.stock), stockNamed: Object.keys(S.stock || {}).filter(function (k) { return S.stock[k] > 0; }).map(function (k) { return ING[k] + ' ' + S.stock[k]; }), recipe: clone(S.rec), ratio: keys.length ? keys.map(function (k) { return rec[k]; }).join(':') : null, ratioNames: keys.map(function (k) { return ING[k] || k; }), price: S.price, cash: S.cash, reputation: S.rep, hygiene: S.hyg, todayLedger: clone(S.led), todaySold: S.dayst ? S.dayst.sold : 0, revenueToday: S.led ? S.led.rev : 0, totalRevenue: S.st ? S.st.rev : 0, lastDay: clone(dayLast), meta: clone(LemonUI.meta) };
+    var U = window.LemonUI; if (!U) return null;
+    if (!U.S) return { inRun: false, meta: clone(U.meta) };
+    var S = U.S, rec = S.rec || {}, keys = Object.keys(rec).filter(function (k) { return rec[k] > 0; }), wxi = S.wx ? S.wx[Math.min(S.day, S.wx.length - 1)] : null, dayLast = S.days && S.days.length ? S.days[S.days.length - 1] : null;
+    return { inRun: true, ranked: !!S.tier, seed: S.seed, day: S.day + 1, phase: S.ph, wave: S.w, weatherIndex: wxi, weather: wxi != null ? WX[wxi] : null, cash: S.cash, price: S.price,
+      stock: clone(S.stock), stockNamed: Object.keys(S.stock || {}).filter(function (k) { return S.stock[k] > 0; }).map(function (k) { return (ING[k] || k) + ' ' + S.stock[k]; }),
+      recipe: clone(S.rec), recipeRatio: keys.length ? keys.map(function (k) { return rec[k]; }).join(':') : null, recipeRatioNames: keys.map(function (k) { return ING[k] || k; }),
+      cupsSoldToday: S.dayst ? S.dayst.sold : 0, revenueToday: S.led ? S.led.rev : 0, costToday: S.led ? ((S.led.buy || 0) + (S.led.rent || 0)) : 0, ledgerToday: clone(S.led),
+      fame: S.rep, hygiene: S.hyg, totalCupsSold: S.st ? S.st.sold : 0, totalRevenue: S.st ? S.st.rev : 0, lastDay: clone(dayLast), meta: clone(U.meta) };
+  }
+  function lobbyGame() {
+    var list = (typeof GAMES !== 'undefined' && GAMES.map) ? GAMES.map(function (g) { return { id: g.id, name: g.name, status: g.status, url: g.url, category: g.cat }; }) : [];
+    var t = rd(TK); var m = t && t.days ? (t.days[today()] || 0) / 60 : 0;
+    return { games: list, todayProgress: { playedMinutes: r2(m) }, saves: { island: sb.d['xxcfd-save-v1'] != null, lemonade: sb.d['xxcfd-lemon-meta'] != null } };
   }
   function achievements() {
-    if (PAGE === 'island' && typeof GAME !== 'undefined' && GAME.state()) { var S = GAME.state(); return { badges: Object.keys(S.badges || {}), month: S.m + 1 }; }
-    if (PAGE === 'lemonade' && typeof LemonUI !== 'undefined' && LemonUI.meta) { var m = LemonUI.meta; return { fame: m.fame, shopLevel: m.shop, upgrades: Object.keys(m.up || {}).filter(function (k) { return m.up[k]; }), runs: m.runs, days: m.days, bestProfit: m.best }; }
-    return { local: { island: !!localStorage.getItem('xxcfd-save-v1'), lemonade: !!localStorage.getItem('xxcfd-lemon-meta') } };
+    var o = { islandBadges: null, lemonadeMeta: null };
+    try { var S = typeof GAME !== 'undefined' && GAME.state(); if (S) o.islandBadges = Object.keys(S.badges || {}); else { var sv = rd('xxcfd-save-v1'); if (sv && sv.badges) o.islandBadges = Object.keys(sv.badges); } } catch (e) {}
+    try { var m = (window.LemonUI && window.LemonUI.meta) || rd('xxcfd-lemon-meta'); if (m) o.lemonadeMeta = { fame: m.fame, shopLevel: m.shop, upgrades: Object.keys(m.up || {}).filter(function (k) { return m.up[k]; }), runs: m.runs, days: m.days, bestProfit: m.best }; } catch (e) {}
+    return o;
   }
-  var snapN = 0;
+  function sceneName() {
+    if (PAGE === 'lobby') return 'lobby';
+    if (PAGE === 'island') {
+      var p = popup(); if (p.visible) return 'guard-lock:' + p.kind; if ($('#title.on')) return 'title';
+      var sh = $('#sheet'), v = $('#veil'); if (v && v.classList.contains('on')) { var h = sh && sh.querySelector('h1,h2,h3'); return 'sheet' + (h ? ':' + (h.textContent || '').trim().slice(0, 20) : ''); }
+      return 'island-main';
+    }
+    var U = window.LemonUI; if (!U || !U.S) return 'lemonade-start'; var N = { c: 'choose-weather', b: 'buy', r: 'recipe', p: 'price', s: 'serve', k: 'count-cash', e: 'end-of-day', done: 'finished' };
+    return 'lemonade:' + (N[U.S.ph] || U.S.ph);
+  }
+  var gl = null;
+  function hasWebGL() {
+    if (cap.seen) return true;
+    if (PAGE === 'island' && typeof World !== 'undefined') return !!World.ok; if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.ok) return !!Scene3D.ok();
+    if (gl == null) { try { var c = document.createElement('canvas'); gl = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { gl = false; } } return gl;
+  }
+
+  /* ================= 7. 場景診斷（只讀；用截圖比對標記位置） ================= */
+  var cap = { scene: null, camera: null, dom: null, seen: false };
+  function patchThree() {
+    var T = window.THREE; if (!T || !T.WebGLRenderer || T.WebGLRenderer.prototype.__tmPatched) return !!(T && T.WebGLRenderer);
+    var P = T.WebGLRenderer.prototype, o = P.render; P.__tmPatched = true;
+    P.render = function (scene, camera) { cap.scene = scene; cap.camera = camera; cap.dom = this.domElement; cap.seen = true; return o.apply(this, arguments); };
+    return true;
+  }
+  function chainVisible(o) { for (var p = o; p; p = p.parent) if (p.visible === false) return false; return true; }
+  function evalPoint(id, v3, extra, obj) {
+    var T = window.THREE, cam = cap.camera, r = { id: id };
+    for (var k in (extra || {})) r[k] = extra[k];
+    try {
+      var cv = cap.dom || $('canvas'), rc = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+      var p = v3.clone().project(cam), dist = v3.distanceTo(cam.position);
+      r.world = [r2(v3.x), r2(v3.y), r2(v3.z)]; r.distance = r2(dist); r.inFrontOfCamera = p.z < 1;
+      r.screen = { x: Math.round(rc.left + (p.x * 0.5 + 0.5) * rc.width), y: Math.round(rc.top + (-p.y * 0.5 + 0.5) * rc.height) };
+      r.offScreen = !(p.z < 1 && p.x >= -1 && p.x <= 1 && p.y >= -1 && p.y <= 1);
+      r.visible = obj ? chainVisible(obj) : true;
+      if (obj && T.Box3) {
+        var bb = new T.Box3().setFromObject(obj); if (!bb.isEmpty()) {
+          var xs = [], ys = [], mn = bb.min, mx = bb.max;
+          [mn.x, mx.x].forEach(function (x) { [mn.y, mx.y].forEach(function (y) { [mn.z, mx.z].forEach(function (z) { var q = new T.Vector3(x, y, z).project(cam); xs.push(q.x); ys.push(q.y); }); }); });
+          r.displaySize = { w: Math.round((Math.max.apply(0, xs) - Math.min.apply(0, xs)) * 0.5 * rc.width), h: Math.round((Math.max.apply(0, ys) - Math.min.apply(0, ys)) * 0.5 * rc.height) };
+        }
+      }
+      if (r.visible && !r.offScreen && cap.scene && T.Raycaster) {
+        var dir = v3.clone().sub(cam.position).normalize(), rcz = new T.Raycaster(cam.position.clone(), dir, 0.1, dist); rcz.camera = cam;
+        var hits = rcz.intersectObjects(cap.scene.children, true), occ = null;
+        for (var i = 0; i < hits.length; i++) { var h = hits[i], o2 = h.object, mine = false; if (!o2.visible || !chainVisible(o2) || h.distance > dist - 0.4 || o2.isSprite || (o2.material && o2.material.transparent && o2.material.opacity < 0.6)) continue; for (var q2 = o2; q2; q2 = q2.parent) if (q2 === obj) { mine = true; break; } if (mine) continue; occ = o2.userData && (o2.userData.ground ? 'ground' : o2.type) || o2.type; break; }
+        r.occluded = !!occ; r.occludedBy = occ;
+      } else r.occluded = null;
+    } catch (e) { r.error = String(e && e.message || e); }
+    return r;
+  }
+  var diagCache = null, diagAt = 0;
+  function sceneDiag() {
+    var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, camera: null, objects: [], markers: [], note: cap.camera ? '' : '沒有 WebGL 或 3D 尚未載入：只提供 DOM 標記，3D 物件為空' };
+    try {
+      if (cap.camera && T) {
+        var c = cap.camera, d = new T.Vector3(); c.getWorldDirection(d);
+        o.camera = { position: [r2(c.position.x), r2(c.position.y), r2(c.position.z)], direction: [r2(d.x), r2(d.y), r2(d.z)], fov: c.fov || null, aspect: c.aspect ? r2(c.aspect) : null };
+      }
+      if (cap.camera && T) {
+        if (PAGE === 'island' && typeof World !== 'undefined' && World.POS) {
+          Object.keys(World.POS).forEach(function (k) { var p = World.POS[k]; if (p && p.length >= 2) o.objects.push(evalPoint('anchor:' + k, new T.Vector3(p[0], 4.2, p[1]), { kind: 'building-anchor' }, null)); });
+          if (World.diagHandles) { var HI = World.diagHandles(); Object.keys(HI.named).forEach(function (k) { var ob = HI.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
+            HI.clouds.forEach(function (ob, i) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint('cloud:' + i, w, { kind: 'cloud', opacity: ob.userData.o != null ? r2(ob.userData.o) : null }, ob)); });
+            HI.rocks.slice(0, 12).forEach(function (ob, i) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint('rock:' + i, w, { kind: 'rock' }, ob)); }); }
+        } else if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles) {
+          var H = Scene3D.diagHandles();
+          Object.keys(H.named || {}).forEach(function (k) { var ob = H.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
+          (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
+          (H.customers || []).forEach(function (g, i) { var w = new T.Vector3(); g.getWorldPosition(w); o.objects.push(evalPoint('customer:' + (g.userData.ci != null ? g.userData.ci : i), w, { kind: 'customer', state: g.userData.state || null }, g));
+            g.traverse(function (m) { if (m.userData && m.userData.mk) { var w2 = new T.Vector3(); m.getWorldPosition(w2); o.markers.push(evalPoint('mark:customer-' + g.userData.ci, w2, { kind: 'customer-marker' }, m)); } }); if (g.userData.dot) { var w3 = new T.Vector3(); g.userData.dot.getWorldPosition(w3); o.markers.push(evalPoint('emotion:customer-' + g.userData.ci, w3, { kind: 'emotion-dot' }, g.userData.dot)); } });
+        }
+      }
+      if (PAGE === 'island') document.querySelectorAll('.pin[data-k]').forEach(function (e) {
+        var rc = e.getBoundingClientRect(), cs = getComputedStyle(e), vis = cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.01 && rc.width > 0;
+        o.markers.push({ id: 'pin:' + e.getAttribute('data-k'), kind: 'dom-pin', text: (e.textContent || '').trim().slice(0, 12), visible: vis, screen: { x: Math.round(rc.left + rc.width / 2), y: Math.round(rc.top + rc.height / 2) }, displaySize: { w: Math.round(rc.width), h: Math.round(rc.height) }, offScreen: rc.right < 0 || rc.bottom < 0 || rc.left > innerWidth || rc.top > innerHeight });
+      });
+    } catch (e) { o.error = String(e && e.message || e); }
+    return o;
+  }
+
+  /* ================= 8. 狀態鏡像 ================= */
+  var snapN = 0, cur = null, curAt = 0;
   function build() {
-    var o = { schema: 1, testMode: true, page: PAGE, path: PATH, updatedAt: new Date().toISOString(), seq: ++snapN, cloudWritesBlocked: !ALLOW_CLOUD, health: health(), account: account(), progress: achievements(), game: null };
-    try { o.game = PAGE === 'island' ? islandGame() : PAGE === 'lemonade' ? lemonGame() : null; } catch (e) { o.gameError = String(e && e.message || e); }
+    var o = { schemaVersion: SCHEMA, buildVersion: null, testMode: true, seq: ++snapN, updatedAt: new Date().toISOString(),
+      page: { path: PATH, gameId: GAMEID, scene: sceneName(), window: { width: innerWidth, height: innerHeight, devicePixelRatio: window.devicePixelRatio || 1 }, webglEnabled: hasWebGL() },
+      health: health(), account: account(), progress: achievements(), game: null, sceneDiagnostics: null,
+      test: { sandboxedStorage: true, officialStorageWritesBlocked: realWriteBlocked, cloudWritesBlocked: netBlocked.length, cloudBlockLog: netBlocked.slice(-10), seed: curSeed, playtimeOffsetSeconds: offset, simulatedLogin: simLogin, progressEditedByTestCommand: tampered, simulatedSubmissions: { count: (sb.sub || []).length, last: (sb.sub || []).slice(-3) } } };
+    try { o.buildVersion = PAGE === 'island' ? { engine: typeof GAME !== 'undefined' ? GAME.VER : null } : PAGE === 'lemonade' ? { engine: window.LemonUI && window.LemonUI.S ? window.LemonUI.S.v : null } : { platform: 'lobby' }; } catch (e) {}
+    try { o.game = PAGE === 'island' ? islandGame() : PAGE === 'lemonade' ? lemonGame() : lobbyGame(); } catch (e) { o.gameError = String(e && e.message || e); }
+    if (Date.now() - diagAt > 1500) { try { diagCache = sceneDiag(); } catch (e) { diagCache = { error: String(e) }; } diagAt = Date.now(); }
+    o.sceneDiagnostics = diagCache;
     return deepFreeze(clone(o));
   }
-  var cur = null;
-  function refresh() { try { cur = build(); } catch (e) { /* 鏡像失敗不影響遊戲 */ } }
-  Object.defineProperty(window, '__PLAY_LEARN_STATE__', { configurable: false, enumerable: true, get: function () { if (!cur) refresh(); return cur; }, set: function () { /* 唯讀 */ } });
+  function refresh() { try { cur = build(); curAt = Date.now(); } catch (e) { /* 鏡像失敗不影響遊戲 */ } }
+  Object.defineProperty(window, '__PLAY_LEARN_STATE__', { configurable: false, enumerable: true, get: function () { if (!cur || Date.now() - curAt > 250) refresh(); return cur; }, set: function () { /* 唯讀 */ } });
 
-  /* ---- 測試捷徑 ---- */
+  /* ================= 9. 測試指令 ================= */
   window.__TEST_SET_PLAYTIME__ = function (minutes) {
     var m = Number(minutes); if (!isFinite(m) || m < 0 || m > 24 * 60) return { ok: false, reason: 'bad_minutes' };
-    hookGuard(); offset = Math.round(m * 60) - realUsed();
-    try { sessionStorage.setItem(OFFK, JSON.stringify({ day: today(), sec: offset })); } catch (e) {}
-    refresh(); return { ok: true, usedMinutes: cur.health.usedMinutes, limitMinutes: cur.health.limitMinutes, status: cur.health.status };
+    hookGuard(); offset = Math.round(m * 60) - baseUsed(); sb.off = offset; persistNow(); curAt = 0; refresh();
+    return { ok: true, playedMinutesToday: cur.health.playedMinutesToday, dailyLimitMinutes: cur.health.dailyLimitMinutes, guardStatus: cur.health.guardStatus, note: '只改測試用存檔；正式今日遊玩時間不受影響。鎖定畫面由遊戲的計時器在 1 秒內依原邏輯彈出。' };
   };
   async function ffIsland() {
     if (typeof GAME === 'undefined' || !GAME.state() || $('#title.on')) return { ok: false, reason: 'not_in_game' };
-    var veil = $('#veil'); if (veil && veil.classList.contains('on')) return { ok: false, reason: 'sheet_open' };
-    var g = $('#gov'); if (g && g.className.indexOf('on') >= 0) return { ok: false, reason: 'locked_popup' };
+    var v = $('#veil'); if (v && v.classList.contains('on')) return { ok: false, reason: 'sheet_open' };
+    if (popup().visible) return { ok: false, reason: 'locked_popup' };
     var b = document.querySelector('#dock [data-a="end"]'); if (!b || b.disabled) return { ok: false, reason: 'end_month_unavailable' };
     var before = islandGame(); b.click(); await sleep(300);
     var c = [].slice.call(document.querySelectorAll('#sheet button')).filter(function (x) { return /結算/.test(x.textContent) && !x.disabled; })[0]; if (c) c.click();
-    await sleep(900); refresh();
-    var after = islandGame(); return { ok: true, kind: 'island_month', before: before && { cash: before.cash, principal: before.principal, netWorth: before.netWorth, month: before.month }, after: after && { cash: after.cash, principal: after.principal, netWorth: after.netWorth, month: after.month, lastSettledInterest: after.lastSettledInterest, lastSettledBase: after.lastSettledBase }, note: '結算窗仍開著，請用「下個月」按鈕繼續；事件或劇情彈窗要自己處理。' };
+    await sleep(900); curAt = 0; refresh(); var after = islandGame();
+    return { ok: true, kind: 'island_month', before: before, after: after, note: '走遊戲原本的「結束這個月」與月結算流程，包含田園谷結算；結果只存在測試用存檔。' };
   }
   async function ffLemon() {
     var U = window.LemonUI; if (!U || !U.S) return { ok: false, reason: 'no_run' };
-    var g = $('#gov'); if (g && !g.hidden) return { ok: false, reason: 'locked_popup' };
-    var d0 = U.S.day, click = function (sel) { var e = $(sel); if (e && !e.disabled) { e.click(); return true; } return false; };
+    if (popup().visible) return { ok: false, reason: 'locked_popup' };
+    var before = lemonGame(), d0 = U.S.day, click = function (sel) { var e = $(sel); if (e && !e.disabled) { e.click(); return true; } return false; };
     for (var i = 0; i < 500; i++) {
-      var S = U.S; if (!S) break; if (S.ph === 'done' || S.day !== d0) break;
-      var ph = S.ph;
+      var S = U.S; if (!S) break; if (S.ph === 'done' || S.day !== d0) break; var ph = S.ph;
       if (ph === 'c') click('[data-c="0"]');
       else if (ph === 'b') { ['lemon', 'sugar', 'ice'].forEach(function (k) { click('[data-bq="' + k + '"][data-v="1"]'); click('[data-bq="' + k + '"][data-v="1"]'); }); click('#buy'); }
-      else if (ph === 'r') { click('[data-m2="on"]'); if (!click('#rec')) return { ok: false, reason: 'recipe_not_ready', phase: ph }; }
-      else if (ph === 'p') click('#pr');
-      else if (ph === 's') click('#serve');
+      else if (ph === 'r') { click('[data-m2="on"]'); if (!click('#rec')) return { ok: false, reason: 'recipe_not_ready', phase: ph, before: before }; }
+      else if (ph === 'p') click('#pr'); else if (ph === 's') click('#serve');
       else if (ph === 'k') { var c = S.days[S.day] && S.days[S.day].cash; var kv = $('#kv'); if (kv) { kv.value = String(c); click('#kb'); } }
       else if (ph === 'e') click('#next');
       await sleep(60);
     }
-    refresh(); var S2 = U.S; return { ok: true, kind: 'lemonade_day', reachedDay: S2 ? S2.day + 1 : null, phase: S2 ? S2.ph : null, finished: !S2 || S2.ph === 'done', cash: S2 ? S2.cash : null, lastDay: S2 && S2.days && S2.days.length ? clone(S2.days[S2.days.length - 1]) : null, note: '自動用預設配方（檸檬／糖／冰）與預設定價跑完一天。' };
+    curAt = 0; refresh(); return { ok: true, kind: 'lemonade_day', before: before, after: lemonGame(), note: '走遊戲原本的選天氣→進貨→配方→定價→營業→點錢→結算流程。' };
   }
   window.__TEST_FAST_FORWARD_DAY__ = function () {
     if (PAGE === 'island') return ffIsland(); if (PAGE === 'lemonade') return ffLemon();
     return Promise.resolve({ ok: false, reason: 'not_a_game_page' });
   };
 
-  /* ---- 啟動：等遊戲載入完（最多 10 秒），再掛勾 ---- */
-  function blockCloud() {
-    if (ALLOW_CLOUD || typeof Cloud === 'undefined' || Cloud.__testBlocked) return; Cloud.__testBlocked = true;
-    ['submitRun', 'lemonSubmit', 'pushSave', 'pushPlay', 'saveSettings'].forEach(function (k) { if (typeof Cloud[k] === 'function') Cloud[k] = function () { return Promise.resolve({ ok: false, code: 'test_mode', why: '測試模式不會寫到雲端' }); }; });
-  }
-  var tries = 0, t0 = setInterval(function () {
-    tries++; var ready = PAGE === 'lobby' || (typeof Guard !== 'undefined' && (PAGE === 'island' ? typeof GAME !== 'undefined' : typeof LemonUI !== 'undefined'));
-    if (ready || tries > 100) { clearInterval(t0); if (typeof Guard !== 'undefined') hookGuard(); blockCloud(); refresh(); }
+  var LVK = [0, 3, 7, 12, 20, 32, 48, 68, 95, 130, 175];
+  /* 設定隔離測試進度：{level, cash, simulateLogin}。只改記憶體中的遊戲狀態（存到測試存檔），不寫正式存檔；用它改過後的成績不會被真的伺服器接受（本來就不送）。 */
+  window.__TEST_SET_PROGRESS__ = function (o) {
+    o = o || {}; var res = { ok: true, applied: {} };
+    if (PAGE === 'island') {
+      if (typeof GAME === 'undefined' || !GAME.state() || $('#title.on')) return { ok: false, reason: 'not_in_game' };
+      var S = GAME.state();
+      if (o.level != null) { var L = Math.max(1, Math.min(LVK.length, Math.floor(+o.level))); S.k = Math.max(S.k, LVK[L - 1]); res.applied.level = GAME.level(); }
+      if (o.cash != null && isFinite(+o.cash)) { S.cash = Math.max(0, Math.round(+o.cash * 100) / 100); res.applied.cash = S.cash; }
+      tampered = true;
+      var b = document.querySelector('#dock [data-a="bank"]'); if (b) { b.click(); setTimeout(function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }, 120); }
+    } else if (PAGE === 'lemonade') { return { ok: false, reason: 'lemonade_use_ui' }; }
+    if (o.simulateLogin && typeof Cloud !== 'undefined') { simLogin = true; Cloud.loggedIn = function () { return true; }; Cloud.nick = '測試帳號'; res.applied.simulateLogin = true; }
+    curAt = 0; setTimeout(function () { refresh(); }, 400); return res;
+  };
+  window.__TEST_SUBMIT_RUN__ = function () {
+    if (typeof Cloud === 'undefined' || typeof GAME === 'undefined' || !GAME.state()) return Promise.resolve({ ok: false, reason: 'not_in_game' });
+    stubCloud(); return Cloud.submitRun(GAME.state(), 5).then(function (r) { curAt = 0; refresh(); return r; });
+  };
+  window.__TEST_CLEAR_SUBMISSIONS__ = function () { var n = (sb.sub || []).length; sb.sub = []; persistNow(); curAt = 0; refresh(); return { ok: true, cleared: n }; };
+  window.__TEST_RESET_STATE__ = function () {
+    try { oRem.call(window.sessionStorage, SBK); } catch (e) {}
+    sb = { d: {}, off: 0, seed: null, sub: [] }; offset = 0; seeded = false; curSeed = null; if (sbSave) clearTimeout(sbSave);
+    setTimeout(function () { location.reload(); }, 60);
+    return { ok: true, reloading: true, note: '已清掉測試用存檔，頁面即將重新載入並從正式存檔重新複製一份（正式存檔從頭到尾沒被寫入）。' };
+  };
+  window.__TEST_SET_SEED__ = function (seed) {
+    if (seed == null || seed === '' || (typeof seed === 'number' && !isFinite(seed))) return { ok: false, reason: 'bad_seed' };
+    var n = applySeed(seed); sb.seed = seed; persistNow(); curAt = 0; refresh();
+    return { ok: true, seed: seed, seedUint32: n, note: '玩家操作那一刻的亂數（天氣、顧客、事件、小島開局種子）可重現；畫面動畫另用裝飾流，不影響。' };
+  };
+
+  /* ================= 10. 啟動掛勾 ================= */
+  patchThree();
+  var tries = 0, tm = setInterval(function () {
+    tries++; patchThree();
+    var ready = PAGE === 'lobby' || (typeof Guard !== 'undefined' && (PAGE === 'island' ? typeof GAME !== 'undefined' : typeof LemonUI !== 'undefined'));
+    if (typeof Guard !== 'undefined') hookGuard(); stubCloud();
+    if (ready && (tries > 30 || window.THREE)) { clearInterval(tm); refresh(); }
+    if (tries > 200) clearInterval(tm);
   }, 100);
   setInterval(refresh, 500);
   ['click', 'keyup', 'visibilitychange'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(refresh, 60); }, true); });
+  window.addEventListener('pagehide', persistNow);
 })();

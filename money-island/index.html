@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>(function(){try{if(/[?&]testMode=true(?:&|#|$)/.test(location.search)){var s=document.createElement('script');s.src='../shared/testmode.js';document.head.appendChild(s);}}catch(e){}})();</script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>(function(){try{if(/[?&]testMode=true(?:&|#|$)/.test(location.search)){document.write('<script src="../shared/testmode.js"><\/script>');}}catch(e){}})();</script></head><body>
 <title>小小財富島</title>
 <!-- build: 2026-12-02 shop math v2 -->
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1527,6 +1527,8 @@ W.init = function (canvas, onPick) {
   function box(w, h, d, c, x, y, z) { return mesh(new T.BoxGeometry(w, h, d), M(c), x, y, z); }
   function cyl(rt, rb, h, seg, c, x, y, z) { return mesh(new T.CylinderGeometry(rt, rb, h, seg), M(c), x, y, z); }
   function cone(r, h, seg, c, x, y, z) { return mesh(new T.ConeGeometry(r, h, seg), M(c), x, y, z); }
+  /* 岩石：圓滑的鵝卵石（細分 2、平滑著色、壓扁、暖灰），不再是灰色多面體 */
+  function rock(r, x, y, z, k) { var m = mesh(new T.IcosahedronGeometry(r, 2), M(k % 2 ? 0xC4B8A0 : 0xB3A98F, { flatShading: false }), x, y, z); m.scale.set(1.15, 0.62, 1.0); m.rotation.y = k * 1.7; m.userData.rock = 1; return m; }
   function ball(r, c, x, y, z, d) { return mesh(new T.IcosahedronGeometry(r, d == null ? 1 : d), M(c), x, y, z); }
   function gable(w, h, d, c, x, y, z) {
     var sh = new T.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.lineTo(-w / 2, 0);
@@ -1572,7 +1574,7 @@ W.init = function (canvas, onPick) {
   root.add(mesh(new T.CylinderGeometry(9.6 * K, 10.2 * K, 0.7, 30), grassMat, 0, -0.35, 0));
   var plaza = cyl(3.9, 4.0, 0.08, 28, 0xE9DDC2, POS.home[0], 0.02, POS.home[1]); plaza.castShadow = false; root.add(plaza);
   var plaza2 = cyl(2.3, 2.4, 0.1, 28, 0xF4EBD6, POS.home[0], 0.04, POS.home[1]); plaza2.castShadow = false; root.add(plaza2);
-  for (var rk = 0; rk < 30; rk++) { var ang = rk * 0.21 + 0.3; root.add(ball(0.5 + (rk % 3) * 0.25, 0x9AA7A8, Math.cos(ang) * 10.6 * K, -0.5, Math.sin(ang) * 10.6 * K, 0)); }
+  for (var rk = 0; rk < 30; rk++) { var ang = rk * 0.21 + 0.3; root.add(rock(0.5 + (rk % 3) * 0.25, Math.cos(ang) * 10.6 * K, -0.4, Math.sin(ang) * 10.6 * K, rk)); }
 
   function offPath(x, z) { var ids = ['lemon', 'bakery', 'ice', 'toy', 'cafe', 'flower', 'book', 'arcade', 'inn', 'bank', 'invest']; for (var i = 0; i < ids.length; i++) { var q = POS[ids[i]], l2 = q[0] * q[0] + q[1] * q[1], t = Math.max(0, Math.min(1, (x * q[0] + z * q[1]) / l2)); if (Math.hypot(q[0] * t - x, q[1] * t - z) < 1.8) return false; } return true; }
   var trees = [], seed = 7, pathArr = [], lampArr = [], flArr = [], prosT = -1;
@@ -1652,7 +1654,7 @@ W.init = function (canvas, onPick) {
     var C = ISC[n], th = ISLTHEME[n], g = new T.Group(), I = { n: n, wild: [], dev: new T.Group(), houses: [], towers: [], open: false };
     g.position.set(C[0], 0, C[1]); g.userData.key = 'isl:' + n;
     g.add(cyl(9.8, 10.8, 1.3, 28, th.sand, 0, -0.95, 0), cyl(8.6, 9.2, 0.7, 28, th.grass, 0, -0.35, 0));
-    for (var rk2 = 0; rk2 < 9; rk2++) { var ra = rk2 * 0.7 + n; g.add(ball(0.45 + (rk2 % 3) * 0.2, 0x9AA7A8, Math.cos(ra) * 10.2, -0.5, Math.sin(ra) * 10.2, 0)); }
+    for (var rk2 = 0; rk2 < 9; rk2++) { var ra = rk2 * 0.7 + n; g.add(rock(0.45 + (rk2 % 3) * 0.2, Math.cos(ra) * 10.2, -0.4, Math.sin(ra) * 10.2, rk2)); }
     for (var wi2 = 0; wi2 < 9; wi2++) { var wa = wi2 * 0.72 + n * 2, wr = 3.5 + (wi2 % 3) * 2, wt = wildTree(g, th.tree, Math.cos(wa) * wr, Math.sin(wa) * wr, 0.8 + (wi2 % 2) * 0.3); if (wt) I.wild.push(wt); }
     I.sign = sign('未開拓', '#12343B', '#FFC83D', 2.0, 0.7); I.sign.position.set(0, 2.2, 0); g.add(I.sign);
     root.add(g); I.base = g;
@@ -1677,7 +1679,7 @@ W.init = function (canvas, onPick) {
   try { (function buildFarmIsland() {
     var C = ISC[4], g = new T.Group(); g.position.set(C[0], 0, C[1]); g.userData.key = 'farm'; FM.g = g;
     g.add(cyl(9.8, 10.8, 1.3, 28, 0xE8D9A4, 0, -0.95, 0), cyl(8.6, 9.2, 0.7, 28, 0xA4D86C, 0, -0.35, 0));
-    for (var rk = 0; rk < 9; rk++) { var ra = rk * 0.7 + 4; g.add(ball(0.45 + (rk % 3) * 0.2, 0x9AA7A8, Math.cos(ra) * 10.2, -0.5, Math.sin(ra) * 10.2, 0)); }
+    for (var rk = 0; rk < 9; rk++) { var ra = rk * 0.7 + 4; g.add(rock(0.45 + (rk % 3) * 0.2, Math.cos(ra) * 10.2, -0.4, Math.sin(ra) * 10.2, rk)); }
     FM.sign = sign('田園谷・未開拓', '#12343B', '#FFC83D', 2.8, 0.7); FM.sign.position.set(0, 2.4, 0); g.add(FM.sign);
     for (var wi = 0; wi < 7; wi++) { var wa = wi * 0.9 + 1, wr = 3 + (wi % 3) * 2.2; wildTree(g, 'palm', Math.cos(wa) * wr, Math.sin(wa) * wr, 0.9); }
     root.add(g);
@@ -2055,9 +2057,13 @@ W.init = function (canvas, onPick) {
     var cg = new T.Group(), cm = new T.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9, depthWrite: false, fog: false });   // 白色、不受光、邊緣圓滑的雲（不再是灰色多面體）
     [[0, 0, 0, 1.2], [1.2, -0.15, 0.2, 0.9], [-1.2, -0.2, 0, 0.85], [0.3, 0.35, -0.1, 0.8]].forEach(function (b) { var bm = new T.Mesh(new T.SphereGeometry(b[3], 18, 12), cm); bm.position.set(b[0], b[1], b[2]); bm.scale.y = 0.62; cg.add(bm); });
     cg.userData.mat = cm; cg.userData.o = 0.9;
-    cg.position.set(-66 + cI * 26, 26 + (cI % 3) * 3, -30 + (cI * 17) % 50); cg.scale.set(1.8, 1.8, 1.8); cg.userData.sp = 0.3 + (cI % 3) * 0.15; scene.add(cg); clouds.push(cg);
+    cg.userData.a = cI * 1.047 + 0.3; cg.userData.r = 46 + (cI % 3) * 7; cg.userData.y = 13 + (cI % 3) * 3.5; cg.userData.sp = 0.012 + (cI % 3) * 0.004; cg.position.set(Math.cos(cg.userData.a) * cg.userData.r, cg.userData.y, Math.sin(cg.userData.a) * cg.userData.r); cg.scale.set(2.2, 2.2, 2.2); cg.name = 'cloud:' + cI; scene.add(cg); clouds.push(cg);
   }
-  var boat = new T.Group(); add(boat, box(1.6, 0.35, 0.7, 0xE8774F, 0, 0, 0), cyl(0.04, 0.04, 1.6, 5, 0x8A5A34, 0, 0.9, 0), box(0.04, 1.4, 0.8, 0xFFFFFF, 0.02, 0.92, 0.0)); root.add(boat);
+  /* 帆船：船身、桅杆、橫桿、帆全部相接——桅杆從甲板立起，帆是三角形（雙面），底邊貼在橫桿上 */
+  var boat = new T.Group(), sailMat = new T.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9, side: T.DoubleSide }), sailShape = new T.Shape(); sailShape.moveTo(0, 0); sailShape.lineTo(0.95, 0); sailShape.lineTo(0, 1.35); sailShape.lineTo(0, 0);
+  var sail = new T.Mesh(new T.ShapeGeometry(sailShape), sailMat); sail.position.set(0.04, 0.36, 0); sail.name = 'boat-sail';
+  add(boat, box(1.6, 0.35, 0.7, 0xE8774F, 0, 0, 0), box(0.5, 0.3, 0.5, 0xE8774F, 0.95, 0.02, 0), cyl(0.04, 0.04, 1.75, 6, 0x8A5A34, 0, 1.05, 0), box(1.0, 0.05, 0.05, 0x8A5A34, 0.52, 0.34, 0));
+  boat.add(sail); boat.name = 'boat'; root.add(boat);
 
   /* ----- 天氣粒子 ----- */
   var WN = 520, wGeo = new T.BufferGeometry(), wPos = new Float32Array(WN * 3), wVel = new Float32Array(WN);
@@ -2162,6 +2168,8 @@ W.init = function (canvas, onPick) {
     var v = new T.Vector3(p[0], key.indexOf('shop') === 0 ? 3.6 : 4.2, p[1]).project(camera);
     var w = canvas.clientWidth, h = canvas.clientHeight; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, v: v.z < 1 };
   };
+  /* 測試模式的場景診斷用：只回傳物件參考，不改任何東西 */
+  W.diagHandles = function () { var rocks = []; try { scene.traverse(function (o) { if (o.userData && o.userData.rock) rocks.push(o); }); } catch (e) {} return { camera: camera, scene: scene, named: { 'boat': boat, 'boat-sail': sail, 'farm-island': FM.g }, clouds: clouds.slice(), rocks: rocks }; };
   W.screenPosAt = function (key, dy) {
     var p = ANCHOR[key]; if (!p) return null;
     var v = new T.Vector3(p[0], dy, p[1]).project(camera); var w = canvas.clientWidth, h = canvas.clientHeight; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
@@ -2199,14 +2207,14 @@ W.init = function (canvas, onPick) {
     spin.forEach(function (b) { b.rotation.z = t * 0.8; }); if (dreamObj.airship) { dreamObj.airship.position.y = 9 + Math.sin(t * 0.7) * 0.3; dreamObj.airship.position.x = -2 + Math.sin(t * 0.15) * 3; }
     if (wheelRing) { wheelRing.rotation.z = t * 0.25; wheelRing.children.forEach(function (ch) { if (ch.userData.gond) ch.rotation.z = -wheelRing.rotation.z; }); }
     clouds.forEach(function (c) {
-      c.position.x += c.userData.sp * dt; if (c.position.x > 90) c.position.x = -90;
+      c.userData.a += c.userData.sp * dt; c.position.set(Math.cos(c.userData.a) * c.userData.r, c.userData.y, Math.sin(c.userData.a) * c.userData.r);
       /* 雲飄到「鏡頭 → 畫面中心」這條視線上時變透明，不會擋住銀行和建築 */
       var ax = camera.position.x, ay = camera.position.y, az = camera.position.z, bx = viewC.x, bz = viewC.z, dx = bx - ax, dy = -ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1;
       var u = Math.max(0, Math.min(1, ((c.position.x - ax) * dx + (c.position.y - ay) * dy + (c.position.z - az) * dz) / L2)), px = ax + dx * u - c.position.x, py = ay + dy * u - c.position.y, pz = az + dz * u - c.position.z;
       var near = Math.sqrt(px * px + py * py + pz * pz) < 16, cd = Math.sqrt((c.position.x - ax) * (c.position.x - ax) + (c.position.y - ay) * (c.position.y - ay) + (c.position.z - az) * (c.position.z - az));
       var to = (near || cd < 22) ? 0.06 : 0.9; c.userData.o += (to - c.userData.o) * Math.min(1, dt * 3); c.userData.mat.opacity = c.userData.o; c.visible = c.userData.o > 0.03;
     });
-    boat.position.set(Math.cos(t * 0.1) * 38, -1.0 + Math.sin(t * 1.5) * 0.06, Math.sin(t * 0.1) * 38); boat.rotation.y = -t * 0.1;
+    boat.position.set(Math.cos(t * 0.1) * 34, -1.0 + Math.sin(t * 1.5) * 0.06, Math.sin(t * 0.1) * 34); boat.rotation.y = -(t * 0.1 + Math.PI / 2);
     rings.forEach(function (r, i) { var ph = ((t * 0.18 + i / 3) % 1); r.scale.setScalar(1 + ph * 0.35); r.material.opacity = 0.32 * (1 - ph); });
     var sway = curStorm ? 0.06 : 0.015; trees.forEach(function (tr) { tr.g.rotation.z = Math.sin(t * (curStorm ? 3 : 1.2) + tr.g.userData.ph) * sway; });
     /* weather */
@@ -2493,7 +2501,8 @@ function sceneInfo() {
   return { season: G.seasonIdx(S.m), storm: (last === 'typhoon' || last === 'storm3'), unlocked: un, pros: pros, hat: hatColor(), look: (function () { var f = function (sl) { var it = G.COS_BY[S.eq[sl]] || {}; return { kind: it.kind || 'none', c1: it.c1, c2: it.c2 }; }; return { hat: hatColor(), outfit: f('outfit'), hair: f('hair'), acc: f('acc'), pet: f('pet'), custom: S.eq.hair !== 'hair_short' || S.eq.outfit !== 'out_tee' }; })(), level: G.level(), crowd: Math.min(8, 2 + G.shopCount() * 2) };
 }
 var tipLast = '', tipT = 0;
-function tipMin(m) { var bar = $('#tipbar'); if (bar) bar.classList.toggle('min', m); }
+function tipMin(m) { var bar = $('#tipbar'); if (bar) bar.classList.toggle('min', m); setTimeout(function () { try { tipClamp(); } catch (e) {} }, 0); }
+window.addEventListener('resize', function () { try { tipClamp(); } catch (e) {} });
 function tipSet(t) {
   var el = $('#tip'); el.textContent = t;
   if (t !== tipLast) { tipLast = t; var wasMin = $('#tipbar').classList.contains('min'); if (wasMin) $('#tipdot').hidden = false; else { clearTimeout(tipT); tipT = setTimeout(function () { tipMin(true); }, 6000); } }
@@ -2558,6 +2567,13 @@ function pinsUpdate() {
 function pinsFrame() {
   try { pinsFrame0(); } catch (e) { fall3d(e); }
 }
+/* 貓咪按鈕（左上）：收合與展開都要完整在畫面內，並保留安全邊距 */
+function tipClamp() {
+  var bar = $('#tipbar'), ow = $('#tipowl'); if (!bar || !ow || !bar.offsetWidth) return;
+  var r = ow.getBoundingClientRect(), m = 8, dx = 0; if (r.left < m) dx = m - r.left; else if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
+  if (dx) bar.style.marginLeft = ((parseFloat(bar.style.marginLeft) || 0) + dx) + 'px';
+  var rt = ow.getBoundingClientRect(); if (rt.top < 4) bar.style.marginTop = ((parseFloat(bar.style.marginTop) || 0) + 4 - rt.top) + 'px';
+}
 function pinsFrame0() {
   if (!G.state() || $('#title').classList.contains('on')) return;
   var shown = [];
@@ -2565,7 +2581,15 @@ function pinsFrame0() {
   /* 標籤互相重疊時，往上疊開（近的在下面、遠的往上推），旋轉視角也不會糊成一團 */
   shown.sort(function (a, c) { return c.y - a.y; });
   for (var i = 0; i < shown.length; i++) { var A = shown[i]; for (var j = 0; j < i; j++) { var B = shown[j]; if (Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 2 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 2) A.y = B.y - B.h - 4; } }
-  shown.forEach(function (o) { var W = $('#pins').clientWidth || 360, x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, o.x)); o.b.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(o.y) + 'px) translate(-50%,-100%)'; });
+  /* 邊界限制：左右留 8px 安全邊距；上緣避開左上角的資訊列與貓咪提示、下緣避開下方按鈕列；限制後若又疊在一起，往下錯開 */
+  var PL = $('#pins'), W = PL.clientWidth || 360, H = PL.clientHeight || 640, pr = PL.getBoundingClientRect(), topLim = 4, botLim = H - 4;
+  var hud = $('#hud'); if (hud && !hud.hidden) { var hk = hud.children; for (var q = 0; q < hk.length; q++) { var hr = hk[q].getBoundingClientRect(); if (hr.height > 0) topLim = Math.max(topLim, hr.bottom - pr.top + 6); } }
+  var dk = $('#dock'); if (dk && !dk.hidden) { var dr = dk.getBoundingClientRect(); if (dr.height > 0) botLim = Math.min(botLim, dr.top - pr.top - 6); }
+  shown.forEach(function (o) { o.cx = Math.max(o.w / 2 + 8, Math.min(W - o.w / 2 - 8, o.x)); o.cy = Math.max(topLim + o.h, Math.min(botLim, o.y)); });
+  shown.sort(function (a, c) { return a.cy - c.cy; });
+  for (var a2 = 0; a2 < shown.length; a2++) { var A2 = shown[a2]; for (var b2 = 0; b2 < a2; b2++) { var B2 = shown[b2]; if (Math.abs(A2.cx - B2.cx) < (A2.w + B2.w) / 2 + 2 && Math.abs(A2.cy - B2.cy) < (A2.h + B2.h) / 2 + 2) A2.cy = B2.cy + A2.h + 4; } A2.cy = Math.min(A2.cy, botLim); }
+  shown.forEach(function (o) { o.b.style.transform = 'translate(' + Math.round(o.cx) + 'px,' + Math.round(o.cy) + 'px) translate(-50%,-100%)'; });
+  tipClamp();
 }
 function pick(key) { sfx(); if (key === 'farm') { if (World.ok) World.focus(key); openPanel('farm'); return; } if (World.ok) World.focus(key); openPanel(key); }
 
@@ -2721,7 +2745,7 @@ function doEnd() { var r = G.endMonth(); toasts(); save(); closeSheet(); sfx('co
 function showReport(r) {
   var h = '<h2>' + (function () { var yy = Math.floor(r.m / 12) + 1, mm = r.m % 12 + 1; return '第 ' + yy + ' 年 ' + mm + ' 月結算'; })() + '</h2>';
   if (r.shops.length) { h += '<div class="card"><table class="t">'; r.shops.forEach(function (c) { h += '<tr><td>' + esc(G.SHOP[c.id].name) + '（' + c.cust + ' 位客人）</td><td class="' + cl(c.profit) + '">' + sgn(c.profit) + '</td></tr>'; }); h += '<tr class="total"><td>店舖利潤合計</td><td class="' + cl(r.profit) + '">' + sgn(r.profit) + '</td></tr></table></div>'; } else h += '<p class="sub">這個月沒有店舖收入。</p>';
-  h += '<div class="card" style="margin-top:8px"><table class="t"><tr><td>存款利息<div class="sub">已加進存款：' + mtN(r.bank0 != null ? r.bank0 : G.state().bank - r.bankInt) + ' → ' + mtN(G.state().bank) + '</div></td><td class="pos">+' + mtN(r.bankInt) + '</td></tr>' + (r.premium ? '<tr><td>保險費</td><td class="neg">−' + r.premium + '</td></tr>' : '') + (r.dca ? '<tr><td>定期定額自動買進<div class="sub">錢變成投資，不是不見了</div></td><td class="neg">−' + r.dca + '</td></tr>' : '') + (r.tax ? '<tr><td>稅金（利潤的 8%）</td><td class="neg">−' + r.tax + '</td></tr>' : '') + (r.loanInt > 0 ? '<tr><td>借款利息</td><td class="neg">−' + r.loanInt.toFixed(1) + '</td></tr>' : '') + '</table></div>';
+  h += '<div class="card" style="margin-top:8px"><table class="t"><tr><td>存款利息<div class="sub">已加進存款：' + mtI(r.bank0 != null ? r.bank0 : G.state().bank - r.bankInt) + ' → ' + mtI(G.state().bank) + '</div></td><td class="pos">+' + mtI(r.bankInt) + '</td></tr>' + (r.premium ? '<tr><td>保險費</td><td class="neg">−' + r.premium + '</td></tr>' : '') + (r.dca ? '<tr><td>定期定額自動買進<div class="sub">錢變成投資，不是不見了</div></td><td class="neg">−' + r.dca + '</td></tr>' : '') + (r.tax ? '<tr><td>稅金（利潤的 8%）</td><td class="neg">−' + r.tax + '</td></tr>' : '') + (r.loanInt > 0 ? '<tr><td>借款利息</td><td class="neg">−' + r.loanInt.toFixed(1) + '</td></tr>' : '') + '</table></div>';
   var S = G.state(); if (S.inv.fund.u + S.inv.stock.u + S.inv.land.u > 0) { h += '<h3>市場變化</h3><div class="card"><table class="t">'; G.ASSET_ORDER.forEach(function (id) { if (S.inv[id].u > 0) h += '<tr><td>' + esc(G.ASSET[id].name) + '</td><td class="' + cl(r.moves[id]) + '">' + (r.moves[id] >= 0 ? '▲ ' : '▼ ') + Math.abs(r.moves[id] * 100).toFixed(1) + '%</td></tr>'; }); h += '</table></div>'; }
   if (r.farm) { var fr = r.farm, hv = Object.keys(fr.harvest).map(function (p) { return G.FPROD[p].name + ' +' + fr.harvest[p]; }).join('、'), sp = Object.keys(fr.spoil).map(function (p) { return G.FPROD[p].name + ' ' + fr.spoil[p].toFixed(0); }).join('、'); h += '<h3>田園谷</h3><div class="card"><table class="t"><tr><td>收成</td><td>' + (hv || '沒有') + '</td></tr>' + (sp ? '<tr><td>放壞了</td><td class="neg">' + sp + '</td></tr>' : '') + (fr.cost ? '<tr><td>飼料與農工</td><td class="neg">−' + fr.cost + '</td></tr>' : '') + '</table></div>' + (fr.w ? '<div class="know" style="background:#FBE0DC">' + (/typhoonIns/.test(fr.w) ? '颱風來了，幸好有買保險，損失比較小。' : /typhoon/.test(fr.w) ? '颱風來了！收成少了一半以上。沒有保險，損失很大。' : '') + (/drought/.test(fr.w) ? '這個月太乾旱，收成少了。' : '') + (/pest/.test(fr.w) ? '有病蟲害，收成又少了一些。' : '') + '</div>' : ''); }
   h += (typeof mtPredCard === 'function' ? mtPredCard() : ''); r.pend.forEach(function (m) { h += '<div class="know">' + esc(m) + '</div>'; }); r.notes.forEach(function (m) { h += '<div class="know" style="background:#FBE0DC">' + esc(m) + '</div>'; });
@@ -3504,7 +3528,7 @@ function shFinish() {
   if (!r.ok) { say(r.msg, false); return closeSheet(); }
   var J = JOBS[id], fav = (S.fav || {})[id] || 0;
   showSheet('<h2>下班了！</h2><div class="card" style="text-align:center"><div class="stars" style="font-size:1.5rem">' + '★'.repeat(perf) + '☆'.repeat(3 - perf) + '</div><b>' + esc(r.msg) + '</b><div class="sub">' + esc(G.SHOP[id].name) + '・' + J.job + '・目前是「' + shRank(id) + '」，已上班 ' + r.shifts + ' 次</div></div>' +
-    '<div class="know"><b>今天學到：</b>' + J.learn + '。<br><b>現實中的相關工作：</b>' + J.real + '。</div><div class="sub" style="margin-top:6px">這份工作你喜歡嗎？</div><div id="shfav" style="text-align:center">' + [1, 2, 3].map(function (i) { return '<button class="sh-heart" data-shfav="' + i + '" style="color:' + (i <= fav ? '#EF476F' : '#C8D6DA') + '">♥</button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button class="btn ghost" data-shhome>回小島</button>' + (S.ap > 0 && S.mods.hustle < 0.16 ? '<button class="btn coin2" data-shmore>再上一班！</button>' : '') + '</div>', true, false);
+    '<div class="know"><b>今天學到：</b>' + J.learn + '。<br><b>現實中的相關工作：</b>' + J.real + '。</div><div class="sub" style="margin-top:6px">這份工作你喜歡嗎？</div><div id="shfav" style="text-align:center">' + [1, 2, 3].map(function (i) { return '<button class="sh-heart" data-shfav="' + i + '" style="color:' + (i <= fav ? '#EF476F' : '#C8D6DA') + '">♥</button>'; }).join('') + '</div><div class="sub" id="shleft" style="text-align:center;margin-top:8px">' + (S.ap <= 0 ? '⏳ 這個月的行動力用完了（剩 0），所以不能再上班。下個月行動力會補滿。' : S.mods.hustle >= 0.16 ? '✅ 這個月你已經很努力了，店裡人手夠了（每月上班有上限），下個月再來。行動力還剩 ' + S.ap + '。' : '還可以再上班：行動力剩 ' + S.ap + '，每上一班用 1 點。') + '</div><div class="row" style="margin-top:10px"><button class="btn ghost" data-shhome>回小島</button>' + (S.ap > 0 && S.mods.hustle < 0.16 ? '<button class="btn coin2" data-shmore>再上一班！</button>' : '') + '</div>', true, false);
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('#sheet [data-shop],#sheet [data-shtap],#sheet [data-shdone],#sheet [data-shstop],#sheet [data-shseq],#sheet [data-shpk],#sheet [data-shnext],#sheet [data-shfav],#sheet [data-shmore],#sheet [data-shhome],#sheet [data-shquit]'); if (!b || b.disabled) return;
@@ -3658,6 +3682,7 @@ var MT = { topic: 'menu', back: null, asset: null, P: 100, r: 0.003, n: 60 };
   '.mt-tag{display:inline-block;font-size:.75rem;background:#E3F1F5;border-radius:9px;padding:1px 8px;margin-left:6px;font-weight:700}';
   document.head.appendChild(st); })();
 function mtPc(x, d) { return (x * 100).toFixed(d == null ? 1 : d) + '%'; }
+function mtI(x) { var v = Math.round(x * 100) / 100; return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function mtN(x, d) { return (Math.round(x * Math.pow(10, d == null ? 2 : d)) / Math.pow(10, d == null ? 2 : d)).toLocaleString('en-US'); }
 function mtMonthName(m) { return '第 ' + (Math.floor(m / 12) + 1) + ' 年 ' + (m % 12 + 1) + ' 月'; }
 function mtLast() { var S = G.state(); return S.led && S.led.length ? S.led[S.led.length - 1] : null; }
@@ -3694,10 +3719,10 @@ function mtInt(S, L) {
   var h = '';
   if (L) {
     var calc = L.bank0 * L.rate;
-    h += '<h3>① 用你的真實數字算</h3><div class="card"><div class="sub">' + mtMonthName(L.m) + ' 你的存款是 <b>' + mtN(L.bank0) + '</b> 金幣，每月利率 <b>' + mtPc(L.rate) + '</b></div>' +
-      '<div class="mt-f">利息 = 本金 × 利率</div><div style="text-align:center">= ' + mtN(L.bank0) + ' × ' + mtPc(L.rate) + ' = <b>' + mtN(calc) + '</b></div>' +
+    h += '<h3>① 用你的真實數字算</h3><div class="card"><div class="sub">' + mtMonthName(L.m) + ' 你的存款是 <b>' + mtI(L.bank0) + '</b> 金幣，每月利率 <b>' + mtPc(L.rate) + '</b></div>' +
+      '<div class="mt-f">利息 = 本金 × 利率</div><div style="text-align:center">= ' + mtI(L.bank0) + ' × ' + mtPc(L.rate) + ' = <b>' + mtI(calc) + '</b></div>' +
       '<div class="sub">💡「' + mtPc(L.rate) + '」的意思是：每 100 份裡有 ' + mtN(L.rate * 100, 2) + ' 份。所以每存 100 金幣，一個月就多 ' + mtN(L.rate * 100, 2) + ' 金幣。</div>' +
-      '<div class="know" style="margin-top:8px">結算單上寫的利息是 <b>+' + mtN(L.int) + '</b> ' + (Math.abs(calc - L.int) < 0.06 ? '<span class="mt-ok">✔ 和公式算出來一樣！</span>' : '（有小數進位的差異）') + '</div></div>';
+      '<div class="know" style="margin-top:8px">結算單上寫的利息是 <b>+' + mtI(L.int) + '</b> ' + (Math.abs(calc - L.int) < 0.06 ? '<span class="mt-ok">✔ 和公式算出來一樣！</span>' : '（有小數進位的差異）') + '</div></div>';
   } else h += '<div class="know">先結算一個月，這裡就會用你的存款算給你看。下面的試算器現在就可以玩。</div>';
   if (MT.P < 1) MT.P = 100;
   h += '<h3>② 利息也會生利息（複利）</h3><div class="card" id="mt-sim"></div>';
@@ -3724,10 +3749,10 @@ function mtSim() {
 }
 function mtPred() {
   var box = $('#mt-pred'); if (!box) return; var S = G.state(), p = S.mpred, e = S.bank * S.mods.rate;
-  if (p && p.m === S.m && !p.done) { box.innerHTML = '<p>你已經預測 <b>' + mtN(p.pick) + '</b> 金幣。結算下個月時，我們來對答案！</p>'; return; }
+  if (p && p.m === S.m && !p.done) { box.innerHTML = '<p>你已經預測 <b>' + mtI(p.pick) + '</b> 金幣。結算下個月時，我們來對答案！</p>'; return; }
   if (S.bank < 20) { box.innerHTML = '<p class="sub">存款到 20 金幣以上，就可以來預測下個月的利息。先到銀行存一些吧！</p>'; return; }
   var vals = [G.state().bank * S.mods.rate, S.bank * S.mods.rate * 10, S.bank * S.mods.rate / 10].map(function (v) { return Math.round(v * 100) / 100; }), rot = S.m % 3, opts = vals.map(function (v, i) { return vals[(i + rot) % 3]; });
-  box.innerHTML = '<p>你現在的存款是 <b>' + mtN(S.bank) + '</b>，每月利率 ' + mtPc(S.mods.rate) + '。<br>你覺得<b>下個月</b>會多出多少利息？（沒有存提款的話）</p><div class="mt-pick">' + opts.map(function (v) { return '<button class="btn sm ghost" data-mt="pred" data-v="' + v + '">' + mtN(v) + '</button>'; }).join('') + '</div><div class="sub">不用怕猜錯，下個月結算會告訴你答案，不影響成績。</div>';
+  box.innerHTML = '<p>你現在的存款是 <b>' + mtI(S.bank) + '</b>，每月利率 ' + mtPc(S.mods.rate) + '。<br>你覺得<b>下個月</b>會多出多少利息？（沒有存提款的話）</p><div class="mt-pick">' + opts.map(function (v) { return '<button class="btn sm ghost" data-mt="pred" data-v="' + v + '">' + mtN(v) + '</button>'; }).join('') + '</div><div class="sub">不用怕猜錯，下個月結算會告訴你答案，不影響成績。</div>';
 }
 function mtChg(S, L) {
   if (!L) return mtFrame('漲跌百分比', '<div class="know">先結算一個月，這裡就會用股價的真實變化算給你看。</div>');
@@ -3854,7 +3879,7 @@ sheet.addEventListener('input', function (e) {
 function mtPredCard() {
   var S = G.state(), p = S.mpred; if (!p || !p.done || p.shown) return '';
   p.shown = true; S.mps = S.mps || { ok: 0, n: 0 }; S.mps.n++; var ok = Math.abs(p.pick - p.actual) <= Math.max(0.011, p.actual * 0.03), same = Math.abs(p.expected - p.actual) < 0.02; if (ok) S.mps.ok++;
-  return '<div class="know" style="background:#E5F6EA"><b>📐 預測對答案</b><br>你預測利息 <b>' + mtN(p.pick) + '</b>，實際是 <b>' + mtN(p.actual) + '</b>。' + (ok ? '<span class="mt-ok">答對了！你已經會用「本金 × 利率」了。</span>' : (same ? '差一點！公式是 本金 × 利率，記得把百分比換成小數（' + mtPc(S.mods.rate) + ' = ' + S.mods.rate + '）。' : '和預測有差，因為你這個月存提款改變了本金，利息跟著變。')) + '</div>';
+  return '<div class="know" style="background:#E5F6EA"><b>📐 預測對答案</b><br>你預測利息 <b>' + mtI(p.pick) + '</b>，實際是 <b>' + mtI(p.actual) + '</b>。' + (ok ? '<span class="mt-ok">答對了！你已經會用「本金 × 利率」了。</span>' : (same ? '差一點！公式是 本金 × 利率，記得把百分比換成小數（' + mtPc(S.mods.rate) + ' = ' + S.mods.rate + '）。' : '和預測有差，因為你這個月存提款改變了本金，利息跟著變。')) + '</div>';
 }
 
 function prog(m) { return m >= G.MONTHS ? '無盡歲月第 ' + (Math.floor((m - G.MONTHS) / 12) + 1) + ' 年' : '第 ' + (1 + [24, 36, 48, 60].filter(function (x) { return m >= x; }).length) + ' 章'; }
