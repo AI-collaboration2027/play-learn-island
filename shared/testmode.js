@@ -110,12 +110,12 @@
     var g = $('#gov'), cs = g && getComputedStyle(g), shown = !!g && !g.hidden && g.innerHTML.length > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && (g.getBoundingClientRect().width > 0);
     if (!shown) return { visible: false, kind: '', parentUnlock: false };
     var t = g.innerText || '', kind = /睡覺|該睡/.test(t) ? 'bed' : /營業時間結束|今天玩夠了|打烊/.test(t) ? 'limit' : /休息一下/.test(t) ? 'break' : 'other';
-    return { visible: true, kind: kind, parentUnlock: !!g.querySelector('#gpin, input') || /家長密碼|家長解鎖/.test(t) };
+    return { visible: true, kind: kind, parentUnlock: !!g.querySelector('#gpin, input') || /家長密碼|家長解鎖/.test(t), pinInputShown: !!g.querySelector('#gpin, input'), noPinNotice: !!g.querySelector('#gnopin') };
   }
   function health() {
     var s = parentSettings(), used = (typeof Guard !== 'undefined' && Guard.usedSec) ? Guard.usedSec() : Math.max(0, baseUsed() + offset), lim = (s.limit + s.extraMin) * 60;
     var st = typeof Guard !== 'undefined' && Guard.status ? Guard.status() : (inBed(s) ? 'bed' : used >= lim ? 'limit' : ''), p = popup();
-    return { playedMinutesToday: r2(used / 60), dailyLimitMinutes: s.limit + s.extraMin, remainingSeconds: Math.max(0, lim - used), timeLimitTriggered: st === 'limit' || used >= lim, bedtimeLockTriggered: st === 'bed', guardStatus: st, lockPopup: { visible: p.visible, kind: p.kind, parentUnlockScreen: p.parentUnlock } };
+    return { playedMinutesToday: r2(used / 60), dailyLimitMinutes: s.limit + s.extraMin, remainingSeconds: Math.max(0, lim - used), timeLimitTriggered: st === 'limit' || used >= lim, bedtimeLockTriggered: st === 'bed', guardStatus: st, lockPopup: { visible: p.visible, kind: p.kind, parentUnlockScreen: p.parentUnlock, pinInputShown: !!p.pinInputShown, noPinNotice: !!p.noPinNotice } };
   }
   function account() {
     var li = typeof Cloud !== 'undefined' && Cloud.loggedIn && Cloud.loggedIn();
@@ -139,7 +139,7 @@
     var U = window.LemonUI; if (!U) return null;
     if (!U.S) return { inRun: false, meta: clone(U.meta) };
     var S = U.S, rec = S.rec || {}, keys = Object.keys(rec).filter(function (k) { return rec[k] > 0; }), wxi = S.wx ? S.wx[Math.min(S.day, S.wx.length - 1)] : null, dayLast = S.days && S.days.length ? S.days[S.days.length - 1] : null;
-    return { inRun: true, ranked: !!S.tier, seed: S.seed, day: S.day + 1, phase: S.ph, wave: S.w, weatherIndex: wxi, weather: wxi != null ? WX[wxi] : null, cash: S.cash, price: S.price,
+    return { inRun: true, ranked: !!S.tier, seed: S.seed, day: S.day + 1, phase: S.ph, wave: S.w, weatherIndex: wxi, weather: wxi != null ? WX[wxi] : null, cash: S.cash, price: (/^[cbrp]$/.test(S.ph) && U.price != null) ? U.price : S.price, enginePrice: S.price, draftPrice: (/^[cbrp]$/.test(S.ph) && U.price != null) ? U.price : null,
       stock: clone(S.stock), stockNamed: Object.keys(S.stock || {}).filter(function (k) { return S.stock[k] > 0; }).map(function (k) { return (ING[k] || k) + ' ' + S.stock[k]; }),
       recipe: clone(S.rec), recipeRatio: keys.length ? keys.map(function (k) { return rec[k]; }).join(':') : null, recipeRatioNames: keys.map(function (k) { return ING[k] || k; }),
       cupsSoldToday: S.dayst ? S.dayst.sold : 0, revenueToday: S.led ? S.led.rev : 0, costToday: S.led ? ((S.led.buy || 0) + (S.led.rent || 0)) : 0, ledgerToday: clone(S.led),
@@ -168,19 +168,29 @@
   }
   var gl = null;
   function hasWebGL() {
-    if (cap.seen) return true;
-    if (PAGE === 'island' && typeof World !== 'undefined') return !!World.ok; if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.ok) return !!Scene3D.ok();
+    adoptHandles();
+    if (cap.camera) return true;
+    try { if (PAGE === 'island' && typeof World !== 'undefined') return !!World.ok; if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.ok) return !!Scene3D.ok(); } catch (e) {}
     if (gl == null) { try { var c = document.createElement('canvas'); gl = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { gl = false; } } return gl;
   }
 
   /* ================= 7. 場景診斷（只讀；用截圖比對標記位置） ================= */
   var cap = { scene: null, camera: null, dom: null, seen: false };
+  /* 為什麼以前抓不到：three.js r128 的 WebGLRenderer 把 render 寫在建構子裡（this.render = function…），不在 prototype，
+     所以改 prototype.render 永遠不會被呼叫。現在：(1) 包裝 THREE.WebGLRenderer 建構子，在每個新實例上包 render；
+     (2) 另外直接讀遊戲自己公開的 diagHandles()（相機、場景、畫布），兩條路任何一條成功就有診斷。 */
+  function wrapInstance(r) { if (!r || r.__tmWrapped) return r; r.__tmWrapped = true; var o = r.render; if (typeof o === 'function') r.render = function (scene, camera) { cap.scene = scene; cap.camera = camera; cap.dom = this.domElement || r.domElement; cap.seen = true; cap.via = 'render-hook'; return o.apply(this, arguments); }; return r; }
   function patchThree() {
-    var T = window.THREE; if (!T || !T.WebGLRenderer || T.WebGLRenderer.prototype.__tmPatched) return !!(T && T.WebGLRenderer);
-    var P = T.WebGLRenderer.prototype, o = P.render; P.__tmPatched = true;
-    P.render = function (scene, camera) { cap.scene = scene; cap.camera = camera; cap.dom = this.domElement; cap.seen = true; return o.apply(this, arguments); };
+    var T = window.THREE; if (!T || !T.WebGLRenderer) return false; if (T.WebGLRenderer.__tmCtor) return true;
+    var Orig = T.WebGLRenderer, P = Orig.prototype;
+    if (typeof P.render === 'function' && !P.__tmPatched) { var po = P.render; P.__tmPatched = true; P.render = function (scene, camera) { cap.scene = scene; cap.camera = camera; cap.dom = this.domElement; cap.seen = true; cap.via = 'proto-hook'; return po.apply(this, arguments); }; }
+    function W() { var r = new (Function.prototype.bind.apply(Orig, [null].concat([].slice.call(arguments))))(); return wrapInstance(r); }
+    W.prototype = Orig.prototype; W.__tmCtor = true; for (var k in Orig) { try { W[k] = Orig[k]; } catch (e) {} }
+    try { T.WebGLRenderer = W; } catch (e) { try { Object.defineProperty(T, 'WebGLRenderer', { value: W, configurable: true, writable: true }); } catch (e2) {} }
     return true;
   }
+  function handles() { try { if (PAGE === 'island' && typeof World !== 'undefined' && World.diagHandles) return World.diagHandles(); if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles) return Scene3D.diagHandles(); } catch (e) {} return null; }
+  function adoptHandles() { var H = handles(); if (H && H.camera && H.scene) { cap.camera = H.camera; cap.scene = H.scene; cap.dom = H.dom || cap.dom || (typeof document !== 'undefined' ? document.querySelector('canvas') : null); cap.seen = true; cap.via = cap.via === 'render-hook' ? 'render-hook' : 'diagHandles'; } return !!cap.camera; }
   function chainVisible(o) { for (var p = o; p; p = p.parent) if (p.visible === false) return false; return true; }
   function evalPoint(id, v3, extra, obj) {
     var T = window.THREE, cam = cap.camera, r = { id: id };
@@ -210,7 +220,7 @@
   }
   var diagCache = null, diagAt = 0;
   function sceneDiag() {
-    var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, camera: null, objects: [], markers: [], note: cap.camera ? '' : '沒有 WebGL 或 3D 尚未載入：只提供 DOM 標記，3D 物件為空' };
+    adoptHandles(); var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, via: cap.via || null, camera: null, objects: [], markers: [], note: cap.camera ? '' : (hasWebGL() ? '⚠ 3D 已開啟但診斷沒有取得相機（請回報）' : '這個瀏覽器沒有 WebGL：只提供 DOM 標記，3D 物件為空') };
     try {
       if (cap.camera && T) {
         var c = cap.camera, d = new T.Vector3(); c.getWorldDirection(d);
@@ -226,8 +236,9 @@
           var H = Scene3D.diagHandles();
           Object.keys(H.named || {}).forEach(function (k) { var ob = H.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
           (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
-          (H.customers || []).forEach(function (g, i) { var w = new T.Vector3(); g.getWorldPosition(w); var hw = new T.Vector3(w.x, w.y + (g.userData.top || 1.75) * (g.scale.y || 1), w.z); o.objects.push(evalPoint('head:customer-' + (g.userData.ci != null ? g.userData.ci : i), hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + (g.userData.ci != null ? g.userData.ci : i), w, { kind: 'customer', state: g.userData.state || null }, g));
-            g.traverse(function (m) { if (m.userData && m.userData.mk) { var w2 = new T.Vector3(); m.getWorldPosition(w2); o.markers.push(evalPoint('mark:customer-' + g.userData.ci, w2, { kind: 'customer-marker' }, m)); } }); if (g.userData.dot) { var w3 = new T.Vector3(); g.userData.dot.getWorldPosition(w3); o.markers.push(evalPoint('emotion:customer-' + g.userData.ci, w3, { kind: 'emotion-dot' }, g.userData.dot)); } });
+          (H.customers || []).forEach(function (g, i) { var st0 = g.userData.state, liveC = (st0 === 'wait' || st0 === 'arrive'), ci = (g.userData.ci != null ? g.userData.ci : i), cid = liveC ? String(ci) : ci + '·離場(' + st0 + ')', w = new T.Vector3(); g.getWorldPosition(w); var hw = new T.Vector3(w.x, w.y + (g.userData.top || 1.75) * (g.scale.y || 1), w.z);
+            if (liveC) o.objects.push(evalPoint('head:customer-' + ci, hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + cid, w, { kind: 'customer', state: g.userData.state || null, inView: g.userData.inView !== false }, g));
+            ['num', 'dot', 'rl'].forEach(function (key) { var m = g.userData[key]; if (!m) return; var w2 = new T.Vector3(); m.getWorldPosition(w2); var r = evalPoint((key === 'num' ? 'number' : key === 'dot' ? 'emotion' : 'ratio') + ':customer-' + ci, w2, { kind: 'customer-marker', marker: key, customer: ci }, m); r.spritePx = m.userData.px || null; r.spriteW = m.userData.pxW || null; if (!r.visible && g.userData.inView === false) r.hiddenReason = '不在畫面內（隊伍還在走進來／靠邊緣）'; else if (!r.visible) r.hiddenReason = '這位客人現在不是排隊狀態'; o.markers.push(r); }); });
         }
       }
       if (PAGE === 'island') document.querySelectorAll('.pin[data-k]').forEach(function (e) {
@@ -247,17 +258,17 @@
       test: { sandboxedStorage: true, officialStorageWritesBlocked: realWriteBlocked, cloudWritesBlocked: netBlocked.length, cloudBlockLog: netBlocked.slice(-10), seed: curSeed, playtimeOffsetSeconds: offset, simulatedLogin: simLogin, progressEditedByTestCommand: tampered, simulatedSubmissions: { count: (sb.sub || []).length, last: (sb.sub || []).slice(-3) } } };
     try { o.buildVersion = PAGE === 'island' ? { engine: typeof GAME !== 'undefined' ? GAME.VER : null } : PAGE === 'lemonade' ? { engine: window.LemonUI && window.LemonUI.S ? window.LemonUI.S.v : null } : { platform: 'lobby' }; } catch (e) {}
     try { o.game = PAGE === 'island' ? islandGame() : PAGE === 'lemonade' ? lemonGame() : lobbyGame(); } catch (e) { o.gameError = String(e && e.message || e); }
-    if (Date.now() - diagAt > 1500) { try { diagCache = sceneDiag(); } catch (e) { diagCache = { error: String(e) }; } diagAt = Date.now(); }
+    if (performance.now() - diagAt > 400) { try { diagCache = sceneDiag(); } catch (e) { diagCache = { error: String(e) }; } diagAt = performance.now(); }
     o.sceneDiagnostics = diagCache;
     return deepFreeze(clone(o));
   }
-  function refresh() { try { cur = build(); curAt = Date.now(); } catch (e) { /* 鏡像失敗不影響遊戲 */ } }
-  Object.defineProperty(window, '__PLAY_LEARN_STATE__', { configurable: false, enumerable: true, get: function () { if (!cur || Date.now() - curAt > 250) refresh(); return cur; }, set: function () { /* 唯讀 */ } });
+  function refresh() { try { cur = build(); curAt = performance.now(); } catch (e) { /* 鏡像失敗不影響遊戲 */ } }
+  Object.defineProperty(window, '__PLAY_LEARN_STATE__', { configurable: false, enumerable: true, get: function () { if (!cur || performance.now() - curAt > 250) refresh(); return cur; }, set: function () { /* 唯讀 */ } });
 
   /* ================= 9. 測試指令 ================= */
   window.__TEST_SET_PLAYTIME__ = function (minutes) {
     var m = Number(minutes); if (!isFinite(m) || m < 0 || m > 24 * 60) return { ok: false, reason: 'bad_minutes' };
-    hookGuard(); offset = Math.round(m * 60) - baseUsed(); sb.off = offset; persistNow(); curAt = 0; refresh();
+    hookGuard(); if (typeof Guard === 'undefined') { /* 首頁沒有 Guard：直接把「測試沙盒」裡的今日遊玩時間設成這個數字（正式存檔不動），首頁的提醒會讀到 */ var tt = rd(TK) || { days: {} }; tt.days = tt.days || {}; tt.days[today()] = Math.round(m * 60); window.localStorage.setItem(TK, JSON.stringify(tt)); offset = 0; sb.off = 0; } else { offset = Math.round(m * 60) - baseUsed(); sb.off = offset; } persistNow(); curAt = 0; refresh();
     return { ok: true, playedMinutesToday: cur.health.playedMinutesToday, dailyLimitMinutes: cur.health.dailyLimitMinutes, guardStatus: cur.health.guardStatus, note: '只改測試用存檔；正式今日遊玩時間不受影響。鎖定畫面由遊戲的計時器在 1 秒內依原邏輯彈出。' };
   };
   async function ffIsland() {
@@ -359,8 +370,8 @@
       else if (PAGE === 'lobby') L.push('遊戲 ' + (g.games || []).length + ' 款｜今日 ' + (g.todayProgress && g.todayProgress.playedMinutes) + ' 分');
       L.push('測試：種子 ' + s.test.seed + '｜時間偏移 ' + s.test.playtimeOffsetSeconds + 's｜擋雲端寫入 ' + s.test.cloudWritesBlocked + '｜模擬送出 ' + s.test.simulatedSubmissions.count);
       st.textContent = L.join('\n');
-      var d = s.sceneDiagnostics || {}, D = ['鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : '（無 WebGL，沒有）')];
-      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏 ' : '') + (m.offScreen ? '螢幕外 ' : '') + (m.occluded ? '被遮:' + m.occludedBy : '')); });
+      var d = s.sceneDiagnostics || {}, D = ['WebGL ' + (d.webgl ? '開' : '關') + '｜取得來源 ' + (d.via || '無') + '｜鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : (d.webgl ? '⚠ 3D 已開但沒取得鏡頭（請回報）' : '（無 WebGL，沒有）'))];
+      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : '') + (m.offScreen ? '螢幕外 ' : '') + (m.occluded ? '被遮:' + m.occludedBy : '')); });
       dg.textContent = D.join('\n');
     }
     tog.onclick = function () { var o = body.style.display === 'none'; body.style.display = o ? 'block' : 'none'; tog.textContent = o ? '✕ 測試面板' : '🧪'; try { oSet.call(window.sessionStorage, '__tm_open__', o ? '1' : '0'); } catch (e) {} upd(); };

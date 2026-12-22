@@ -1220,7 +1220,8 @@ function farmSell(p, q) {
   var pr = farmPrice(p), sold = S.farm.sold[p] || 0, t = 0;
   for (var i = 0; i < q; i++) t += pr * Math.max(0.55, 1 - 0.01 * (sold + i));
   t = Math.round(t * 100) / 100; S.farm.stock[p] = r2(have - q); S.farm.sold[p] = sold + q; S.cash += t; S.st.earned += t;
-  return yes('賣出 ' + q + ' 份' + FPROD[p].name + '，得到 ' + Math.round(t) + ' 金幣。', { q: q, t: t });
+  var tl = (Math.round(t * 100) / 100).toFixed(2), full = Math.round(pr * q * 100) / 100;
+  return yes('賣出 ' + q + ' 份' + FPROD[p].name + '，共得到 ' + tl + ' 金幣（現金實際增加 ' + tl + '）。' + (q > 1 ? '單價會越賣越低：這個月每多賣 1 份就降 1%（最低降到 55%），所以不是 ' + q + ' × ' + (Math.round(pr * 100) / 100) + ' ＝ ' + full.toFixed(2) + '，而是 ' + tl + '。' : ''), { q: q, t: t });
 }
 function farmUse(use) { if (!S.farm || !use) return; for (var p in use) { S.farm.stock[p] = r2(Math.max(0, farmStockOf(p) - use[p])); S.farm.used += use[p]; } }
 function farmSettle(r) {
@@ -2570,7 +2571,7 @@ function pinsFrame() {
 /* 貓咪按鈕（左上）：收合與展開都要完整在畫面內，並保留安全邊距 */
 function tipClamp() {
   var bar = $('#tipbar'), ow = $('#tipowl'); if (!bar || !ow || !bar.offsetWidth) return;
-  var r = ow.getBoundingClientRect(), m = 8, dx = 0; if (r.left < m) dx = m - r.left; else if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
+  var r = ow.getBoundingClientRect(), m = 16, dx = 0; if (r.left < m) dx = m - r.left; else if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
   if (dx) bar.style.marginLeft = ((parseFloat(bar.style.marginLeft) || 0) + dx) + 'px';
   var rt = ow.getBoundingClientRect(); if (rt.top < 4) bar.style.marginTop = ((parseFloat(bar.style.marginTop) || 0) + 4 - rt.top) + 'px';
 }
@@ -2585,7 +2586,7 @@ function pinsFrame0() {
   var PL = $('#pins'), W = PL.clientWidth || 360, H = PL.clientHeight || 640, pr = PL.getBoundingClientRect(), topLim = 4, botLim = H - 4;
   var hud = $('#hud'); if (hud && !hud.hidden) { var hk = hud.children; for (var q = 0; q < hk.length; q++) { var hr = hk[q].getBoundingClientRect(); if (hr.height > 0) topLim = Math.max(topLim, hr.bottom - pr.top + 6); } }
   var dk = $('#dock'); if (dk && !dk.hidden) { var dr = dk.getBoundingClientRect(); if (dr.height > 0) botLim = Math.min(botLim, dr.top - pr.top - 6); }
-  shown.forEach(function (o) { o.cx = Math.max(o.w / 2 + 8, Math.min(W - o.w / 2 - 8, o.x)); o.cy = Math.max(topLim + o.h, Math.min(botLim, o.y)); });
+  shown.forEach(function (o) { o.cx = Math.max(o.w / 2 + 16, Math.min(W - o.w / 2 - 16, o.x)); o.cy = Math.max(topLim + o.h, Math.min(botLim, o.y)); });
   shown.sort(function (a, c) { return a.cy - c.cy; });
   for (var a2 = 0; a2 < shown.length; a2++) { var A2 = shown[a2]; for (var b2 = 0; b2 < a2; b2++) { var B2 = shown[b2]; if (Math.abs(A2.cx - B2.cx) < (A2.w + B2.w) / 2 + 2 && Math.abs(A2.cy - B2.cy) < (A2.h + B2.h) / 2 + 2) A2.cy = B2.cy + A2.h + 4; } A2.cy = Math.min(A2.cy, botLim); }
   shown.forEach(function (o) { o.b.style.transform = 'translate(' + Math.round(o.cx) + 'px,' + Math.round(o.cy) + 'px) translate(-50%,-100%)'; });
@@ -2750,7 +2751,7 @@ function showReport(r) {
   if (r.farm) { var fr = r.farm, hv = Object.keys(fr.harvest).map(function (p) { return G.FPROD[p].name + ' +' + fr.harvest[p]; }).join('、'), sp = Object.keys(fr.spoil).map(function (p) { return G.FPROD[p].name + ' ' + fr.spoil[p].toFixed(0); }).join('、'); h += '<h3>田園谷</h3><div class="card"><table class="t"><tr><td>收成</td><td>' + (hv || '沒有') + '</td></tr>' + (sp ? '<tr><td>放壞了</td><td class="neg">' + sp + '</td></tr>' : '') + (fr.cost ? '<tr><td>飼料與農工</td><td class="neg">−' + fr.cost + '</td></tr>' : '') + '</table></div>' + (fr.w ? '<div class="know" style="background:#FBE0DC">' + (/typhoonIns/.test(fr.w) ? '颱風來了，幸好有買保險，損失比較小。' : /typhoon/.test(fr.w) ? '颱風來了！收成少了一半以上。沒有保險，損失很大。' : '') + (/drought/.test(fr.w) ? '這個月太乾旱，收成少了。' : '') + (/pest/.test(fr.w) ? '有病蟲害，收成又少了一些。' : '') + '</div>' : ''); }
   h += (typeof mtPredCard === 'function' ? mtPredCard() : ''); r.pend.forEach(function (m) { h += '<div class="know">' + esc(m) + '</div>'; }); r.notes.forEach(function (m) { h += '<div class="know" style="background:#FBE0DC">' + esc(m) + '</div>'; });
   var dn = r.net1 - r.net0; h += '<p style="margin-top:10px">總財產 <b>' + n0(r.net0) + '</b> → <b>' + n0(r.net1) + '</b> <b class="' + cl(dn) + '">（' + sgn(dn) + '）</b></p><div class="row" style="margin-top:12px"><button class="btn ghost" id="rmath">📐 數學小教室</button><button class="btn coin2" id="rnext">' + (S.over || S.sceneId || S.chapterReports.length > S.reportSeen ? '繼續' : '下個月') + '</button></div>';
-  (function () { var nowNet = Math.round(G.netWorth()); if (nowNet !== Math.round(r.net1)) h += '<div class="know" style="background:#FBE0DC">⚡ 這份結算單之後，馬上又發生了一件事（看完這頁就會說明）：總財產 ' + n0(r.net1) + ' → <b>' + n0(nowNet) + '</b>。畫面上方的數字已經是新的數字，所以和這頁不一樣。</div>'; })();
+  (function () { var nowNet = Math.round(G.netWorth()), ev0 = null; try { ev0 = G.eventView(); } catch (e) {} if (ev0 || nowNet !== Math.round(r.net1)) { var nt = '<div class="know" style="background:#FBE0DC;margin-top:10px">⚡ <b>這份結算單之後，馬上發生了' + (ev0 ? '「' + esc(ev0.title) + '」' : '一件事') + '</b>' + (ev0 ? '：' + esc(ev0.text) : '') + (nowNet !== Math.round(r.net1) ? '<br>所以總財產從這頁的 ' + n0(r.net1) + ' 變成 <b>' + n0(nowNet) + '</b>。畫面上方的數字已經是新的，和這頁不一樣是正常的。' : '') + '</div>'; var mk = '<div class="row" style="margin-top:12px"><button class="btn ghost" id="rmath">'; if (h.indexOf(mk) >= 0) h = h.replace(mk, nt + mk); else h += nt; } })();
   showSheet(h, true, true); save(); $('#rmath').onclick = function () { openMath(null, function () { showReport(r); }); }; $('#rnext').onclick = function () { veil.className = ''; afterMonth(); };
 }
 function afterMonth() { closeSheet(); refresh(); flow(); }
@@ -4007,8 +4008,8 @@ function showGuard(kind) {
   var S = G.state(), used = Math.round(Guard.usedSec() / 60), talk = TALK[new Date().getDate() % TALK.length];
   var head = kind === 'bed' ? '<h2>現在是睡覺時間</h2><p>島上的燈都熄了。好好睡一覺，明天的小島會更精神！</p>' : '<h2>今天的營業時間結束了</h2><p>島上的店都打烊了，大家回家休息。你的進度已經存好了，明天再來吧！</p>';
   var sum = S && S.log && S.log.length ? '<div class="card" style="text-align:left"><b>今天的小島</b><div class="sub">第 ' + Math.min(S.m + 1, G.MONTHS) + ' 個月・' + esc(G.LV_TITLES[G.level() - 1]) + '・總財產 ' + n0(G.netWorth()) + '</div><div class="sub">今天玩了 ' + used + ' 分鐘</div></div>' : '';
-  govShow('<div class="moon"></div>' + head + sum + '<div class="know" style="text-align:left"><b>和家人聊一聊</b>' + esc(talk) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="gpar">家長解鎖</button></div><div id="gmsg" class="sub" style="margin-top:8px"></div>');
-  $('#gpar').onclick = function () {
+  govShow('<div class="moon"></div>' + head + sum + '<div class="know" style="text-align:left"><b>和家人聊一聊</b>' + esc(talk) + '</div>' + (Guard.hasPin() ? '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="gpar">家長解鎖</button></div><div id="gmsg" class="sub" style="margin-top:8px"></div>' : '<div class="know" id="gnopin" style="text-align:left;margin-top:12px"><b>家長解鎖</b>家長還沒有設定密碼，所以現在沒有輸入密碼的地方，也不能延長時間（這是為了不讓小朋友自己解鎖）。請家長先在標題畫面的「家長專區」設定 4 位數密碼，之後鎖定畫面就會出現輸入框。</div><div id="gmsg" class="sub"></div>'));
+  if ($('#gpar')) $('#gpar').onclick = function () {
     if (!Guard.hasPin()) { $('#gmsg').textContent = '家長還沒有設定密碼。請家長在標題畫面的「家長專區」設定。'; return; }
     govShow('<h2>家長解鎖</h2><p class="sub">輸入家長密碼，可以再玩 15 分鐘。</p><input id="gpin" class="inp" type="password" inputmode="numeric" maxlength="4" style="width:8em;text-align:center"><div id="gmsg2" class="neg" style="min-height:1.6em"></div><div class="row" style="justify-content:center"><button class="btn coin2" id="gok">確認</button><button class="btn ghost" id="gback">返回</button></div>');
     $('#gback').onclick = function () { showGuard(kind); };

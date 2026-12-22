@@ -807,10 +807,12 @@ var Scene3D = (function () {
     return (EMC[k] = new T.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
   }
   var EMD = {};
-  function emoD(e, s) { var k = e; if (!EMD[k]) { var m0 = emoMat(e, 1); EMD[k] = new T.SpriteMaterial({ map: m0.map, transparent: true, depthTest: true }); } var sp = new T.Sprite(EMD[k]); sp.scale.set(s || 0.5, s || 0.5, 1); sp.renderOrder = 10; sp.userData.mk = 1; return sp; }
+  function emoD(e, s) { var k = e; if (!EMD[k]) { var m0 = emoMat(e, 1); EMD[k] = new T.SpriteMaterial({ map: m0.map, transparent: true, depthTest: false, sizeAttenuation: false }); } var sp = new T.Sprite(EMD[k]); sp.scale.set(s || 0.5, s || 0.5, 1); sp.renderOrder = 12; sp.userData.mk = 1; sp.userData.kind = 'dot'; return sp; }
   function emo(e, s) { var sp = new T.Sprite(emoMat(e, 1)); sp.scale.set(s || 0.5, s || 0.5, 1); sp.renderOrder = 10; return sp; }
+  /* 固定螢幕像素大小的精靈：sizeAttenuation=false 時，畫面高度 = scale.y × H ÷ (2·tan(fov/2)) 像素，與到鏡頭的距離無關，所以「像素上限」由構造保證，不靠我估算距離 */
+  function fixPx(sp, e) { sp.material = new T.SpriteMaterial({ map: sp.material.map, transparent: true, depthTest: false, sizeAttenuation: false }); sp.renderOrder = 12; sp.userData.fixed = 1; return sp; }
   function label(text, bg, fg, w, h, fs, o) {
-    o = o || {}; var c = document.createElement('canvas'); c.width = 512; c.height = 256; var sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: !!o.depth }));
+    o = o || {}; var c = document.createElement('canvas'); c.width = 512; c.height = 256; var sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: !!o.depth && !o.fix, sizeAttenuation: !o.fix }));
     sp.userData.cv = c; sp.scale.set(w || 1, h || 0.5, 1); sp.renderOrder = 9; relabel(sp, text, bg, fg, fs); return sp;
   }
   function relabel(sp, text, bg, fg, fs) {
@@ -894,10 +896,11 @@ var Scene3D = (function () {
     if (t === 'athlete') { cyl(P.armL, 0.035, 0.035, 0.2, 0x6ec6ff, 0, -0.5, 0.0, false, 8); }
     if (t === 'foodie') { box(P.armR, 0.2, 0.14, 0.12, 0x2a2a2a, 0, -0.52, 0.06, true); sph(P.armR, 0.05, 0x9fd3ee, 0, -0.52, 0.13, false); }
     if (t === 'critic') { box(P.armR, 0.26, 0.34, 0.03, 0xffffff, 0, -0.5, 0.08, true); box(P.armR, 0.2, 0.02, 0.035, 0x888888, 0, -0.42, 0.1, false); }
-    if (c.rt) { var RE = { lemon: '🍋', sugar: '🍬', ice: '🧊', water: '💧', orange: '🍊' }, rl = label(RE[c.rt[0]] + ' : ' + RE[c.rt[1]] + '＝' + c.rt[2] + ' : ' + c.rt[3], 'rgba(255,248,214,.97)', '#7a3b00', 1.16, 0.31, 84); rl.userData.mk = 1; rl.userData.base = [1.16, 0.31]; rl.material.depthTest = true; rl.position.set(0, 3.1, 0); g.add(rl); g.userData.rl = rl; }
+    if (c.rt) { var RE = { lemon: '🍋', sugar: '🍬', ice: '🧊', water: '💧', orange: '🍊' }, rl = label(RE[c.rt[0]] + ' : ' + RE[c.rt[1]] + '＝' + c.rt[2] + ' : ' + c.rt[3], 'rgba(255,248,214,.97)', '#7a3b00', 1.16, 0.31, 84, { fix: 1 }); rl.userData.mk = 1; rl.userData.kind = 'rl'; rl.position.set(0, 3.1, 0); g.add(rl); g.userData.rl = rl; }
     if (umbrella) { var um = grp(g, 0, 0, 0); cyl(um, 0.012, 0.012, 1.2, 0x555555, 0.28, 1.45, 0, false, 5); var cn = add(um, geo('cone', 0.62, 0.3, 12), lam(pick([0xef5b4b, 0x4f7cf0, 0x34a86b, 0xffc83d])), 0.28, 2.1, 0, true); g.userData.um = um; }
     var pc = [0, 0xef5b4b, 0xffc83d, 0x34a86b][c.pa];
-    var dot = emoD(['', '😤', '🙂', '😌'][c.pa], 0.34); dot.userData.base = 0.34; dot.position.set(0, 2.3, 0); g.add(dot); g.userData.dot = dot;
+    var dot = emoD(['', '😤', '🙂', '😌'][c.pa], 0.34); dot.position.set(0, 2.3, 0); g.add(dot); g.userData.dot = dot;
+    var nm = label(String(i + 1), 'rgba(52,64,72,.88)', '#fff', 0.62, 0.31, 170, { fix: 1 }); nm.userData.mk = 1; nm.userData.kind = 'num'; nm.position.set(0, 2.72, 0); g.add(nm); g.userData.num = nm;
     g.userData.cust = c; g.userData.ci = i; g.userData.t = Math.random() * 6; g.userData.speed = (t === 'kid' ? 2.7 : t === 'elder' ? 1.7 : t === 'athlete' ? 3.3 : 2.4);
     g.traverse(function (m) { m.userData.ci = i; });
     return g;
@@ -1265,8 +1268,8 @@ var Scene3D = (function () {
     buildNeighbours();
     lantern(G.root, -5.4, 6.4); lantern(G.root, 5.6, 6.4);
     // 長椅與盆栽
-    sbox(G.root, 1.7, 0.1, 0.5, 0x9c6a38, 6.1, 0.5, 5.9, true); sbox(G.root, 1.7, 0.5, 0.08, 0x9c6a38, 6.1, 0.8, 5.66, true); sbox(G.root, 0.1, 0.5, 0.45, 0x555555, 5.4, 0.25, 5.9, true); sbox(G.root, 0.1, 0.5, 0.45, 0x555555, 6.8, 0.25, 5.9, true);
-    scyl(G.root, 0.28, 0.24, 0.8, 0x3f8f5a, -7.4, 0.45, 5.6, true, 10);
+    G.edgeObs = []; var bench = grp(G.root, 6.1, 0, 5.9); sbox(bench, 1.7, 0.1, 0.5, 0x9c6a38, 0, 0.5, 0, true); sbox(bench, 1.7, 0.5, 0.08, 0x9c6a38, 0, 0.8, -0.24, true); sbox(bench, 0.1, 0.5, 0.45, 0x555555, -0.7, 0.25, 0, true); sbox(bench, 0.1, 0.5, 0.45, 0x555555, 0.7, 0.25, 0, true); bench.userData.bx = 6.1; bench.userData.hw = 0.95; G.edgeObs.push(bench);
+    var pot = grp(G.root, -7.4, 0, 5.6); scyl(pot, 0.28, 0.24, 0.8, 0x3f8f5a, 0, 0.45, 0, true, 10); pot.userData.bx = -7.4; pot.userData.hw = 0.35; G.edgeObs.push(pot);
     // 遠方小島、帆船、海鷗
     [[-100, -150, 7.5], [95, -160, 8.5], [-20, -215, 9.5]].forEach(function (q, i) { var fi = grp(SC, q[0], 0, q[1]); scyl(fi, q[2], q[2] + 1.1, 1.6, 0xF2E2A8, 0, -0.1, 0, false, 18); scyl(fi, q[2] - 1, q[2] - 0.6, 0.8, SEAP[0].grass, 0, 0.6, 0, false, 18); palm(fi, 0.8, 0.4, 1.5, 0.12, i); palm(fi, -1.6, -0.6, 1.2, -0.1, i + 2); G.hills.push(fi); });
     G.sail = grp(SC, -120, -0.9, -96); sbox(G.sail, 2.6, 0.5, 0.9, 0xFFFFFF, 0, 0.25, 0, false); sbox(G.sail, 2.7, 0.14, 0.95, 0xEF5B4B, 0, 0.5, 0, false); scyl(G.sail, 0.04, 0.04, 2.6, 0x8A5A34, 0, 1.7, 0, false, 5); var sl = scone(G.sail, 0.9, 2.0, 3, 0xFFFFFF, 0.1, 1.6, 0, false); sl.scale.z = 0.08; sl.rotation.y = 0; var sl2 = scone(G.sail, 0.6, 1.5, 3, 0xFFC83D, -0.6, 1.33, 0, false); sl2.scale.z = 0.08;
@@ -1361,6 +1364,7 @@ var Scene3D = (function () {
     sph(st, 0.0, 0xffffff, 0, 0, 0, false); cyl(st, 0.16, 0.12, 0.2, 0xd9644f, 2.35, 0.1, 0.9, true, 10); sph(st, 0.2, 0x4fa86a, 2.35, 0.34, 0.9, true); sph(st, 0.07, 0xff8ab0, 2.4, 0.51, 0.92, false); sph(st, 0.07, 0xffe45e, 2.3, 0.47, 0.85, false); blob(G.root, 2.35, 0.9, 0.35, 0.3, 0.22);
   }
   function drawBoard(price, rec) {
+    G.boardShown = price;
     var c = G.boardC, x = c.getContext('2d'), w = 512, h = 256;
     x.fillStyle = '#2f4a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 3; for (var i = 0; i < 6; i++) { x.beginPath(); x.moveTo(20, 40 + i * 38); x.lineTo(w - 20, 44 + i * 38); x.stroke(); }
     x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '800 52px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; x.fillText('今日特調', 28, 52);
@@ -1494,9 +1498,9 @@ var Scene3D = (function () {
     if (ev === 'fair') {
       var bc = [0xef5b4b, 0xffd34d, 0x4f7cf0, 0x34a86b, 0xff8ab0, 0xc58cff]; G.balloons = [];
       for (var i = 0; i < 12; i++) { var x = -7 + i * 1.25, y = 3.2 + (i % 3) * 0.7, z = 3.2 + (i % 2) * 1.6, b = grp(e, x, y, z); var bs = sph(b, 0.36, bc[i % 6], 0, 0, 0, true); bs.scale.y = 1.2; cyl(b, 0.008, 0.008, y - 0.3, 0xaaaaaa, 0, -(y - 0.3) / 2 - 0.4, 0, false, 4); b.userData.ph = i; G.balloons.push(b); }
-      for (var f = 0; f < 18; f++) { var fx_ = -8 + f * 0.95, fy = 4.6 - Math.sin(f / 17 * Math.PI) * 0.6; var fl = box(e, 0.3, 0.34, 0.02, bc[f % 6], fx_, fy, 1.4, false); fl.rotation.z = Math.PI / 4; }
+      for (var f = 0; f < 18; f++) { var fx_ = (-8 + f * 0.95) * 0.72, fy = 4.6 - Math.sin(f / 17 * Math.PI) * 0.6; var fl = box(e, 0.3, 0.34, 0.02, bc[f % 6], fx_, fy, 1.4, false); fl.rotation.z = Math.PI / 4; }
     }
-    if (ev === 'fest') { var lc = [0xef5b4b, 0xffd34d]; G.balloons = []; for (var li = 0; li < 17; li++) { var lx = -8 + li * 1.0, ly = 4.6 - Math.sin(li / 16 * Math.PI) * 0.7, ln = grp(e, lx, ly, 2.4); var ls = sph(ln, 0.3, lc[li % 2], 0, 0, 0, false); ls.material = bas(lc[li % 2]); ls.scale.y = 1.15; box(ln, 0.05, 0.16, 0.05, 0xffd34d, 0, 0.36, 0, false); box(ln, 0.04, 0.4, 0.04, lc[li % 2], 0, -0.5, 0, false); ln.userData.ph = li; G.balloons.push(ln); } }
+    if (ev === 'fest') { var lc = [0xef5b4b, 0xffd34d]; G.balloons = []; for (var li = 0; li < 17; li++) { var lx = (-8 + li * 1.0) * 0.72, ly = 4.6 - Math.sin(li / 16 * Math.PI) * 0.7, ln = grp(e, lx, ly, 2.4); var ls = sph(ln, 0.3, lc[li % 2], 0, 0, 0, false); ls.material = bas(lc[li % 2]); ls.scale.y = 1.15; box(ln, 0.05, 0.16, 0.05, 0xffd34d, 0, 0.36, 0, false); box(ln, 0.04, 0.4, 0.04, lc[li % 2], 0, -0.5, 0, false); ln.userData.ph = li; G.balloons.push(ln); } }
     if (ev === 'road') { for (var j = 0; j < 5; j++) { var cn = grp(e, -5.4 + j * 0.9, 0, 7.1); add(cn, geo('cone', 0.26, 0.75, 10), lam(0xff7a1a), 0, 0.42, 0, true); cyl(cn, 0.24, 0.24, 0.06, 0xffffff, 0, 0.36, 0, false, 10); cyl(cn, 0.3, 0.3, 0.05, 0x333333, 0, 0.04, 0, false, 10); } box(e, 3.2, 0.35, 0.08, 0xffd34d, -3.5, 0.85, 7.4, true); box(e, 3.2, 0.12, 0.09, 0x222222, -3.5, 0.85, 7.4, false); }
     if (ev === 'rival') { var r = grp(e, -8.8, 0.06, 1.2); box(r, 3, 1, 1.1, 0x4f7cf0, 0, 0.5, 0, true); for (var s = 0; s < 6; s++) box(r, 0.5, 0.08, 1.8, s % 2 ? 0xffffff : 0x2d8fd5, -1.25 + s * 0.5, 2.25, 0.1, true); [[-1.4, -0.5], [1.4, -0.5], [-1.4, 0.5], [1.4, 0.5]].forEach(function (p) { cyl(r, 0.05, 0.05, 2.25, 0x666666, p[0], 1.1, p[1], true, 6); }); var rs = emo('🏪', 0.9); rs.position.set(0, 3.0, 0); r.add(rs); var rp = person2(r, { shirt: 0x2d8fd5, hat: 'cap', hatC: 0x2d8fd5, apron: true }); rp.position.set(0, 0.05, -0.2); }
     if (ev === 'inspect') { var ip = person2(e, { shirt: 0x777f88, pants: 0x333a44, hat: 'cap', hatC: 0x333a44, glasses: true, tie: true }); ip.position.set(3.9, 0.06, 1.3); ip.rotation.y = -0.5; ip.userData.P.face.material = faceMat('think'); box(ip.userData.P.armR, 0.3, 0.38, 0.03, 0xffffff, 0.05, -0.45, 0.12, false); var mg = emo('🔍', 0.45); mg.position.set(0, 2.1, 0); ip.add(mg); G.inspector = ip; }
@@ -1526,9 +1530,9 @@ var Scene3D = (function () {
     P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.8; if (!u.hold) P.armR.rotation.x = sw * 0.8; P.body.position.y = 0.55 + (moving ? Math.abs(Math.sin(u.t)) * 0.04 : Math.sin(u.t) * 0.008);
   }
   function react(g, emoji, face, big) {
-    var s = emo(emoji, big ? 0.7 : 0.55); s.position.set(g.position.x, 2.5 * g.scale.y + 0.3, g.position.z); s.userData.fx = 'react'; s.userData.ci = g.userData.ci; G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.5, vy: 0.9, sx: 1, follow: g }); if (face) g.userData.P.face.material = faceMat(face);
+    var s = fixPx(emo(emoji, 0.5)); s.position.set(g.position.x, (g.userData.top || 1.75) * g.scale.y + 0.6, g.position.z); s.userData.fx = 'react'; s.userData.ci = g.userData.ci; G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.5, vy: 0.3, sx: 1, follow: g, px: big ? [44, 44] : [36, 36], upPx: 44, own: 1 }); if (face) g.userData.P.face.material = faceMat(face);
   }
-  function coinPop(x, z, txt, y0) { var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 0.8, 0.34, 110); var px = Math.max(-4, Math.min(4, x)); s.position.set(px, y0 || 2.4, z); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.2, vy: 0.7, sx: 1 }); for (var i = 0; i < 3; i++) { var sp = emo('✨', 0.22); sp.position.set(px + rnd(-0.4, 0.4), (y0 || 2.4) - 0.2 + rnd(0, 0.4), z); G.fxg.add(sp); fx.push({ sp: sp, t: 0, dur: 0.8, vy: rnd(0.3, 0.8), sx: 1 }); } }
+  function coinPop(x, z, txt, y0, who) { var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 0.8, 0.4, 110, { fix: 1 }); s.userData.fx = 'coin'; s.userData.ci = who ? who.userData.ci : null; s.position.set(Math.max(-4, Math.min(4, x)), y0 || 2.4, z); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.2, vy: 0.3, sx: 1, px: [56, 28], upPx: 70, follow: who || null, own: 1 }); }
   function clearFx() { fx.forEach(function (e) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material && e.sp.material.dispose && e.own) e.sp.material.dispose(); }); fx.length = 0; if (G.fxg) while (G.fxg.children.length) G.fxg.remove(G.fxg.children[0]); }
   function emit(k) { try { onEvent && onEvent(k); } catch (e) { } }
   function playWave(results, price) {
@@ -1542,9 +1546,15 @@ var Scene3D = (function () {
   /* 頭上標記（心情、比例提示、優先編號）：固定在頭頂；不受客人縮放影響；離鏡頭太近時縮小，最大畫面尺寸有上限 */
   /* 螢幕像素上限：把「世界尺寸 h」換成畫面像素，限制在 lo~hi 之間，回傳縮放倍率（標記、飄字用，避免近處巨大、遠處看不見） */
   function pxf(d, h, lo, hi) { var H = (rd && rd.domElement && rd.domElement.clientHeight) || window.innerHeight || 700, tn = Math.tan(CAM.fov * Math.PI / 360), px = h * H / (2 * Math.max(0.5, d) * tn); return px > hi ? hi / px : (px < lo ? lo / px : 1); }
-  function topOf(g) { try { var b = new T.Box3(), any = false; g.updateMatrixWorld(true); g.traverse(function (o) { if (o.isMesh && !o.isSprite) { var bb = new T.Box3().setFromObject(o); if (!bb.isEmpty()) { b.union(bb); any = true; } } }); return any ? Math.max(1.3, (b.max.y - b.min.y) / (g.scale.y || 1)) : 1.75; } catch (e) { return 1.75; } }
+  /* 1 像素 = 多少「sizeAttenuation=false 的 scale 單位」（也就是 2·tan(fov/2) ÷ 畫面高度） */
+  function pxU() { var H = (rd && rd.domElement && rd.domElement.clientHeight) || window.innerHeight || 700; return 2 * Math.tan(CAM.fov * Math.PI / 360) / H; }
+  /* 1 像素在距離 d 處 = 多少世界單位（用來把「頭頂上方幾像素」換成世界高度） */
+  function wpp(d) { return pxU() * Math.max(0.5, d); }
+  function topOf(g) { try { var b = new T.Box3(), any = false; g.updateMatrixWorld(true); g.traverse(function (o) { if (o.isMesh && !o.isSprite && !o.userData.noTop) { var bb = new T.Box3().setFromObject(o); if (!bb.isEmpty()) { b.union(bb); any = true; } } }); return any ? Math.max(1.3, (b.max.y - g.position.y) / (g.scale.y || 1)) : 1.75; } catch (e) { return 1.75; } }
   var markAcc = 0;
-  /* 每一幀把編號、心情、比例標籤重新貼到客人頭頂；尺寸依「到鏡頭距離」計算，上限＝原尺寸；離開的客人一律清掉；沒有主人的標記一律移除 */
+  var _p3 = null;
+  function ndcOf(x, y, z) { try { _p3 = _p3 || new T.Vector3(); _p3.set(x, y, z); if (!_p3.project) return null; _p3.project(CAM); return _p3; } catch (e) { return null; } }
+  /* 每一幀把編號、心情、比例標籤重新貼到客人頭頂；尺寸一律用「畫面像素」（sizeAttenuation=false，由構造保證不會超過上限）；離開的客人一律清掉；沒有主人的標記一律移除 */
   function updateMarks(dt) {
     if (!G.cg) return;
     cust.forEach(function (g) { placeMarks(g); });
@@ -1554,15 +1564,27 @@ var Scene3D = (function () {
     G.cg.traverse(function (o) { if (o.userData && o.userData.mk && o.isSprite) { var p = o.parent, ok = false; while (p && p !== G.cg) { if (p.userData && p.userData.cust && cust.indexOf(p) >= 0) { ok = true; break; } p = p.parent; } if (!ok) orphan.push(o); } });
     orphan.forEach(function (o) { if (o.parent) o.parent.remove(o); if (o.material && o.userData.cv) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
-  /* 標記位置：以「這個客人頭頂的實際高度」為基準往上疊（編號最近、心情點在右上、比例標籤最上），尺寸以螢幕像素為準（不會巨大、也不會小到看不見） */
+  var MKPX = { num: [48, 24], dot: [30, 30], rl: [92, 24] };   // 各標記的螢幕像素大小（寬×高），固定值＝上限
+  /* 標記位置：以「這個客人頭頂的實際高度」為基準，往上「幾個像素」疊（編號在頭頂正上方，心情點在編號右邊，比例標籤在最上），不論離鏡頭遠近間距都一樣 */
   function placeMarks(g) {
-    var u = g.userData, sy = g.scale.y || 1; if (u.top == null) u.top = topOf(g);
-    var d = CAM ? CAM.position.distanceTo(g.position) : 10, top = u.top;
-    function put(sp, x, y, base, hi) { if (!sp) return; var f = CAM ? pxf(d, base[1], 18, hi) : 1; sp.position.set(x / sy, y / sy + (0), 0); sp.scale.set(base[0] * f / sy, base[1] * f / sy, 1); sp.userData.px = Math.round(base[1] * f * (rd && rd.domElement ? rd.domElement.clientHeight : 700) / (2 * Math.max(0.5, d) * Math.tan(CAM.fov * Math.PI / 360))); }
-    var ty = top * sy;
-    if (u.num) put(u.num, 0, ty + 0.3, [0.62, 0.46], 38);
-    if (u.dot) { var bs = u.dot.userData.base; put(u.dot, u.num ? 0.42 : 0, ty + (u.num ? 0.3 : 0.26) + Math.sin(clock * 3 + u.ci) * 0.03, [bs, bs], 40); }
-    if (u.rl) { var rb = u.rl.userData.base; put(u.rl, 0, ty + (u.num ? 0.82 : 0.62), rb, 30); }
+    var u = g.userData, sy = g.scale.y || 1; if (u.top == null) u.top = topOf(g); if (!CAM) return;
+    var d = CAM.position.distanceTo(g.position), top = u.top, k = pxU(), w = wpp(d), ty = top * sy;
+    var ry = g.rotation.y || 0, e = CAM.matrixWorld && CAM.matrixWorld.elements, rx = e ? e[0] : 1, rz = e ? e[2] : 0;
+    var lx = (rx * Math.cos(ry) - rz * Math.sin(ry)) / sy, lz = (rx * Math.sin(ry) + rz * Math.cos(ry)) / sy;   // 鏡頭「右邊」換算到客人自己的座標，轉身也不會左右對調
+    function put(sp, key, offRightPx, offUpPx) {
+      if (!sp) return; var px = MKPX[key];
+      sp.scale.set(px[0] * k / sy, px[1] * k / sy, 1);
+      sp.position.set(lx * offRightPx * w, (ty + 0.14 + offUpPx * w) / sy, lz * offRightPx * w);
+      sp.userData.px = px[1]; sp.userData.pxW = px[0];
+    }
+    put(u.num, 'num', 0, 12);
+    put(u.dot, 'dot', 40, 12 + Math.sin(clock * 3 + u.ci) * 1.2);
+    put(u.rl, 'rl', 0, 12 + 12 + 6 + 12);
+    // 畫面邊界：標記不在畫面內（隊伍還在走進來、或離邊緣太近）就先不顯示，避免被切一半
+    var hp = ndcOf(g.position.x, g.position.y + ty, g.position.z), live = !!u.live;
+    var inView = !hp || (hp.z < 1 && Math.abs(hp.x) < 0.9 && hp.y > -0.9 && hp.y < 0.92);
+    u.inView = inView;
+    [u.num, u.dot, u.rl].forEach(function (m) { if (m) m.visible = live && inView; });
   }
   function killMark(g, k) { var m = g.userData[k]; if (!m) return; g.remove(m); if (m.material && m.material.map && m.userData.cv) { m.material.map.dispose(); m.material.dispose(); } g.userData[k] = null; }
   function clearMarks(g) { killMark(g, 'num'); killMark(g, 'dot'); killMark(g, 'rl'); }
@@ -1578,7 +1600,7 @@ var Scene3D = (function () {
     } else if (u.state === 'resolve') {
       u.rdelay -= dt; walkAnim(g, false, dt); if (u.rdelay > 0) return;
       var r = u.res; u.state = 'react'; u.rt = 0;
-      if (r === 'ok') { react(g, '😋', 'happy'); coinPop(g.position.x, g.position.z, '+$' + (u.price || ''), (u.top || 1.75) * (g.scale.y || 1) + 0.95); u.cup = grp(P.armR, 0, -0.43, 0.08); cyl(u.cup, 0.07, 0.055, 0.17, 0xffffff, 0, 0.05, 0, false, 10); cyl(u.cup, 0.06, 0.06, 0.12, 0xffe45e, 0, 0.07, 0, false, 10); P.armR.rotation.x = -1.1; u.hold = true; G.me.userData.armUp = 0.6; emit('ok'); }
+      if (r === 'ok') { react(g, '😋', 'happy'); coinPop(g.position.x, g.position.z, '+$' + (u.price || ''), (u.top || 1.75) * (g.scale.y || 1) + 0.95, g); u.cup = grp(P.armR, 0, -0.43, 0.08); cyl(u.cup, 0.07, 0.055, 0.17, 0xffffff, 0, 0.05, 0, false, 10); cyl(u.cup, 0.06, 0.06, 0.12, 0xffe45e, 0, 0.07, 0, false, 10); P.armR.rotation.x = -1.1; u.hold = true; G.me.userData.armUp = 0.6; emit('ok'); }
       else if (r === 'no') { react(g, '🤔', 'think'); emit('no'); }
       else if (r === 'to') { react(g, '💢', 'angry', true); emit('bad'); }
       else if (r === 'so') { react(g, '😢', 'sad'); emit('bad'); }
@@ -1597,7 +1619,7 @@ var Scene3D = (function () {
       var dn = moveTo(g, q[0], q[1], dt, u.speed); walkAnim(g, true, dt, u.speed / 2.1); if (dn) u.path.shift();
     }
     var live = (u.state === 'wait' || u.state === 'arrive') && !(u.delay > 0 && u.state === 'arrive');
-    if (u.dot) u.dot.visible = live; if (u.rl) u.rl.visible = live; if (u.num) u.num.visible = live;
+    u.live = live;
     placeMarks(g);
   }
   function addRings() {
@@ -1605,8 +1627,7 @@ var Scene3D = (function () {
   }
   function setSel(arr) {
     sel = arr.slice(); cust.forEach(function (g, i) {
-      killMark(g, 'num');
-      var p = sel.indexOf(i); if (p >= 0) { var n = label(String(p + 1), '#34A86B', '#fff', 0.62, 0.46, 150, { depth: true }); n.userData.mk = 1; n.position.set(0, 2.72, 0); g.add(n); g.userData.num = n; placeMarks(g); }
+      var p = sel.indexOf(i), n = g.userData.num; if (n) { if (p >= 0) relabel(n, '先' + (p + 1), '#34A86B', '#fff', 140); else relabel(n, String(i + 1), 'rgba(52,64,72,.88)', '#fff', 170); } placeMarks(g);
     });
   }
 
@@ -1669,7 +1690,7 @@ var Scene3D = (function () {
     var w = S.wx[S.day]; if (w !== WX) { WX = w; slot = slotOf(S); setTarget(); }
     var sl = slotOf(S); if (sl !== slot) { slot = sl; setTarget(); }
     if (S.day !== curDay) { curDay = S.day; intro = 0; G.festName = window.Lemon && S.cfg ? Lemon.evName(S, S.day) : ''; var evk = S.day + ':' + S.ev[S.day]; G.evk = evk; setEvent(S.ev[S.day]); }
-    var preSvc = /^[cbrp]$/.test(S.ph); if (S.ph !== 's' && fx.length) clearFx(); if (!preSvc) G.draftPrice = null; var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var sig = shownP + '|' + JSON.stringify(S.rec || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, S.rec); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
+    var preSvc = /^[cbrp]$/.test(S.ph); if (S.ph !== 's' && fx.length) clearFx(); if (preSvc && pendSpawn) pendSpawn = null; if (preSvc && (cust.length || leaving.length)) { cust.concat(leaving).forEach(function (g) { clearMarks(g); if (g.parent) g.parent.remove(g); }); cust = []; leaving = []; sel = []; }   /* 換日／進貨之後，上一天的隊伍和還在走的客人一律清掉 */ if (!preSvc) G.draftPrice = null; var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var sig = shownP + '|' + JSON.stringify(S.rec || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, S.rec); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
     relabel(G.hyg, S.hyg >= 60 ? '🙂' : S.hyg >= 40 ? '😐' : '🤢', null, '#000', 160);
     G.me.userData.P.face.material = faceMat(S.hyg >= 40 ? 'happy' : 'sad');
     G.jars.forEach(function (j) { var h = Math.max(0.01, Math.min(0.3, (S.stock[j.k] || 0) / 60 * 0.3)); j.fill.scale.y = h; j.fill.position.y = 1.0 + h / 2 + 0.005; j.fill.visible = (S.stock[j.k] || 0) > 0; });
@@ -1728,13 +1749,23 @@ var Scene3D = (function () {
       for (var i3 = leaving.length - 1; i3 >= 0; i3--) stepCust(leaving[i3], dt, i3, leaving);
       if (cust.length && cust.some(function (g) { return !g.userData.ring; })) addRings();
       updateMarks(dt);
+      // 畫面邊緣：長椅、盆栽、活動橫幅不准被切掉；超出就往畫面內挪（以畫面座標判斷，桌面與手機寬度都一樣）
+      if (CAM && G.edgeObs) G.edgeObs.forEach(function (o) { o.position.x = o.userData.bx; var q = ndcOf(o.position.x, 0.5, o.position.z); if (!q || q.z >= 1) return; var half = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(o.position)), lim = 0.86 - o.userData.hw / half; if (q.x > lim) o.position.x -= (q.x - lim) * half; else if (q.x < -lim) o.position.x += (-lim - q.x) * half; });
+      if (CAM && G.evLbl && G.evLbl.visible) { G.evLbl.position.x = 3.4; var ql = ndcOf(3.4, G.evLbl.position.y, G.evLbl.position.z); if (ql && ql.z < 1) { var hl = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(G.evLbl.position)), ll = 0.92 - 1.45 / hl; if (ql.x > ll) G.evLbl.position.x -= (ql.x - ll) * hl; else if (ql.x < -ll) G.evLbl.position.x += (-ll - ql.x) * hl; } }
       for (var f = fx.length - 1; f >= 0; f--) {
         var e = fx[f]; e.t += dt; var k = e.t / e.dur;
+        if (k >= 1 || (e.follow && !e.follow.parent)) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material.dispose && e.own) e.sp.material.dispose(); fx.splice(f, 1); continue; }
+        if (e.px) {   // 固定像素大小、貼著客人頭頂（只往上浮一小段），不會飄到空中
+          var fg = e.follow, kk2 = CAM ? pxU() : 0.002, dd2 = CAM ? CAM.position.distanceTo(e.sp.position) : 10;
+          if (fg) { var tp = (fg.userData.top || 1.75) * (fg.scale.y || 1); e.sp.position.set(fg.position.x, fg.position.y + tp + 0.14 + (e.upPx || 40) * wpp(dd2) + Math.min(0.5, e.vy * e.t * 0.8), fg.position.z); }
+          e.sp.scale.set(e.px[0] * kk2, e.px[1] * kk2, 1); e.sp.userData.px = e.px[1];
+          e.sp.material.opacity = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
+          var hp2 = CAM ? ndcOf(e.sp.position.x, e.sp.position.y, e.sp.position.z) : null; e.sp.visible = !hp2 || (hp2.z < 1 && Math.abs(hp2.x) < 0.92 && hp2.y > -0.92 && hp2.y < 0.95);
+          continue;
+        }
         if (e.follow && e.follow.parent) { e.sp.position.x = e.follow.position.x; e.sp.position.z = e.follow.position.z; }
         if (!e.own) { e.own = true; e.sp.material = e.sp.material.clone(); e.b = [e.sp.scale.x, e.sp.scale.y]; }
-        if (k >= 1) { G.fxg.remove(e.sp); if (e.sp.material.dispose) e.sp.material.dispose(); fx.splice(f, 1); continue; }
         e.sp.position.y += dt * e.vy; e.sp.material.opacity = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
-        var fd = pxf(CAM.position.distanceTo(e.sp.position), e.b[1], 14, e.sp.userData.cv ? 42 : 38); e.sp.scale.set(e.b[0] * fd, e.b[1] * fd, 1);
       }
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); if (zoom > 1.05) G.bigZ = 1; else if (G.bigZ) { G.bigZ = 0; G.resetV = 1; } if (G.resetV && !drag) { var tw = Math.PI * 2, wr = Math.round(yaw / tw) * tw; yaw -= wr; yawT = 0; G.resetV = 2; } if (G.resetV === 2 && !drag) { pitch += (0 - pitch) * Math.min(1, dt * 4); if (Math.abs(pitch) < 0.01) { pitch = 0; G.resetV = 0; } } yaw += (yawT - yaw) * Math.min(1, dt * 6);
@@ -1784,10 +1815,10 @@ var Scene3D = (function () {
   function markState() {
     function inf(g) { var u = g.userData; return { state: u.state, dot: !!u.dot, dotVis: u.dot ? u.dot.visible : null, num: !!u.num, ly: u.dot ? +u.dot.position.y.toFixed(2) : null, ny: u.num ? +u.num.position.y.toFixed(2) : null, parentIsCust: (u.dot ? u.dot.parent === g : true) && (u.num ? u.num.parent === g : true), sc: g.scale.y }; }
     var allMk = 0; if (G.cg) G.cg.traverse(function (o) { if (o.userData && o.userData.mk) allMk++; });
-    return { cust: cust.map(inf), leaving: leaving.map(inf), sel: sel.slice(), fx: fx.length, fxg: G.fxg ? G.fxg.children.length : 0, allMk: allMk, custCount: G.cg ? G.cg.children.length : 0 };
+    return { boardShown: G.boardShown, draftPrice: G.draftPrice, cust: cust.map(inf), leaving: leaving.map(inf), sel: sel.slice(), fx: fx.length, fxg: G.fxg ? G.fxg.children.length : 0, allMk: allMk, custCount: G.cg ? G.cg.children.length : 0 };
   }
   function setDraftPrice(p) { if (!ok || !G.boardM) return; if (G.draftPrice === p) return; G.draftPrice = p; var S0 = G.lastS; if (S0 && /^[cbrp]$/.test(S0.ph)) { var sg = p + '|' + JSON.stringify(S0.rec || {}); if (sg !== curSig.board) { curSig.board = sg; drawBoard(p, S0.rec); } } }
-  function diagHandles() { return { named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
+  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
   return { setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
 </script><script>/* 檸檬水攤：介面（底部面板＋3D 舞台）。規則全在 Lemon 引擎，這裡只負責顯示與操作。 */
@@ -2319,8 +2350,8 @@ var Scene3D = (function () {
   function govHide() { var v = $('#gov'); v.hidden = true; v.innerHTML = ''; }
   function showGuard(kind) {
     var used = Math.round(Guard.usedSec() / 60);
-    govShow('<b>' + (kind === 'bed' ? '🌙 該睡覺了' : '⏰ 今天玩夠了') + '</b><p>' + (kind === 'bed' ? '現在是休息時間，明天再來玩吧！' : '今天已經玩了 ' + used + ' 分鐘，明天再繼續。') + '</p><div class="sm" id="gmsg"></div><div class="row"><input id="gpin" type="password" inputmode="numeric" maxlength="4" placeholder="家長密碼"><button id="gok">家長延長 15 分鐘</button></div><div class="warn" id="gmsg2" hidden></div>');
-    $('#gok').onclick = async function () {
+    govShow('<b>' + (kind === 'bed' ? '🌙 該睡覺了' : '⏰ 今天玩夠了') + '</b><p>' + (kind === 'bed' ? '現在是休息時間，明天再來玩吧！' : '今天已經玩了 ' + used + ' 分鐘，明天再繼續。') + '</p><div class="sm" id="gmsg"></div>' + (Guard.hasPin() ? '<div class="row"><input id="gpin" type="password" inputmode="numeric" maxlength="4" placeholder="家長密碼"><button id="gok">家長延長 15 分鐘</button></div><div class="warn" id="gmsg2" hidden></div>' : '<div class="tip" id="gnopin"><b>家長解鎖</b>：家長還沒有設定密碼，所以這裡沒有輸入框，也不能延長時間（避免小朋友自己解鎖）。請家長先在標題畫面的「家長專區」設定 4 位數密碼，之後這裡就會出現輸入框。</div>'));
+    if ($('#gok')) $('#gok').onclick = async function () {
       if (!Guard.hasPin()) { $('#gmsg').textContent = '家長還沒設定密碼。請家長到「家長專區」設定。'; return; }
       if (await Guard.checkPin($('#gpin').value)) { if (kind === 'bed') Guard.bedOverride = Date.now() + 15 * 60000; else Guard.extend(15); govHide(); }
       else { var m = $('#gmsg2'); m.hidden = false; m.textContent = '密碼不對。'; }
@@ -2413,7 +2444,7 @@ var Scene3D = (function () {
     else if (ev === 'minute') { if (Cloud.loggedIn()) Cloud.pushPlay(Guard.today(), Guard.usedSec()); }
   };
 
-  window.LemonUI = { render: render, begin: begin, pick: pick, get meta() { return meta; }, set meta(v) { meta = L.metaFix(v); }, saveMeta: saveMeta, get S() { return S; }, get log() { return log; }, get flat() { return flat; } };
+  window.LemonUI = { get price() { return price; }, render: render, begin: begin, pick: pick, get meta() { return meta; }, set meta(v) { meta = L.metaFix(v); }, saveMeta: saveMeta, get S() { return S; }, get log() { return log; }, get flat() { return flat; } };
   // 3D 舞台：失敗就自動改平面模式
   try { flat = !(window.Scene3D && Scene3D.init($('#stage'), pick, function (k) { Sfx.play(k); })); } catch (e) { flat = true; }
   document.body.classList.toggle('flat', flat);
