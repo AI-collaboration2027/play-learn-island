@@ -218,9 +218,26 @@
     } catch (e) { r.error = String(e && e.message || e); }
     return r;
   }
+  /* 標記有沒有被別的東西蓋住：(1) 其他精靈（圖示、文字牌）在畫面上的矩形跟這個標記重疊，而且渲染順序不比它低；(2) 這個點上最上層的網頁元素不是 3D 畫布（例如面板、選單蓋住） */
+  function spriteRect(sp, rc) {
+    var cam = cap.camera, T = window.THREE, w = new T.Vector3(); sp.getWorldPosition(w); var p = w.clone().project(cam); if (!(p.z < 1)) return null;
+    var cx = rc.left + (p.x * 0.5 + 0.5) * rc.width, cy = rc.top + (-p.y * 0.5 + 0.5) * rc.height, H = rc.height, tn = Math.tan(cam.fov * Math.PI / 360), sc = sp.scale, fixed = sp.material && sp.material.sizeAttenuation === false, pw, ph;
+    if (fixed) { ph = sc.y * H / (2 * tn); pw = sc.x * H / (2 * tn); } else { var d = w.distanceTo(cam.position); ph = sc.y * H / (2 * d * tn); pw = sc.x * H / (2 * d * tn); }
+    return { l: cx - pw / 2, r: cx + pw / 2, t: cy - ph / 2, b: cy + ph / 2 };
+  }
+  function coveredBy(m, r) {
+    try {
+      var cv = cap.dom || $('canvas'), rc = cv.getBoundingClientRect(), mine = spriteRect(m, rc); if (!mine) return null;
+      var hits = []; cap.scene.traverse(function (o) { if (o === m || !o.isSprite || !chainVisible(o) || (o.material && o.material.opacity === 0)) return; if ((o.renderOrder || 0) < (m.renderOrder || 0)) return; var q = spriteRect(o, rc); if (!q) return; var ox = Math.min(mine.r, q.r) - Math.max(mine.l, q.l), oy = Math.min(mine.b, q.b) - Math.max(mine.t, q.t); if (ox > 4 && oy > 4 && ox * oy > 0.25 * (mine.r - mine.l) * (mine.b - mine.t)) hits.push((o.userData.kind || o.userData.fx || 'sprite') + (o.userData.ci != null ? ':customer-' + o.userData.ci : '')); });
+      if (hits.length) return '精靈 ' + hits.slice(0, 3).join(',');
+      var el = document.elementFromPoint(r.screen.x, r.screen.y); if (el && el !== cv && !el.closest('#__tm_panel__') && el.id !== 'vig' && el.tagName !== 'HTML' && el.tagName !== 'BODY') return '網頁元素 ' + (el.id ? '#' + el.id : el.tagName.toLowerCase());
+      if (el && el.closest && el.closest('#__tm_panel__')) return '測試面板';
+    } catch (e) { return null; }
+    return null;
+  }
   var diagCache = null, diagAt = 0;
   function sceneDiag() {
-    adoptHandles(); var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, via: cap.via || null, camera: null, objects: [], markers: [], note: cap.camera ? '' : (hasWebGL() ? '⚠ 3D 已開啟但診斷沒有取得相機（請回報）' : '這個瀏覽器沒有 WebGL：只提供 DOM 標記，3D 物件為空') };
+    adoptHandles(); var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, via: cap.via || null, camera: null, objects: [], markers: [], note: cap.camera ? '' : (!handles() && PAGE !== 'island' && PAGE !== 'lemonade' ? '這個頁面沒有 3D 場景（正常，不是錯誤）' : hasWebGL() ? '⚠ 3D 已開啟但診斷沒有取得相機（請回報）' : '這個瀏覽器沒有 WebGL：只提供 DOM 標記，3D 物件為空') };
     try {
       if (cap.camera && T) {
         var c = cap.camera, d = new T.Vector3(); c.getWorldDirection(d);
@@ -236,9 +253,13 @@
           var H = Scene3D.diagHandles();
           Object.keys(H.named || {}).forEach(function (k) { var ob = H.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
           (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
-          (H.customers || []).forEach(function (g, i) { var st0 = g.userData.state, liveC = (st0 === 'wait' || st0 === 'arrive'), ci = (g.userData.ci != null ? g.userData.ci : i), cid = liveC ? String(ci) : ci + '·離場(' + st0 + ')', w = new T.Vector3(); g.getWorldPosition(w); var hw = new T.Vector3(w.x, w.y + (g.userData.top || 1.75) * (g.scale.y || 1), w.z);
-            if (liveC) o.objects.push(evalPoint('head:customer-' + ci, hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + cid, w, { kind: 'customer', state: g.userData.state || null, inView: g.userData.inView !== false }, g));
-            ['num', 'dot', 'rl'].forEach(function (key) { var m = g.userData[key]; if (!m) return; var w2 = new T.Vector3(); m.getWorldPosition(w2); var r = evalPoint((key === 'num' ? 'number' : key === 'dot' ? 'emotion' : 'ratio') + ':customer-' + ci, w2, { kind: 'customer-marker', marker: key, customer: ci }, m); r.spritePx = m.userData.px || null; r.spriteW = m.userData.pxW || null; if (!r.visible && g.userData.inView === false) r.hiddenReason = '不在畫面內（隊伍還在走進來／靠邊緣）'; else if (!r.visible) r.hiddenReason = '這位客人現在不是排隊狀態'; o.markers.push(r); }); });
+          (H.customers || []).forEach(function (g, i) { var st0 = g.userData.state, liveC = (st0 === 'wait' || st0 === 'arrive'), ci = (g.userData.ci != null ? g.userData.ci : i), cid = liveC ? String(ci) : ci + '·離場(' + st0 + ')', w = new T.Vector3(); g.getWorldPosition(w); var hd = g.userData.hd || { x: w.x, y: w.y + 1.75, z: w.z }, hw = new T.Vector3(hd.x, hd.y, hd.z);
+            if (liveC) o.objects.push(evalPoint('head:customer-' + ci, hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + cid, w, { kind: 'customer', state: st0 || null, inView: g.userData.inView !== false }, g));
+            if (!liveC) return;
+            ['num', 'dot', 'rl'].forEach(function (key) { var m = g.userData[key], idp = (key === 'num' ? 'number' : key === 'dot' ? 'emotion' : 'ratio') + ':customer-' + ci;
+              if (!m) { o.markers.push({ id: idp, kind: 'customer-marker', marker: key, customer: ci, visible: false, present: false, hiddenReason: '這位客人沒有' + (key === 'rl' ? '比率需求（一般局沒有比率客人）' : '這個標記') }); return; }
+              var w2 = new T.Vector3(); m.getWorldPosition(w2); var r = evalPoint(idp, w2, { kind: 'customer-marker', marker: key, customer: ci, present: true }, m); r.spritePx = m.userData.px || null; r.spriteW = m.userData.pxW || null;
+              r.headDelta = r.screen && o.objects.length ? null : null; if (!r.visible && g.userData.inView === false) r.hiddenReason = '不在畫面內（隊伍還在走進來／靠邊緣）'; else if (!r.visible) r.hiddenReason = '標記被隱藏'; if (r.visible && !r.offScreen) { var cv0 = coveredBy(m, r); if (cv0) { r.covered = true; r.coveredBy = cv0; } else r.covered = false; } o.markers.push(r); }); });
         }
       }
       if (PAGE === 'island') document.querySelectorAll('.pin[data-k]').forEach(function (e) {
@@ -268,7 +289,7 @@
   /* ================= 9. 測試指令 ================= */
   window.__TEST_SET_PLAYTIME__ = function (minutes) {
     var m = Number(minutes); if (!isFinite(m) || m < 0 || m > 24 * 60) return { ok: false, reason: 'bad_minutes' };
-    hookGuard(); if (typeof Guard === 'undefined') { /* 首頁沒有 Guard：直接把「測試沙盒」裡的今日遊玩時間設成這個數字（正式存檔不動），首頁的提醒會讀到 */ var tt = rd(TK) || { days: {} }; tt.days = tt.days || {}; tt.days[today()] = Math.round(m * 60); window.localStorage.setItem(TK, JSON.stringify(tt)); offset = 0; sb.off = 0; } else { offset = Math.round(m * 60) - baseUsed(); sb.off = offset; } persistNow(); curAt = 0; refresh();
+    hookGuard(); if (typeof Guard === 'undefined') { /* 首頁沒有 Guard：直接把「測試沙盒」裡的今日遊玩時間設成這個數字（正式存檔不動），首頁的提醒會讀到 */ var tt = rd(TK) || { days: {} }; tt.days = tt.days || {}; tt.days[today()] = Math.round(m * 60); window.localStorage.setItem(TK, JSON.stringify(tt)); offset = 0; sb.off = 0; try { window.dispatchEvent(new Event('xxcfd-play-changed')); } catch (e) { } } else { offset = Math.round(m * 60) - baseUsed(); sb.off = offset; } persistNow(); curAt = 0; refresh();
     return { ok: true, playedMinutesToday: cur.health.playedMinutesToday, dailyLimitMinutes: cur.health.dailyLimitMinutes, guardStatus: cur.health.guardStatus, note: '只改測試用存檔；正式今日遊玩時間不受影響。鎖定畫面由遊戲的計時器在 1 秒內依原邏輯彈出。' };
   };
   async function ffIsland() {
@@ -311,7 +332,7 @@
       var S = GAME.state();
       if (o.level != null) { var L = Math.max(1, Math.min(LVK.length, Math.floor(+o.level))); S.k = Math.max(S.k, LVK[L - 1]); res.applied.level = GAME.level(); }
       if (o.cash != null && isFinite(+o.cash)) { S.cash = Math.max(0, Math.round(+o.cash * 100) / 100); res.applied.cash = S.cash; }
-      tampered = true;
+      tampered = true; if (window.__tmRefresh) window.__tmRefresh();
       var b = document.querySelector('#dock [data-a="bank"]'); if (b) { b.click(); setTimeout(function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }, 120); }
     } else if (PAGE === 'lemonade') { return { ok: false, reason: 'lemonade_use_ui' }; }
     if (o.simulateLogin && typeof Cloud !== 'undefined') { simLogin = true; Cloud.loggedIn = function () { return true; }; Cloud.nick = '測試帳號'; res.applied.simulateLogin = true; }
@@ -362,7 +383,7 @@
     body.appendChild(bt); body.appendChild(cap); body.appendChild(out); body.appendChild(cap2); body.appendChild(st); body.appendChild(cap3); body.appendChild(dg);
     function upd() {
       if (body.style.display === 'none') return; var s = window.__PLAY_LEARN_STATE__; if (!s) return; var g = s.game || {}, h = s.health, L = [];
-      L.push('場景 ' + s.page.scene + '｜' + s.page.window.width + '×' + s.page.window.height + '｜WebGL ' + (s.page.webglEnabled ? '開' : '關'));
+      L.push('場景 ' + s.page.scene + '｜' + s.page.window.width + '×' + s.page.window.height + '｜' + (PAGE === 'lobby' ? '本頁沒有 3D 場景' : 'WebGL ' + (s.page.webglEnabled ? '開' : '關')));
       L.push('遊玩 ' + h.playedMinutesToday + '/' + h.dailyLimitMinutes + ' 分｜上限觸發 ' + h.timeLimitTriggered + '｜就寢 ' + h.bedtimeLockTriggered + '｜彈窗 ' + (h.lockPopup.visible ? h.lockPopup.kind + (h.lockPopup.parentUnlockScreen ? '（家長解鎖）' : '') : '無'));
       L.push('帳號 ' + s.account.mode + (s.account.nickname ? '：' + s.account.nickname : '') + (s.account.simulated ? '（模擬）' : ''));
       if (PAGE === 'island' && g.month != null) L.push('月 ' + g.month + '｜Lv' + g.level + '｜AP ' + g.actionPoints + '｜現金 ' + g.cash + '｜存款 ' + g.deposit + '｜利率 ' + g.monthlyRate + '｜利息 ' + (g.interest && g.interest.nextMonthInterest) + '｜總資產 ' + g.netWorth + '｜田園谷 ' + (g.farm && g.farm.open ? '已開' : '未開'));
@@ -370,8 +391,8 @@
       else if (PAGE === 'lobby') L.push('遊戲 ' + (g.games || []).length + ' 款｜今日 ' + (g.todayProgress && g.todayProgress.playedMinutes) + ' 分');
       L.push('測試：種子 ' + s.test.seed + '｜時間偏移 ' + s.test.playtimeOffsetSeconds + 's｜擋雲端寫入 ' + s.test.cloudWritesBlocked + '｜模擬送出 ' + s.test.simulatedSubmissions.count);
       st.textContent = L.join('\n');
-      var d = s.sceneDiagnostics || {}, D = ['WebGL ' + (d.webgl ? '開' : '關') + '｜取得來源 ' + (d.via || '無') + '｜鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : (d.webgl ? '⚠ 3D 已開但沒取得鏡頭（請回報）' : '（無 WebGL，沒有）'))];
-      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : '') + (m.offScreen ? '螢幕外 ' : '') + (m.occluded ? '被遮:' + m.occludedBy : '')); });
+      var d = s.sceneDiagnostics || {}, D = ['WebGL ' + (d.webgl ? '開' : '關') + '｜取得來源 ' + (d.via || '無') + '｜鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : (d.note || '（沒有）'))];
+      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : (m.visible === true ? '可見 ' : '')) + (m.offScreen ? '螢幕外 ' : '') + (m.covered ? '⚠被蓋住:' + m.coveredBy : (m.occluded ? '被遮:' + m.occludedBy : ''))); });
       dg.textContent = D.join('\n');
     }
     tog.onclick = function () { var o = body.style.display === 'none'; body.style.display = o ? 'block' : 'none'; tog.textContent = o ? '✕ 測試面板' : '🧪'; try { oSet.call(window.sessionStorage, '__tm_open__', o ? '1' : '0'); } catch (e) {} upd(); };

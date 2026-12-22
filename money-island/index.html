@@ -130,7 +130,7 @@ body:not(.flat).titleon #scene { transform: translateY(-13%); }
 .hats button { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
 .hats button.on { border-color: var(--sea); transform: scale(1.12); }
 #toasts { position: absolute; left: 50%; transform: translateX(-50%); top: max(6px, env(safe-area-inset-top, 0px)); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; z-index: 5; width: min(420px, 92%); }
-.toast { background: var(--sea); color: #fff; border-radius: 14px; padding: 8px 14px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: tin .25s ease-out; text-align: center; }
+.toast { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; background: var(--sea); color: #fff; border-radius: 14px; padding: 8px 14px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: tin .25s ease-out; text-align: center; }
 .toast.badge { background: var(--coin); color: var(--sea); } .toast.level, .toast.dream { background: var(--mint); }
 @keyframes tin { from { transform: translateY(-14px) scale(.9); opacity: 0; } }
 @media (max-width: 520px) { #hud { padding-top: 4px; gap: 4px; } .hudrow { gap: 4px; flex-wrap: nowrap; } .hudrow .chip { padding: 3px 7px; min-height: 34px; gap: 4px; min-width: 0; } .chip b { font-size: .98rem; } .chip small { font-size: .62rem; } .coin { width: 14px; height: 14px; } .hero-av { width: 22px; height: 22px; } .bar { width: 52px; height: 7px; } .ap i { width: 11px; height: 11px; }
@@ -2510,6 +2510,7 @@ function tipSet(t) {
 }
 $('#tipowl').addEventListener('click', function () { var m = $('#tipbar').classList.contains('min'); tipMin(!m); $('#tipdot').hidden = true; clearTimeout(tipT); if (m) tipT = setTimeout(function () { tipMin(true); }, 6000); });
 $('#tipx').addEventListener('click', function () { clearTimeout(tipT); tipMin(true); });
+if (/[?&]testMode=true(?:&|#|$)/.test(location.search)) window.__tmRefresh = function () { try { refresh(); } catch (e) { } };   /* 只有測試模式才有：讓測試面板改完進度後，地圖標籤、狀態列立刻重畫 */
 function refresh() {
   var S = G.state(); if (!S) return;
   $('#h-date').innerHTML = (function () { var ci = chapInfo(); return '<b>' + (ci.endless ? '無盡歲月・第 ' + ci.year + ' 年' : '第 ' + ci.c + ' 章') + '</b><small>' + ci.age + ' 歲・' + G.SEASON_NAMES[G.seasonIdx(S.m)] + '天・' + ci.mi + '/' + ci.len + '</small>'; })();
@@ -4008,7 +4009,7 @@ function showGuard(kind) {
   var S = G.state(), used = Math.round(Guard.usedSec() / 60), talk = TALK[new Date().getDate() % TALK.length];
   var head = kind === 'bed' ? '<h2>現在是睡覺時間</h2><p>島上的燈都熄了。好好睡一覺，明天的小島會更精神！</p>' : '<h2>今天的營業時間結束了</h2><p>島上的店都打烊了，大家回家休息。你的進度已經存好了，明天再來吧！</p>';
   var sum = S && S.log && S.log.length ? '<div class="card" style="text-align:left"><b>今天的小島</b><div class="sub">第 ' + Math.min(S.m + 1, G.MONTHS) + ' 個月・' + esc(G.LV_TITLES[G.level() - 1]) + '・總財產 ' + n0(G.netWorth()) + '</div><div class="sub">今天玩了 ' + used + ' 分鐘</div></div>' : '';
-  govShow('<div class="moon"></div>' + head + sum + '<div class="know" style="text-align:left"><b>和家人聊一聊</b>' + esc(talk) + '</div>' + (Guard.hasPin() ? '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="gpar">家長解鎖</button></div><div id="gmsg" class="sub" style="margin-top:8px"></div>' : '<div class="know" id="gnopin" style="text-align:left;margin-top:12px"><b>家長解鎖</b>家長還沒有設定密碼，所以現在沒有輸入密碼的地方，也不能延長時間（這是為了不讓小朋友自己解鎖）。請家長先在標題畫面的「家長專區」設定 4 位數密碼，之後鎖定畫面就會出現輸入框。</div><div id="gmsg" class="sub"></div>'));
+  govShow('<div class="moon"></div>' + head + sum + '<div class="know" style="text-align:left"><b>和家人聊一聊</b>' + esc(talk) + '</div>' + (Guard.hasPin() ? '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="gpar">家長解鎖</button></div><div id="gmsg" class="sub" style="margin-top:8px"></div>' : '<div class="know" id="gnopin" style="text-align:left;margin-top:12px"><b>家長解鎖</b>家長還沒有設定密碼，所以現在沒有輸入密碼的地方，也不能延長時間（這是為了不讓小朋友自己解鎖）。請家長先在標題畫面的「家長專區」設定 4 位數密碼，之後鎖定畫面就會出現輸入框。</div><div id="gmsg" class="sub"></div>') + '<div class="row" style="justify-content:center;margin-top:10px"><a class="btn ghost" id="ghome" href="../index.html">🏠 回到玩學島首頁</a></div>');
   if ($('#gpar')) $('#gpar').onclick = function () {
     if (!Guard.hasPin()) { $('#gmsg').textContent = '家長還沒有設定密碼。請家長在標題畫面的「家長專區」設定。'; return; }
     govShow('<h2>家長解鎖</h2><p class="sub">輸入家長密碼，可以再玩 15 分鐘。</p><input id="gpin" class="inp" type="password" inputmode="numeric" maxlength="4" style="width:8em;text-align:center"><div id="gmsg2" class="neg" style="min-height:1.6em"></div><div class="row" style="justify-content:center"><button class="btn coin2" id="gok">確認</button><button class="btn ghost" id="gback">返回</button></div>');

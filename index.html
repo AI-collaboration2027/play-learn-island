@@ -604,15 +604,16 @@ try {
   function hide() { if (box) { box.remove(); box = null; } }
   function check() {
     var s = status();
+    try { var ue = document.getElementById('used'), le = document.getElementById('lim'), ub = document.getElementById('usedbar'); if (ue && s.lim) { ue.textContent = s.used; le.textContent = s.lim; if (ub) { ub.style.width = Math.min(100, s.used / s.lim * 100) + '%'; ub.style.background = s.used >= s.lim ? '#EF5B4B' : ''; } var tdy = document.getElementById('today'); if (tdy) tdy.classList.add('show'); } } catch (e) { }
     if (!s.kind) { shown = ''; hide(); var b0 = document.getElementById('today'); if (b0) b0.classList.remove('locked'); return; }
     var tb = document.getElementById('today'); if (tb) tb.classList.add('locked');
     if (shown === s.kind) return; shown = s.kind; hide();
     box = document.createElement('div'); box.id = 'healthlock'; box.setAttribute('role', 'alertdialog');
     box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(18,52,59,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
-    box.innerHTML = '<div style="background:#fffaf0;color:#2d2a1f;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center"><div style="font-size:22px;font-weight:800;margin-bottom:8px">' + (s.kind === 'bed' ? '🌙 該睡覺了' : '⏰ 今天玩夠了') + '</div><div style="font-size:15px;line-height:1.7;margin-bottom:12px">' + (s.kind === 'bed' ? '現在是休息時間，明天再來玩吧！' : '今天已經玩了 ' + s.used + ' 分鐘（上限 ' + s.lim + ' 分鐘），明天再繼續。') + '<br>進到遊戲裡，畫面會鎖住，不能再玩。</div><div style="font-size:13px;line-height:1.6;color:#6b6450;background:#fff4c7;border-radius:12px;padding:8px 10px;margin-bottom:14px">家長想多給一點時間：進到遊戲，在鎖定畫面輸入家長密碼。' + (s.hasPin ? '' : '<br>目前還沒設定家長密碼，請先在遊戲裡的「家長專區」設定一次。') + '</div><button type="button" id="hlok" style="font:inherit;font-weight:800;min-height:44px;padding:6px 22px;border-radius:14px;border:2px solid #e5a900;background:#ffc928;color:#4a3600;cursor:pointer">我知道了</button></div>';
-    document.body.appendChild(box); document.getElementById('hlok').onclick = hide;
+    box.innerHTML = '<div style="position:relative;background:#fffaf0;color:#2d2a1f;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center"><div style="font-size:22px;font-weight:800;margin-bottom:8px">' + (s.kind === 'bed' ? '🌙 該睡覺了' : '⏰ 今天玩夠了') + '</div><div style="font-size:15px;line-height:1.7;margin-bottom:12px">' + (s.kind === 'bed' ? '現在是休息時間，明天再來玩吧！' : '今天已經玩了 ' + s.used + ' 分鐘（上限 ' + s.lim + ' 分鐘），明天再繼續。') + '<br>進到遊戲裡，畫面會鎖住，不能再玩。</div><div style="font-size:13px;line-height:1.6;color:#6b6450;background:#fff4c7;border-radius:12px;padding:8px 10px;margin-bottom:14px">家長想多給一點時間：進到遊戲，在鎖定畫面輸入家長密碼。' + (s.hasPin ? '' : '<br>目前還沒設定家長密碼，請先在遊戲裡的「家長專區」設定一次。') + '</div><button type="button" id="hlx" aria-label="關閉" style="position:absolute;right:10px;top:8px;font:inherit;font-size:20px;border:0;background:none;cursor:pointer;color:#6b6450;min-width:40px;min-height:40px">✕</button><button type="button" id="hlok" style="font:inherit;font-weight:800;min-height:44px;padding:6px 22px;border-radius:14px;border:2px solid #e5a900;background:#ffc928;color:#4a3600;cursor:pointer">我知道了</button></div>';
+    document.body.appendChild(box); document.getElementById('hlok').onclick = hide; document.getElementById('hlx').onclick = hide; document.getElementById('hlx').onclick = hide;
   }
-  check(); setInterval(check, 2000);
+  check(); setInterval(check, 1000); window.addEventListener('xxcfd-play-changed', check); window.addEventListener('storage', check);
 })();
 
 /* 捲動進場、選單高亮 */
