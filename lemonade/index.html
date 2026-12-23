@@ -1480,7 +1480,7 @@ var Scene3D = (function () {
     if (!cur.top) { cur.top = tgt.top.clone(); cur.bot = tgt.bot.clone(); cur.sun = tgt.sun.clone(); cur.si = tgt.si; cur.hemi = tgt.hemi; cur.sx = tgt.sx; cur.sy = tgt.sy; cur.glow = tgt.glow; }
     var cl = Math.min(G.clouds.length, w.clouds); G.clouds.forEach(function (c, i) { c.g.visible = i < cl; c.g.children.forEach(function (m) { m.material.color.setHex(w.dark ? 0x8d99a4 : (w.gray > 0.4 ? 0xe6ebf0 : 0xffffff)); }); });
     G.rain.visible = !!w.rain; G.leaves.forEach(function (l) { l.visible = !!w.leaf; }); G.bfly.forEach(function (b) { b.visible = WX === 3 || WX === 4; });
-    var night = slot === 3; G.lamps.forEach(function (l) { l.visible = night || w.dark > 0; }); G.bulbs.forEach(function (b, i) { if (i % 2) b.visible = night || w.dark > 0; if (shopLv === 0) b.visible = false; });
+    var night = slot === 3; G.lamps.forEach(function (l) { l.userData.want = night || w.dark > 0; l.visible = l.userData.want; }); G.bulbs.forEach(function (b, i) { if (i % 2) b.visible = night || w.dark > 0; if (shopLv === 0) b.visible = false; });
     G.windows.forEach(function (w2, i) { w2.m.material = (night && i % 3 !== 0) ? w2.lit : w2.dark; });
   }
   function applyLight(dt) {
@@ -1516,12 +1516,25 @@ var Scene3D = (function () {
   }
 
   /* ---------- 客人 ---------- */
-  var SLOTS = []; for (var si = 0; si < 18; si++) { var srow = Math.floor(si / 6), scol = si % 6; SLOTS.push([(scol - 2.5) * 1.1 + (srow % 2 ? 0.275 : -0.275), 1.9 + srow * 1.3 + (scol % 2) * 0.45]); }
+  /* 站位：每一波依人數重新排。兩排（後排靠攤位 z≈1.9、前排 z≈3.2），每排最多 8 人，左右對稱；
+     中間留一條「價目牌通道」（依鏡頭位置換算成每一排看過去價目牌的範圍），站位不會擋住價目牌；後排比前排錯開半格 */
+  var SPACE = 1.05, BDX = -0.45;
+  function slotsFor(n) {
+    var rows = n <= 5 ? 1 : 2, per = [], out = [];
+    if (rows === 1) per = [n]; else { per = [Math.min(8, Math.ceil(n / 2))]; per.push(Math.min(8, n - per[0])); }
+    var rz = rows === 1 ? [2.6] : [1.9, 3.2];
+    for (var r = 0; r < rows; r++) {
+      var z = rz[r], sh = 0; try { if (CAM && CAM.position) sh = Math.max(-1.5, Math.min(1.5, (CAM.position.x - BDX) * (z - 0.62) / Math.max(2, CAM.position.z - 0.62))); } catch (e) { }
+      var cx = BDX + sh * 0.5, gap = 1.15 - r * 0.1 + (r ? SPACE / 2 : 0), m = per[r], l = Math.ceil(m / 2), rr = m - l;
+      for (var a = 0; a < m; a++) { var side = a % 2 === 0 ? -1 : 1, k = Math.floor(a / 2); out.push([cx + side * (gap + k * SPACE), z + (r ? 0 : 0)]); }
+    }
+    return out;
+  }
   var LANE = 5.8;   /* 入場／離場的走道在整個隊伍的前面（比最後一排還近鏡頭），不會穿過站著的人 */
   function spawn(list) {
-    var rain = WX === 0; list.forEach(function (c, i) {
-      var g = makeCust(c, i, rain), sl = SLOTS[i] || SLOTS[17], fromL = (i % 2 === 0); var sx = fromL ? -9.5 - i * 0.5 : 9.5 + i * 0.5;
-      g.position.set(sx, 0.06, LANE + (i % 3) * 0.2); g.userData.path = [[sl[0], LANE + (i % 3) * 0.15], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.22; g.visible = true;
+    var rain = WX === 0; var SL = slotsFor(list.length); leaving.forEach(function (o) { o.userData.quiet = true; }); clearFx(); G.fxOff = false; list.forEach(function (c, i) {
+      var g = makeCust(c, i, rain), sl = SL[i] || SL[SL.length - 1], fromL = (i % 2 === 0); var kq = Math.floor(i / 2), lz = LANE + (kq % 2) * 0.55, ex0 = 9; try { var dep = Math.max(3, CAM.position.z - lz), hf = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * dep; ex0 = Math.max(6, Math.min(16, Math.abs(hf) * 1.12 + 0.8)); } catch (e) { } var sx = fromL ? -ex0 - kq * 1.3 : ex0 + kq * 1.3;
+      g.position.set(sx, 0.06, lz); g.userData.path = [[sl[0], lz], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.2; g.visible = true;
       G.cg.add(g); cust.push(g); [g.userData.num, g.userData.dot, g.userData.rl].forEach(function (m) { if (m) { m.userData.owner = g; m.visible = false; G.mkg.add(m); } });
     });
   }
@@ -1534,9 +1547,10 @@ var Scene3D = (function () {
     P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.8; if (!u.hold) P.armR.rotation.x = sw * 0.8; P.body.position.y = 0.55 + (moving ? Math.abs(Math.sin(u.t)) * 0.04 : Math.sin(u.t) * 0.008);
   }
   function react(g, emoji, face, big) {
+    if (G.fxOff || (g.userData && g.userData.quiet)) { if (face && g.userData.P) g.userData.P.face.material = faceMat(face); return; }
     var s = fixPx(emo(emoji, 0.5)); s.position.set(g.position.x, g.position.y + (g.userData.top || 1.75) * g.scale.y + 0.3, g.position.z); s.userData.fx = 'react'; s.userData.ci = g.userData.ci; G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.5, vy: 0.3, sx: 1, follow: g, px: big ? [40, 40] : [34, 34], upPx: 24, rightPx: 0, risePx: 12, own: 1 }); if (face) g.userData.P.face.material = faceMat(face);
   }
-  function coinPop(x, z, txt, y0, who) { var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 0.8, 0.4, 110, { fix: 1 }); s.userData.fx = 'coin'; s.userData.ci = who ? who.userData.ci : null; s.position.set(Math.max(-4, Math.min(4, x)), y0 || 2.4, z); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.2, vy: 0.3, sx: 1, px: [56, 28], upPx: 22, rightPx: 52, risePx: 12, follow: who || null, own: 1 }); }
+  function coinPop(x, z, txt, y0, who) { if (G.fxOff || (who && who.userData.quiet)) return; var s = label(txt, 'rgba(255,211,77,.97)', '#5a3d00', 0.8, 0.4, 110, { fix: 1 }); s.userData.fx = 'coin'; s.userData.ci = who ? who.userData.ci : null; s.position.set(Math.max(-4, Math.min(4, x)), y0 || 2.4, z); G.fxg.add(s); fx.push({ sp: s, t: 0, dur: 1.2, vy: 0.3, sx: 1, px: [56, 28], upPx: 22, rightPx: 52, risePx: 12, follow: who || null, own: 1 }); }
   function clearFx() { fx.forEach(function (e) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material && e.sp.material.dispose && e.own) e.sp.material.dispose(); }); fx.length = 0; if (G.fxg) while (G.fxg.children.length) G.fxg.remove(G.fxg.children[0]); }
   function emit(k) { try { onEvent && onEvent(k); } catch (e) { } }
   function playWave(results, price) {
@@ -1561,7 +1575,26 @@ var Scene3D = (function () {
   /* 每一幀把編號、心情、比例標籤重新貼到客人頭頂；尺寸一律用「畫面像素」（sizeAttenuation=false，由構造保證不會超過上限）；離開的客人一律清掉；沒有主人的標記一律移除 */
   function updateMarks(dt) {
     if (!G.cg) return;
-    cust.forEach(function (g) { placeMarks(g); });
+    /* 標記錯開：先貼好，再用「螢幕像素方框」檢查重疊；心情點、比率標籤（優先權低）被壓到別的標記時往上推，直到不重疊 */
+    var Wd = (rd && rd.domElement && rd.domElement.clientWidth) || 900, Hd = (rd && rd.domElement && rd.domElement.clientHeight) || 700;
+    if (cust.length > 1 && CAM) { var s0 = cust[0].userData.slot, sp0 = 1.0; try { var A = ndcOf(0, 1, 2.5), B = ndcOf(SPACE, 1, 2.5); if (A && B) sp0 = Math.abs(B.x - A.x) / 2 * Wd; } catch (e) { } G.mkS = Math.max(0.55, Math.min(1, sp0 / 82)); } else G.mkS = 1;
+    cust.forEach(function (g) { g.userData.ex = {}; placeMarks(g); });
+    if (CAM && cust.length > 1) {
+      var rects = [], order = ['num', 'dot', 'rl'];
+      order.forEach(function (key) {
+        cust.slice().sort(function (a, b) { return (a.userData.hd ? a.userData.hd.z : 0) - (b.userData.hd ? b.userData.hd.z : 0); }).forEach(function (g) {
+          var m = g.userData[key]; if (!m || !g.userData.live || g.userData.inView === false) return;
+          for (var it = 0; it < 12; it++) {
+            var q = ndcOf(m.position.x, m.position.y, m.position.z); if (!q || q.z >= 1) break;
+            var w = m.userData.pxW || 40, hh = m.userData.px || 24, cx = (q.x + 1) / 2 * Wd, cy = (1 - q.y) / 2 * Hd, r = { l: cx - w / 2 - 2, r: cx + w / 2 + 2, t: cy - hh / 2 - 2, b: cy + hh / 2 + 2 }, hit = null;
+            for (var a = 0; a < rects.length; a++) { var o = rects[a]; if (Math.min(r.r, o.r) - Math.max(r.l, o.l) > 1 && Math.min(r.b, o.b) - Math.max(r.t, o.t) > 1) { hit = o; break; } }
+            if (!hit) { rects.push(r); break; }
+            g.userData.ex[key] = (g.userData.ex[key] || 0) + (r.b - hit.t) + 1; placeMarks(g, true);
+            if (it === 11) rects.push(r);
+          }
+        });
+      });
+    }
     leaving.forEach(function (g) { if (g.userData.num || g.userData.dot || g.userData.rl) clearMarks(g); });
     markAcc += dt; if (markAcc < 0.4) return; markAcc = 0;
     var orphan = [];
@@ -1576,16 +1609,16 @@ var Scene3D = (function () {
     return o;
   }
   /* 標記位置：標記放在「世界座標」（不是客人的子物件，沒有縮放、旋轉的問題），每一幀貼在這位客人頭頂往上幾個像素：編號在頭頂正上方，心情點在編號右邊，比率標籤在最上；尺寸固定螢幕像素 */
-  function placeMarks(g) {
+  function placeMarks(g, reuse) {
     var u = g.userData; if (!CAM) return;
-    var h = headInfo(g); u.hd = h; _hv = _hv || new T.Vector3();
+    var h = (reuse && u.hd) ? u.hd : headInfo(g); u.hd = h; var ex = u.ex || (u.ex = {}), ms = G.mkS || 1; _hv = _hv || new T.Vector3();
     var d = CAM.position.distanceTo(_hv.set(h.x, h.y, h.z)), k = pxU(), w = wpp(d);
     var e = CAM.matrixWorld && CAM.matrixWorld.elements, rx = e ? e[0] : 1, rz = e ? e[2] : 0;
     function put(sp, key, offRightPx, offUpPx) {
       if (!sp) return; var px = MKPX[key];
-      sp.scale.set(px[0] * k, px[1] * k, 1);
+      var pw = px[0] * ms, ph = px[1] * ms; sp.scale.set(pw * k, ph * k, 1); offUpPx = offUpPx * ms + (ex[key] || 0); offRightPx *= ms;
       sp.position.set(h.x + rx * offRightPx * w, h.y + offUpPx * w, h.z + rz * offRightPx * w);
-      sp.userData.px = px[1]; sp.userData.pxW = px[0];
+      sp.userData.px = ph; sp.userData.pxW = pw;
     }
     put(u.num, 'num', 0, 18); put(u.dot, 'dot', 40, 18 + Math.sin(clock * 3 + u.ci) * 1.2); put(u.rl, 'rl', 0, 46);
     var hp = ndcOf(h.x, h.y, h.z), live = !!u.live;
@@ -1697,7 +1730,7 @@ var Scene3D = (function () {
     var w = S.wx[S.day]; if (w !== WX) { WX = w; slot = slotOf(S); setTarget(); }
     var sl = slotOf(S); if (sl !== slot) { slot = sl; setTarget(); }
     if (S.day !== curDay) { curDay = S.day; intro = 0; G.festName = window.Lemon && S.cfg ? Lemon.evName(S, S.day) : ''; var evk = S.day + ':' + S.ev[S.day]; G.evk = evk; setEvent(S.ev[S.day]); }
-    var preSvc = /^[cbrp]$/.test(S.ph); if (S.ph !== 's' && fx.length) clearFx(); if (preSvc && pendSpawn) pendSpawn = null; if (preSvc && (cust.length || leaving.length)) { cust.concat(leaving).forEach(function (g) { clearMarks(g); if (g.parent) g.parent.remove(g); }); cust = []; leaving = []; sel = []; }   /* 換日／進貨之後，上一天的隊伍和還在走的客人一律清掉 */ if (!preSvc) { G.draftPrice = null; G.draftRec = null; } var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var shownR = (preSvc && G.draftRec) ? G.draftRec : S.rec, sig = shownP + '|' + JSON.stringify(shownR || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, shownR); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
+    var preSvc = /^[cbrp]$/.test(S.ph); G.fxOff = /^(k|e|done)$/.test(S.ph); var wk = S.day + ':' + S.w + ':' + S.ph; if (G.fxWk !== wk) { G.fxWk = wk; if (S.ph !== 's' || !cust.length) { if (fx.length) clearFx(); leaving.forEach(function (o) { o.userData.quiet = true; }); } } if (S.ph !== 's' && fx.length) clearFx(); if (preSvc && pendSpawn) pendSpawn = null; if (preSvc && (cust.length || leaving.length)) { cust.concat(leaving).forEach(function (g) { clearMarks(g); if (g.parent) g.parent.remove(g); }); cust = []; leaving = []; sel = []; }   /* 換日／進貨之後，上一天的隊伍和還在走的客人一律清掉 */ if (!preSvc) { G.draftPrice = null; G.draftRec = null; } var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var shownR = (preSvc && G.draftRec) ? G.draftRec : S.rec, sig = shownP + '|' + JSON.stringify(shownR || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, shownR); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
     relabel(G.hyg, S.hyg >= 60 ? '🙂' : S.hyg >= 40 ? '😐' : '🤢', null, '#000', 160);
     G.me.userData.P.face.material = faceMat(S.hyg >= 40 ? 'happy' : 'sad');
     G.jars.forEach(function (j) { var h = Math.max(0.01, Math.min(0.3, (S.stock[j.k] || 0) / 60 * 0.3)); j.fill.scale.y = h; j.fill.position.y = 1.0 + h / 2 + 0.005; j.fill.visible = (S.stock[j.k] || 0) > 0; });
@@ -1755,13 +1788,14 @@ var Scene3D = (function () {
       for (var i2 = cust.length - 1; i2 >= 0; i2--) stepCust(cust[i2], dt, i2, cust);
       for (var i3 = leaving.length - 1; i3 >= 0; i3--) stepCust(leaving[i3], dt, i3, leaving);
       if (cust.length && cust.some(function (g) { return !g.userData.ring; })) addRings();
+      if (G.fxOff && (fx.length || (G.fxg && G.fxg.children.length))) { clearFx(); }
       updateMarks(dt);
       // 畫面邊緣：長椅、盆栽、活動橫幅不准被切掉；超出就往畫面內挪（以畫面座標判斷，桌面與手機寬度都一樣）
-      if (CAM && G.lamps) G.lamps.forEach(function (gl) { var wp = gl.getWorldPosition ? gl.getWorldPosition(new T.Vector3()) : gl.position, f = pxf(CAM.position.distanceTo(wp), 1.8, 0, 120); gl.scale.set(1.8 * f, 1.8 * f, 1); });   /* 路燈光暈靠近鏡頭時不要變成巨大的圓 */
-      if (CAM && G.edgeObs) G.edgeObs.forEach(function (o) { o.position.x = o.userData.bx; var q = ndcOf(o.position.x, 0.5, o.position.z); if (!q || q.z >= 1) return; var half = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(o.position)), lim = 0.86 - o.userData.hw / half; if (q.x > lim) o.position.x -= (q.x - lim) * half; else if (q.x < -lim) o.position.x += (-lim - q.x) * half; });
+      if (CAM && G.lamps) G.lamps.forEach(function (gl) { var wp = gl.getWorldPosition ? gl.getWorldPosition(new T.Vector3()) : gl.position, f = pxf(CAM.position.distanceTo(wp), 1.8, 0, 90); gl.scale.set(1.8 * f, 1.8 * f, 1); var qg = ndcOf(wp.x, wp.y, wp.z); if (qg && gl.userData.want) gl.visible = qg.z < 1 && Math.abs(qg.x) < 0.9 && qg.y > -0.85 && qg.y < 0.9; });   /* 路燈光暈靠近鏡頭時不要變成巨大的圓 */
+      if (CAM && G.edgeObs) G.edgeObs.forEach(function (o) { if (o.userData.bz == null) o.userData.bz = o.position.z; o.position.z = o.userData.bz; for (var zi = 0; zi < 8; zi++) { var qb = ndcOf(o.position.x, 0, o.position.z + 0.4); if (!qb || qb.z >= 1 || qb.y > -0.8) break; o.position.z -= 0.45; } o.position.x = o.userData.bx; var q = ndcOf(o.position.x, 0.5, o.position.z); if (!q || q.z >= 1) return; var half = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(o.position)), lim = 0.86 - o.userData.hw / half; if (q.x > lim) o.position.x -= (q.x - lim) * half; else if (q.x < -lim) o.position.x += (-lim - q.x) * half; });
       if (CAM && G.evLbl && G.evLbl.visible) { G.evLbl.position.x = 3.4; var ql = ndcOf(3.4, G.evLbl.position.y, G.evLbl.position.z); if (ql && ql.z < 1) { var hl = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(G.evLbl.position)), ll = 0.92 - 1.45 / hl; if (ql.x > ll) G.evLbl.position.x -= (ql.x - ll) * hl; else if (ql.x < -ll) G.evLbl.position.x += (-ll - ql.x) * hl; var Hh = (rd && rd.domElement && rd.domElement.clientHeight) || 700, limY = 1 - 2 * 84 / Hh; G.evLbl.position.y = 4.1; var qy = ndcOf(G.evLbl.position.x, 4.1, G.evLbl.position.z); if (qy && qy.y > limY) G.evLbl.position.y = 4.1 - (qy.y - limY) * hl / CAM.aspect; }   /* 活動橫幅不准被上方的現金／日期列蓋到 */ }
       for (var f = fx.length - 1; f >= 0; f--) {
-        var e = fx[f]; e.t += dt; var k = e.t / e.dur;
+        var e = fx[f]; e.t += dt; e.b0 = e.b0 || performance.now(); var k = Math.max(e.t / e.dur, (performance.now() - e.b0) / 1000 / e.dur);
         if (k >= 1 || (e.follow && !e.follow.parent)) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material.dispose && e.own) e.sp.material.dispose(); fx.splice(f, 1); continue; }
         if (e.px) {   // 固定像素大小、貼著客人頭頂（只往上浮一小段），不會飄到空中
           var fg = e.follow, kk2 = CAM ? pxU() : 0.002;
@@ -1778,12 +1812,25 @@ var Scene3D = (function () {
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); if (zoom > 1.05) G.bigZ = 1; else if (G.bigZ) { G.bigZ = 0; G.resetV = 1; } if (G.resetV && !drag) { var tw = Math.PI * 2, wr = Math.round(yaw / tw) * tw; yaw -= wr; yawT = 0; G.resetV = 2; } if (G.resetV === 2 && !drag) { pitch += (0 - pitch) * Math.min(1, dt * 4); if (Math.abs(pitch) < 0.01) { pitch = 0; G.resetV = 0; } } yaw += (yawT - yaw) * Math.min(1, dt * 6);
       var fo = G.peekOn ? FOC.boss : FOC[foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
-      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); var _d0 = 0, tx = cs.x + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
-      var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3) + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
+      if (CAM && cust.length && !G.peekOn && intro >= 1 && Math.abs(zoom - 1) < 0.02 && foc === 'wide') { var nd = qNeed(); if (nd > 0) { var qT = Math.max(1, Math.min(2.4, (G.qk || 1) * nd)); if (nd < 1 && nd > 0.93) qT = G.qk || 1; G.qk = (G.qk || 1) + (qT - (G.qk || 1)) * Math.min(1, dt * 2.2); } } else if (!cust.length && !leaving.length && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); } G.qk = G.qk || 1;
+      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = (cust.length && G.qc != null && !G.peekOn && foc === 'wide') ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
+      var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4) + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
       G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 28 * fk2; SC.fog.far = 85 * fk2; var nr = zs > 1.5 ? 2.5 : 0.5, fr = 200 + Math.max(0, zs - 1) * 140; if (CAM.near !== nr || CAM.far !== fr) { CAM.near = nr; CAM.far = fr; CAM.updateProjectionMatrix(); } }
       rd.render(SC, CAM);
     } catch (e) { try { console.error(e); } catch (x) { } }
     requestAnimationFrame(tick);
+  }
+  /* 最大波自動入鏡：用目前鏡頭把「所有客人的最終站位」（身體左右、腳下、頭頂＋徽章）投到畫面，算出還差幾倍才全部落在安全範圍；鏡頭距離乘上這個倍率（有平滑與死區，不會抖）。 */
+  function qNeed() {
+    var H = (rd && rd.domElement && rd.domElement.clientHeight) || 700, need = 0, limX = 0.84, limTop = 1 - 2 * 92 / H, limBot = -0.9, mk = 2 * 84 / H;
+    cust.forEach(function (g) {
+      var sl = g.userData.slot; if (!sl) return; var xs = [sl[0] - 0.62, sl[0] + 0.62];
+      xs.forEach(function (x) { var a = ndcOf(x, 1.0, sl[1]); if (a && a.z < 1) need = Math.max(need, Math.abs(a.x) / limX); });
+      var t = ndcOf(sl[0], (g.userData.top || 1.75) * (g.scale.y || 1) + 0.1, sl[1]); if (t && t.z < 1) { var ty = t.y + mk; if (ty > 0) need = Math.max(need, ty / limTop); }
+      var f = ndcOf(sl[0], 0, sl[1] + 0.35); if (f && f.z < 1 && f.y < 0) need = Math.max(need, f.y / limBot);
+    });
+    var mn = 99, mx = -99; cust.forEach(function (g) { var sl = g.userData.slot; if (sl) { mn = Math.min(mn, sl[0]); mx = Math.max(mx, sl[0]); } }); G.qc = mn < 99 ? (mn + mx) / 2 : null;
+    return need;
   }
   function resize() {
     if (!ok) return; var w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; rd.setSize(w, h, false); CAM.aspect = w / h; CAM.fov = w / h < 0.8 ? 64 : 44; CAM.updateProjectionMatrix();
@@ -1832,8 +1879,10 @@ var Scene3D = (function () {
     var S0 = G.lastS; if (S0 && /^[cbrp]$/.test(S0.ph)) { var show = r2 || S0.rec, sg = p + '|' + JSON.stringify(show || {}); if (sg !== curSig.board) { curSig.board = sg; drawBoard(p, show); } }
   }
   function setDraftPrice(p) { setDraft(p, G.draftRec); }
+  function _testSpawn(list) { cust.concat(leaving).forEach(function (g) { clearMarks(g); if (g.parent) g.parent.remove(g); }); cust = []; leaving = []; sel = []; pendSpawn = list; spawnAt = clock; }
+  function qkNow() { return G.qk || 1; }
   function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
-  return { setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
+  return { _testSpawn: _testSpawn, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
 </script><script>/* 檸檬水攤：介面（底部面板＋3D 舞台）。規則全在 Lemon 引擎，這裡只負責顯示與操作。 */
 (function () {
@@ -2215,6 +2264,7 @@ var Scene3D = (function () {
   var kGuess = 0;
   function startScreen() {
     var el = $('#start'); el.hidden = false; startPeek = false;
+    setTimeout(function () { try { var gs = Guard.status(); if (gs) showGuard(gs); } catch (e) { } }, 0);   /* 入口畫面：已經到上限／就寢時間就直接鎖定，不用先按「繼續」 */
     var sv = lsGet(SAVE), can = sv && sv.log && sv.seed;
     if (can) { var t = L.newGame(sv.seed, sv.tier, sv.cfg || null); sv.log.forEach(function (a) { L.apply(t, a); }); can = t.ph !== 'done'; }
     if (window.Scene3D && Scene3D.ok()) { try { Scene3D.setShop(meta.shop, meta.up); applyLook(); } catch (e) { } }

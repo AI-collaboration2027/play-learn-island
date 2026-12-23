@@ -616,7 +616,16 @@ try {
   check(); setInterval(check, 1000); window.addEventListener('xxcfd-play-changed', check); window.addEventListener('storage', check);
 })();
 
-/* 捲動進場、選單高亮 */
+/* 測試模式從首頁進遊戲：連結要帶著 ?testMode=true（只有首頁本身是測試模式時才帶；正常網址完全不動） */
+  (function () {
+    var tm = false; try { tm = new URLSearchParams(location.search).get('testMode') === 'true'; } catch (e) { }
+    if (!tm) return;
+    function fix(a) { try { if (!a || !a.getAttribute) return; var h = a.getAttribute('href'); if (!h || /^(#|mailto:|tel:|javascript:)/i.test(h)) return; var u = new URL(h, location.href); if (u.origin !== location.origin) return; if (!/\/(money-island|lemonade)\/?(index\.html)?$/.test(u.pathname)) return; if (u.searchParams.get('testMode') === 'true') return; u.searchParams.set('testMode', 'true'); a.setAttribute('href', u.pathname + u.search + u.hash); } catch (e) { } }
+    function all() { document.querySelectorAll('a[href]').forEach(fix); }
+    all(); new MutationObserver(all).observe(document.documentElement, { childList: true, subtree: true });
+    ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a) fix(a); }, true); });
+  })();
+  /* 捲動進場、選單高亮 */
 var io = null;
 function reveal() {
   var els = document.querySelectorAll('.rv:not(.in)');

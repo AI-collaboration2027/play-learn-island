@@ -2824,6 +2824,7 @@ $('#go').onclick = function () {
   } else startNew();
 };
 $('#undo').onclick = function () { var b = loadBak(); if (!b) return; sfx(); choice('找回被覆蓋的進度？', '會找回：<b>' + esc(b.name || '小店長') + '，第 ' + ((b.m || 0) + 1) + ' 個月</b>。' + (loadSave() ? '現在的進度會改成暫存，之後也能再換回來。' : ''), [{ label: '找回來', sub: '', fn: function () { var cur = null; try { cur = localStorage.getItem(SAVE); localStorage.setItem(SAVE, JSON.stringify(b)); if (cur) localStorage.setItem(SAVE + '-bak', cur); else localStorage.removeItem(SAVE + '-bak'); } catch (e) {} closeSheet(); toTitle(); say('已找回，按「繼續上次的遊戲」'); } }, { label: '不用了', sub: '', fn: closeSheet }]); };
+setTimeout(function () { try { var gs = Guard.status(); if (gs) showGuard(gs); } catch (e) { } }, 0);   /* 入口畫面：已到上限／就寢時間就直接鎖定 */
 $('#cont').onclick = function () { var s = loadSave(); if (!s) return; sfx(); if (!guardGate()) return; G.load(s); if (!s.seed || s.ver !== G.VER) G.state().noRank = true; selHat = s.hat; enter(); };
 
 /* ---- 戰役：劇情播放、章末休息站、品格、新機制面板 ---- */

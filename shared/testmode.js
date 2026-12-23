@@ -259,7 +259,7 @@
             ['num', 'dot', 'rl'].forEach(function (key) { var m = g.userData[key], idp = (key === 'num' ? 'number' : key === 'dot' ? 'emotion' : 'ratio') + ':customer-' + ci;
               if (!m) { o.markers.push({ id: idp, kind: 'customer-marker', marker: key, customer: ci, visible: false, present: false, hiddenReason: '這位客人沒有' + (key === 'rl' ? '比率需求（一般局沒有比率客人）' : '這個標記') }); return; }
               var w2 = new T.Vector3(); m.getWorldPosition(w2); var r = evalPoint(idp, w2, { kind: 'customer-marker', marker: key, customer: ci, present: true }, m); r.spritePx = m.userData.px || null; r.spriteW = m.userData.pxW || null;
-              r.headDelta = r.screen && o.objects.length ? null : null; if (!r.visible && g.userData.inView === false) r.hiddenReason = '不在畫面內（隊伍還在走進來／靠邊緣）'; else if (!r.visible) r.hiddenReason = '標記被隱藏'; if (r.visible && !r.offScreen) { var cv0 = coveredBy(m, r); if (cv0) { r.covered = true; r.coveredBy = cv0; } else r.covered = false; } o.markers.push(r); }); });
+              r.headDelta = r.screen && o.objects.length ? null : null; if (!r.visible && g.userData.inView === false) r.hiddenReason = '不在畫面內（隊伍還在走進來／靠邊緣）'; else if (!r.visible) r.hiddenReason = '標記被隱藏'; if (r.visible && !r.offScreen) { var cv0 = coveredBy(m, r); if (cv0 === '測試面板') { r.covered = false; r.underTestPanel = true; } else if (cv0) { r.covered = true; r.coveredBy = cv0; } else r.covered = false; } o.markers.push(r); }); });
         }
       }
       if (PAGE === 'island') document.querySelectorAll('.pin[data-k]').forEach(function (e) {
@@ -392,7 +392,7 @@
       L.push('測試：種子 ' + s.test.seed + '｜時間偏移 ' + s.test.playtimeOffsetSeconds + 's｜擋雲端寫入 ' + s.test.cloudWritesBlocked + '｜模擬送出 ' + s.test.simulatedSubmissions.count);
       st.textContent = L.join('\n');
       var d = s.sceneDiagnostics || {}, D = ['WebGL ' + (d.webgl ? '開' : '關') + '｜取得來源 ' + (d.via || '無') + '｜鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : (d.note || '（沒有）'))];
-      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : (m.visible === true ? '可見 ' : '')) + (m.offScreen ? '螢幕外 ' : '') + (m.covered ? '⚠被蓋住:' + m.coveredBy : (m.occluded ? '被遮:' + m.occludedBy : ''))); });
+      (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : (m.visible === true ? '可見 ' : '')) + (m.offScreen ? '螢幕外 ' : '') + (m.covered ? '⚠被蓋住:' + m.coveredBy : (m.underTestPanel ? '（在測試面板底下，不算被蓋住）' : (m.occluded ? '被遮:' + m.occludedBy : '')))); });
       dg.textContent = D.join('\n');
     }
     tog.onclick = function () { var o = body.style.display === 'none'; body.style.display = o ? 'block' : 'none'; tog.textContent = o ? '✕ 測試面板' : '🧪'; try { oSet.call(window.sessionStorage, '__tm_open__', o ? '1' : '0'); } catch (e) {} upd(); };

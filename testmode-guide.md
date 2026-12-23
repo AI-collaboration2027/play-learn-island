@@ -1,0 +1,62 @@
+# 玩學島 測試模式（第二版）使用說明
+
+網址加 `?testMode=true`（例：`money-island/index.html?testMode=true`）才啟動；一般網址不載入 shared/testmode.js、不建立任何測試全域變數。
+左上角會有紅色「測試模式」角標（不擋點擊）。
+
+## 隔離
+- 開啟時把正式 localStorage 複製到記憶體，所有讀寫只碰這份複本（同分頁另存 sessionStorage 的 `__xxcfd_test_sandbox__`）；真正的 localStorage 完全不寫。
+- 對 supabase 的 POST/PUT/PATCH/DELETE/sendBeacon 一律擋下回 503，並把 Cloud.submitRun/lemonSubmit/pushSave/pushPlay/saveSettings 換成空殼。→ 不送成績、不上排行榜、不同步存檔。
+- 成就：只會出現在測試複本裡，正式成就不會被動到（reset 後消失）。
+- 家長 PIN／salt 不進狀態；指令不碰 PIN，鎖定與家長解鎖畫面由遊戲原邏輯彈出。
+- 注意：就寢時段（預設 21:00–06:00）本來就會鎖，自動化測試請在白天或固定時鐘（如 Playwright page.clock.setFixedTime）。
+
+## window.__PLAY_LEARN_STATE__（唯讀、凍結複本，約 0.25 秒內更新）
+- schemaVersion(2)、buildVersion{engine}、testMode、seq、updatedAt
+- page{path, gameId(platform-lobby|money-island|lemonade-3d), scene, window{width,height,devicePixelRatio}, webglEnabled}
+- health{playedMinutesToday, dailyLimitMinutes, remainingSeconds, timeLimitTriggered, bedtimeLockTriggered, guardStatus, lockPopup{visible,kind(limit|bed|break|other),parentUnlockScreen}}
+- account{mode(guest|nickname), nickname}
+- progress{islandBadges[], lemonadeMeta{fame,shopLevel,upgrades,runs,days,bestProfit}}
+- game：
+  - 大廳 games[], todayProgress{playedMinutes}, saves
+  - 檸檬水攤 inRun, seed, day, phase, wave, weather, cash, price, stock, stockNamed, recipe, recipeRatio, cupsSoldToday, revenueToday, costToday, ledgerToday, fame, hygiene, totalCupsSold, totalRevenue, lastDay, meta
+  - 小小財富島 month, level, actionPoints, cash, deposit, principal, monthlyRate, interest{nextMonthInterest,lastSettled,totalEarned}, reserveFund, netWorth, loan, investValue, shops[], farm{open,level,plots,cows,hasHand,stock,sold,spent,made,used,care}, lastSettlement, lastSettlementFarm, score{basis,value,gameOver}
+- sceneDiagnostics{webgl, rendererCaptured, camera{position,direction,fov,aspect}, objects[], markers[]}：每項含 id、visible、screen{x,y}、displaySize{w,h}、offScreen、occluded/occludedBy、distance。小島＝各建築錨點（3D）＋ DOM 地標 pin；檸檬水攤＝攤位/老闆/看板/顧客與其表情點、序號標記。
+- test{sandboxedStorage, officialStorageWritesBlocked, cloudWritesBlocked, cloudBlockLog, seed, playtimeOffsetSeconds}
+
+## 指令
+- `__TEST_SET_PLAYTIME__(分鐘)` → 設測試的今日遊玩分鐘；39→40 約 1 秒內彈出鎖定，點「家長解鎖」出現輸入密碼畫面。
+- `__TEST_FAST_FORWARD_DAY__()`（Promise）→ 小島走「結束這個月→結算」（含田園谷結算）；檸檬水攤走完一天；回傳 {before, after}。
+- `__TEST_RESET_STATE__()` → 清掉測試存檔、重新載入頁面（再從正式存檔複製）。
+- `__TEST_SET_SEED__(seed)` → 數字或字串；玩家操作當下的亂數（天氣、顧客、事件、開局種子）可重現。
+
+## 2026-12-19 新增
+- `__TEST_SET_PROGRESS__({level, cash, simulateLogin})`（小島）：只改隔離中的遊戲狀態。例：`{level:4, cash:800, simulateLogin:true}` 就能直接開拓田園谷。用它改過的進度，成績不會被真伺服器接受（本來就不送）。`simulateLogin` 只讓畫面把你當成「暱稱帳號」（顯示「測試帳號」），狀態 `account.simulated=true`。
+- `__TEST_SUBMIT_RUN__()`：呼叫（已被替換成模擬版的）`Cloud.submitRun`，回傳 `{ok:true, simulated:true, record:{test:true,…}}`；遊戲結局畫面自己送成績時也走同一個模擬版。紀錄存在測試存檔，可在 `state.test.simulatedSubmissions` 看到。
+- `__TEST_CLEAR_SUBMISSIONS__()`：清掉模擬送出紀錄（`__TEST_RESET_STATE__` 也會清）。
+- 場景診斷新增：小島的 `boat`、`boat-sail`、`farm-island`、`cloud:0~5`（含不透明度）、`rock:0~11`；檸檬水攤的 `markers`（每位客人的編號 `mark:customer-N`、心情點 `emotion:customer-N`）與 `fx:react:*`（反應表情，含所屬客人編號）。每筆有 visible／screen／displaySize／offScreen／occluded。
+
+## 2026-12-21 第三輪：點擊式測試面板（不需要 console）
+- 只在網址加 `?testMode=true` 才會出現；右上角 🧪 小按鈕，點開展開面板（再點收合）。一般網址沒有面板、沒有 `__TEST_*`。
+- 按鈕：遊玩 39 分／40 分、快速結算一天、重置測試狀態、Lv4＋$800＋模擬登入（僅小小財富島）、模擬送出成績、清除模擬紀錄、種子輸入＋套用。每次操作的回傳值/錯誤顯示在面板「最後一次結果」。
+- 面板另有即時狀態摘要，以及「標記／物件診斷」清單（檸檬水攤：每位客人的數字、心情圖示的螢幕座標、像素大小、是否可見／在畫面外）。
+- 全部操作只在隔離沙盒；不會顯示或繞過家長密碼，不寫正式存檔、不送 Supabase。
+- 新診斷欄位：`spritePx`（標記像素大小）、`head:customer-N`（頭頂點）、`fx:*`。
+
+## 2026-12-22 第四輪
+- 診斷空白的根因：three.js r128 的 `render` 是建構子裡的「實例屬性」，不在 prototype，舊版改 prototype 永遠抓不到相機。現在：包裝 `THREE.WebGLRenderer` 建構子＋直接讀遊戲公開的 `diagHandles()`（相機/場景/畫布），面板顯示「取得來源」；WebGL 欄位與診斷清單同一來源，不會互相矛盾。
+- 每位客人現在永遠有編號徽章（灰底＝站位編號；被點選後變綠色「先1、先2…」＝服務順序）。診斷清單逐位列出 `number:`／`emotion:`／`ratio:` 標記、螢幕座標、像素大小（`spritePx`）、可見狀態與 `head:customer-N` 頭頂點；離場客人以「N·離場」標示。
+- 狀態新增 `health.lockPopup.pinInputShown`／`noPinNotice`；檸檬水攤 `game.price` 在進貨～訂價階段＝草稿價格，另有 `enginePrice`。
+- 沒設家長密碼時鎖定畫面沒有輸入框是預期行為（避免小朋友自己解鎖），畫面會明確說明；設好密碼後才出現輸入框。
+- 首頁（沒有 Guard）：`__TEST_SET_PLAYTIME__` 會寫入測試沙盒的今日遊玩時間；首頁到上限會跳「今天玩夠了」提示（遊戲內才真的鎖）。
+
+## 2026-12-22 第五輪
+- 診斷清單現在每位客人固定列三行：`number:`／`emotion:`／`ratio:`（沒有比率需求會明寫「沒有」），每行都寫「可見／隱藏」；`⚠被蓋住:` 表示這個標記被別的精靈（renderOrder 不低於它、畫面矩形重疊）或網頁元素（面板、選單）蓋住。
+- 首頁診斷：沒有 3D 的頁面會寫「這個頁面沒有 3D 場景（正常，不是錯誤）」，不再誤報。
+- 首頁：`__TEST_SET_PLAYTIME__` 會立即通知首頁，首頁上方「今天玩了 X / Y 分」同步，到上限立刻跳提示（有 ✕ 與「我知道了」）。
+- 遊戲內鎖定畫面新增「回到玩學島首頁」按鈕（鎖定本身不能關閉）。
+
+## 第六輪新增（QA6）
+- **首頁進遊戲保留測試模式**：從 `index.html?testMode=true` 點任何遊戲連結，網址都會自動帶 `?testMode=true`。正常網址完全不動。
+- **入口直接鎖定**：到達每日上限／就寢時間時，兩款遊戲的入口畫面一載入就顯示鎖定畫面（不用先按「繼續」）。測試：`__TEST_SET_PLAYTIME__(40)` 後從首頁點進遊戲。
+- **診斷「被蓋住」**：被測試面板蓋住的標記不再算 `covered`，改成 `underTestPanel: true`（面板收合時應為 0 筆）。
+- **檸檬水攤**：`Scene3D._testSpawn(list)`（僅除錯，直接排一波客人）、`Scene3D.qk()`（目前自動拉遠倍率）。
