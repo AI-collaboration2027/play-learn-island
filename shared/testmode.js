@@ -252,7 +252,7 @@
         } else if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles) {
           var H = Scene3D.diagHandles();
           Object.keys(H.named || {}).forEach(function (k) { var ob = H.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
-          (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
+          o.floatText = { count: (H.fx || []).length, note: '漂浮字／反應圖示（客人反應只換臉，不再生成；每波開始與結算畫面第一幀應為 0；攤位上的現金標籤與衛生臉是固定物件，不算浮字）' }; (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
           (H.customers || []).forEach(function (g, i) { var st0 = g.userData.state, liveC = (st0 === 'wait' || st0 === 'arrive'), ci = (g.userData.ci != null ? g.userData.ci : i), cid = liveC ? String(ci) : ci + '·離場(' + st0 + ')', w = new T.Vector3(); g.getWorldPosition(w); var hd = g.userData.hd || { x: w.x, y: w.y + 1.75, z: w.z }, hw = new T.Vector3(hd.x, hd.y, hd.z);
             if (liveC) o.objects.push(evalPoint('head:customer-' + ci, hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + cid, w, { kind: 'customer', state: st0 || null, inView: g.userData.inView !== false }, g));
             if (!liveC) return;
@@ -412,4 +412,11 @@
   setInterval(refresh, 500);
   ['click', 'keyup', 'visibilitychange'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(refresh, 60); }, true); });
   window.addEventListener('pagehide', persistNow);
+  /* 測試模式：所有「回首頁／進遊戲」的站內連結都自動帶 ?testMode=true（鎖定畫面的回首頁也包含在內）；只在測試模式載入，正常網址不會有這段 */
+  (function () {
+    function fix(a) { try { var h = a && a.getAttribute && a.getAttribute('href'); if (!h || /^(#|mailto:|tel:|javascript:)/i.test(h)) return; var u = new URL(h, location.href); if (u.origin !== location.origin) return; if (!(/\/$/.test(u.pathname) || /\.html$/.test(u.pathname))) return; if (u.searchParams.get('testMode') === 'true') return; u.searchParams.set('testMode', 'true'); a.setAttribute('href', u.pathname + u.search + u.hash); } catch (e) { } }
+    function all() { document.querySelectorAll('a[href]').forEach(fix); }
+    all(); try { new MutationObserver(all).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+    ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a) fix(a); }, true); });
+  })();
 })();
