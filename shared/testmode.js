@@ -202,7 +202,11 @@
       r.screen = { x: Math.round(rc.left + (p.x * 0.5 + 0.5) * rc.width), y: Math.round(rc.top + (-p.y * 0.5 + 0.5) * rc.height) };
       r.offScreen = !(p.z < 1 && p.x >= -1 && p.x <= 1 && p.y >= -1 && p.y <= 1);
       r.visible = obj ? chainVisible(obj) : true; if (obj && obj.userData && obj.userData.px) r.spritePx = obj.userData.px;
-      if (obj && T.Box3) {
+      if (obj && obj.isSprite && cam.fov) {   /* 精靈：用公式直接算「實際畫在螢幕上的方框」，跟視覺一致（不用 3D 包圍盒，避免被高估） */
+        var wsv = obj.getWorldScale ? obj.getWorldScale(new T.Vector3()) : obj.scale, tnf = Math.tan(cam.fov * Math.PI / 360), fx0 = obj.material && obj.material.sizeAttenuation === false;
+        var hpx = fx0 ? wsv.y * rc.height / (2 * tnf) : wsv.y * rc.height / (2 * Math.max(0.1, dist) * tnf), wpx = hpx * (wsv.x / Math.max(1e-6, wsv.y));
+        r.displaySize = { w: Math.round(wpx), h: Math.round(hpx) }; r.sizeBy = '公式（精靈畫面方框）';
+      } else if (obj && T.Box3) {
         var bb = new T.Box3().setFromObject(obj); if (!bb.isEmpty()) {
           var xs = [], ys = [], mn = bb.min, mx = bb.max;
           [mn.x, mx.x].forEach(function (x) { [mn.y, mx.y].forEach(function (y) { [mn.z, mx.z].forEach(function (z) { var q = new T.Vector3(x, y, z).project(cam); xs.push(q.x); ys.push(q.y); }); }); });
@@ -267,7 +271,27 @@
         o.markers.push({ id: 'pin:' + e.getAttribute('data-k'), kind: 'dom-pin', text: (e.textContent || '').trim().slice(0, 12), visible: vis, screen: { x: Math.round(rc.left + rc.width / 2), y: Math.round(rc.top + rc.height / 2) }, displaySize: { w: Math.round(rc.width), h: Math.round(rc.height) }, offScreen: rc.right < 0 || rc.bottom < 0 || rc.left > innerWidth || rc.top > innerHeight });
       });
     } catch (e) { o.error = String(e && e.message || e); }
+    /* 摘要（面板頂部固定顯示）：浮字數、身體被遮數、標記被蓋數、本波人數 */
+    try {
+      var cov = 0, pnl = 0; (o.markers || []).concat(o.objects || []).forEach(function (m) { if (m.covered) cov++; if (m.underTestPanel) pnl++; });
+      var sm = { floatText: o.floatText ? o.floatText.count : null, markerCovered: cov, underTestPanel: pnl, bodyOccluded: null, boardHidden: null, wave: null };
+      if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles && window.THREE) { var oc = bodyOcc(Scene3D.diagHandles()); sm.bodyOccluded = oc.body; sm.boardHidden = oc.board; sm.wave = oc.n; sm.bodyList = oc.list; }
+      o.summary = sm;
+    } catch (e2) { o.summaryError = String(e2 && e2.message || e2); }
     return o;
+  }
+  /* 身體／價目牌被遮檢查（不靠畫面像素，直接用相機到取樣點的視線，對攤位、前景物件、其他客人的包圍盒做線段相交；客人身體 3 個取樣點中 ≥2 個被擋才算被遮；價目牌取 27 點，任一被客人擋住就算被遮） */
+  function bodyOcc(H) {
+    var T = window.THREE, cam = H.camera, cp = [cam.position.x, cam.position.y, cam.position.z];
+    function seg(a, b, mn, mx) { var t0 = 0, t1 = 1; for (var k = 0; k < 3; k++) { var d = b[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < mn[k] || a[k] > mx[k]) return false; } else { var u = (mn[k] - a[k]) / d, v = (mx[k] - a[k]) / d; if (u > v) { var x = u; u = v; v = x; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } } return true; }
+    var bm = H.named && H.named['price-board'], boxes = [];
+    function inBoard(o) { while (o) { if (o === bm) return true; o = o.parent; } return false; }
+    function addMesh(root, tag) { if (!root) return; root.traverse(function (o) { if (!o.isMesh || !o.visible || inBoard(o)) return; var v = o.parent, ok = true; while (v) { if (v.visible === false) { ok = false; break; } v = v.parent; } if (!ok) return; var bb = new T.Box3().setFromObject(o), sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z; if (sx > 0.12 && sy > 0.12 && sz > 0.05 && sx < 6) boxes.push({ tag: tag, mn: [bb.min.x, bb.min.y, bb.min.z], mx: [bb.max.x, bb.max.y, bb.max.z] }); }); }
+    addMesh(H.named && H.named['stand'], '攤位'); (H.edge || []).forEach(function (o) { if (o.visible) addMesh(o, '前景物件'); });
+    var cs = (H.customers || []).filter(function (g) { return g.userData.state === 'wait'; }), cyl = cs.map(function (g) { var tp = (g.userData.top || 1.75) * (g.userData.baseS || 1); return { g: g, mn: [g.position.x - 0.27, 0, g.position.z - 0.27], mx: [g.position.x + 0.27, tp, g.position.z + 0.27] }; });
+    var boardHid = 0; if (bm) { var bw = bm.getWorldPosition(new T.Vector3()); for (var ix = -4; ix <= 4; ix++) for (var iy = -1; iy <= 1; iy++) { var p = [bw.x + ix * 0.25, bw.y + iy * 0.18, bw.z + 0.05]; for (var c = 0; c < cyl.length; c++) if (seg(cp, p, cyl[c].mn, cyl[c].mx)) { boardHid++; break; } } }
+    var list = [], body = 0; cyl.forEach(function (c) { var hid = 0, src = []; [0.15, 0.5, 0.85].forEach(function (f) { var p = [c.g.position.x, c.mx[1] * f, c.g.position.z], h = null; for (var i = 0; i < boxes.length; i++) if (seg(cp, p, boxes[i].mn, boxes[i].mx)) { h = boxes[i].tag; break; } if (!h) for (var j = 0; j < cyl.length; j++) if (cyl[j] !== c && seg(cp, p, cyl[j].mn, cyl[j].mx)) { h = '其他客人'; break; } if (h) { hid++; src.push(h); } }); if (hid >= 2) { body++; list.push('customer-' + c.g.userData.ci + '被' + src[0]); } });
+    return { body: body, board: boardHid, n: cs.length, list: list };
   }
 
   /* ================= 8. 狀態鏡像 ================= */
@@ -356,6 +380,16 @@
   };
 
 
+  /* 大波次壓力測試：一鍵排 n 位客人（預設 16），不需要主控台；只在測試模式、營業波次可用 */
+  window.__TEST_BIG_WAVE__ = function (n) {
+    n = Math.max(1, Math.min(16, +n || 16));
+    if (PAGE !== 'lemonade' || typeof Scene3D === 'undefined' || !Scene3D._testSpawn) return { ok: false, reason: '只有檸檬水攤的營業畫面可用' };
+    var S = window.LemonUI && window.LemonUI.S; if (!S || S.ph !== 's') return { ok: false, reason: '請先進入「營業」波次（開始服務之後、客人出現的畫面）再按' };
+    var w = [], k = 0; while (w.length < n && k < 40) { (window.Lemon.genWave(S, S.day, k % 4) || []).forEach(function (c) { if (w.length < n) w.push(c); }); k++; }
+    Scene3D._testSpawn(w); return { ok: true, spawned: w.length, note: '16 位會依序入場、站定；按「讓他們離場」看離場。這只是畫面測試，不影響營業結果。' };
+  };
+  window.__TEST_BIG_WAVE_LEAVE__ = function () { if (PAGE !== 'lemonade' || typeof Scene3D === 'undefined' || !Scene3D._testResolve) return { ok: false }; Scene3D._testResolve(); return { ok: true }; };
+
   /* ================= 11. 可點擊測試面板（只在 testMode；收合後只留小按鈕） ================= */
   function panel() {
     if (document.getElementById('__tm_panel__')) return;
@@ -375,11 +409,13 @@
     mk('遊玩 39 分', function () { return window.__TEST_SET_PLAYTIME__(39); }); mk('遊玩 40 分', function () { return window.__TEST_SET_PLAYTIME__(40); });
     mk('快速結算一天', function () { return window.__TEST_FAST_FORWARD_DAY__(); }); mk('重置測試狀態', function () { return window.__TEST_RESET_STATE__(); });
     mk('Lv4＋$800＋模擬登入', function () { return window.__TEST_SET_PROGRESS__({ level: 4, cash: 800, simulateLogin: true }); });
+    if (PAGE === 'lemonade') { mk('大波次 16 人', function () { return window.__TEST_BIG_WAVE__(16); }); mk('讓他們離場', function () { return window.__TEST_BIG_WAVE_LEAVE__(); }); }
     mk('模擬送出成績', function () { return window.__TEST_SUBMIT_RUN__(); }); mk('清除模擬紀錄', function () { return window.__TEST_CLEAR_SUBMISSIONS__(); });
     var sb2 = document.createElement('span'); sb2.style.cssText = 'display:inline-flex;gap:3px;align-items:center'; sb2.appendChild(seed); var sa = document.createElement('button'); sa.type = 'button'; sa.textContent = '套用種子'; sa.style.cssText = 'padding:3px 7px;border:1px solid #999;border-radius:8px;background:#fff;font:12px system-ui;cursor:pointer'; sa.onclick = function () { var v = seed.value.trim(); run(function () { return window.__TEST_SET_SEED__(/^-?\d+$/.test(v) ? +v : v); }); }; sb2.appendChild(sa); bt.appendChild(sb2);
     var cap = document.createElement('div'); cap.style.cssText = 'font-weight:700;margin-top:6px'; cap.textContent = '最近一次回傳';
     var cap2 = document.createElement('div'); cap2.style.cssText = 'font-weight:700;margin-top:6px'; cap2.textContent = '即時狀態';
     var cap3 = document.createElement('div'); cap3.style.cssText = 'font-weight:700;margin-top:6px'; cap3.textContent = '標記／物件診斷（螢幕座標 x,y・顯示高度 px・狀態）';
+    var sum = document.createElement('div'); sum.id = '__tm_summary__'; sum.style.cssText = 'position:sticky;top:-6px;z-index:2;margin:-6px -6px 6px;padding:5px 6px;background:#222;color:#fff;font:700 12px/1.35 ui-monospace,monospace;border-radius:10px 10px 0 0'; sum.textContent = '摘要：（載入中）'; body.appendChild(sum);
     body.appendChild(bt); body.appendChild(cap); body.appendChild(out); body.appendChild(cap2); body.appendChild(st); body.appendChild(cap3); body.appendChild(dg);
     function upd() {
       if (body.style.display === 'none') return; var s = window.__PLAY_LEARN_STATE__; if (!s) return; var g = s.game || {}, h = s.health, L = [];
@@ -390,10 +426,11 @@
       else if (PAGE === 'lemonade' && g.inRun) L.push('第 ' + g.day + ' 天｜' + g.phase + '｜波 ' + g.wave + '｜' + g.weather + '｜現金 ' + g.cash + '｜價 ' + g.price + '｜杯 ' + g.cupsSoldToday + '｜營業額 ' + g.revenueToday + '｜成本 ' + g.costToday + '｜名氣 ' + g.fame + '｜配方 ' + g.recipeRatio);
       else if (PAGE === 'lobby') L.push('遊戲 ' + (g.games || []).length + ' 款｜今日 ' + (g.todayProgress && g.todayProgress.playedMinutes) + ' 分');
       L.push('測試：種子 ' + s.test.seed + '｜時間偏移 ' + s.test.playtimeOffsetSeconds + 's｜擋雲端寫入 ' + s.test.cloudWritesBlocked + '｜模擬送出 ' + s.test.simulatedSubmissions.count);
-      st.textContent = L.join('\n');
+      var stT = L.join('\n'); if (st.textContent !== stT) st.textContent = stT;
       var d = s.sceneDiagnostics || {}, D = ['WebGL ' + (d.webgl ? '開' : '關') + '｜取得來源 ' + (d.via || '無') + '｜鏡頭 ' + (d.camera ? JSON.stringify(d.camera.position) + ' 朝 ' + JSON.stringify(d.camera.direction) : (d.note || '（沒有）'))];
       (d.markers || []).concat(d.objects || []).slice(0, 60).forEach(function (m) { D.push((m.id + '          ').slice(0, 22) + ' (' + (m.screen ? m.screen.x + ',' + m.screen.y : '-') + ') ' + (m.spritePx != null ? m.spritePx + 'px' : m.displaySize ? m.displaySize.h + 'px' : '') + ' ' + (m.visible === false ? '隱藏' + (m.hiddenReason ? '(' + m.hiddenReason + ')' : '') + ' ' : (m.visible === true ? '可見 ' : '')) + (m.offScreen ? '螢幕外 ' : '') + (m.covered ? '⚠被蓋住:' + m.coveredBy : (m.underTestPanel ? '（在測試面板底下，不算被蓋住）' : (m.occluded ? '被遮:' + m.occludedBy : '')))); });
-      dg.textContent = D.join('\n');
+      var dT = D.join('\n'); if (dg.textContent !== dT) { var sTop = dg.scrollTop, sLeft = dg.scrollLeft; dg.textContent = dT; dg.scrollTop = sTop; dg.scrollLeft = sLeft; }
+      var sy = d.summary; if (sy) sum.textContent = '浮字 ' + (sy.floatText == null ? '-' : sy.floatText) + '｜身體被遮 ' + (sy.bodyOccluded == null ? '-' : sy.bodyOccluded) + '｜標記被蓋 ' + sy.markerCovered + '｜本波 ' + (sy.wave == null ? '-' : sy.wave) + ' 人' + (sy.underTestPanel ? '｜（' + sy.underTestPanel + ' 個在面板底下，不算被蓋）' : '') + (sy.boardHidden ? '｜⚠價目牌被擋 ' + sy.boardHidden + ' 點' : '') + (sy.bodyList && sy.bodyList.length ? '\n' + sy.bodyList.slice(0, 3).join('、') : '');
     }
     tog.onclick = function () { var o = body.style.display === 'none'; body.style.display = o ? 'block' : 'none'; tog.textContent = o ? '✕ 測試面板' : '🧪'; try { oSet.call(window.sessionStorage, '__tm_open__', o ? '1' : '0'); } catch (e) {} upd(); };
     box.appendChild(tog); box.appendChild(body); (document.body || document.documentElement).appendChild(box); setInterval(upd, 700); upd();

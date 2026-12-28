@@ -855,30 +855,30 @@ var Scene3D = (function () {
     [P.legL, P.legR].forEach(function (l, i) { cyl(l, 0.075, 0.07, 0.5, pants, 0, -0.25, 0, true, 8); box(l, 0.13, 0.08, 0.2, o.shoe || 0xf2f2f2, 0, -0.52, 0.03, true); });
     P.body = grp(g, 0, 0.55, 0); cyl(P.body, 0.2, 0.24, 0.52, shirt, 0, 0.26, 0, true, 10); sph(P.body, 0.205, shirt, 0, 0.5, 0, false).scale.set(1, 0.5, 0.85);
     P.armL = grp(P.body, -0.27, 0.46, 0); P.armR = grp(P.body, 0.27, 0.46, 0);
-    [P.armL, P.armR].forEach(function (a) { cyl(a, 0.058, 0.052, 0.42, shirt, 0, -0.2, 0, true, 8); sph(a, 0.065, sk, 0, -0.43, 0, false); });
+    [P.armL, P.armR].forEach(function (a) { sph(a, 0.075, shirt, 0, 0.0, 0, false); cyl(a, 0.058, 0.052, 0.42, shirt, 0, -0.2, 0, true, 8); sph(a, 0.065, sk, 0, -0.43, 0, false); });
     cyl(P.body, 0.07, 0.08, 0.08, sk, 0, 0.58, 0, false, 8);
     P.head = grp(P.body, 0, 0.84, 0); var r = 0.22 * hs; sph(P.head, r, sk, 0, 0, 0, true);
-    P.face = new T.Mesh(new T.PlaneGeometry(r * 1.55, r * 1.55), faceMat('neutral')); P.face.position.set(0, -0.01, r * 0.97); P.head.add(P.face);
+    P.face = new T.Mesh(new T.SphereGeometry(r * 1.012, 20, 16, Math.PI / 2 - 0.85, 1.7, Math.PI / 2 - 0.85, 1.7), faceMat('neutral')); P.face.position.set(0, -0.01, 0); P.head.add(P.face);   /* 臉貼著頭的曲面，側面 3/4 角度也看得到眼睛 */
     sph(P.head, r * 0.17, sk, -r * 1.0, -0.01, 0, false); sph(P.head, r * 0.17, sk, r * 1.0, -0.01, 0, false);
     var hairC = o.hair != null ? o.hair : 0x3b2a20, cap = new T.SphereGeometry(r * 1.08, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
-    if (o.hairStyle !== 'none') { var hm = new T.Mesh(cap, lam(hairC)); hm.position.set(0, 0.015, -0.015); hm.castShadow = true; P.head.add(hm); if (o.hairStyle === 'long') box(P.head, r * 1.7, r * 1.5, r * 0.5, hairC, 0, -r * 0.35, -r * 0.8, false);
+    if (o.hairStyle !== 'none') { var hm = new T.Mesh(cap, lam(hairC)); hm.position.set(0, 0.015, -0.015); hm.rotation.x = -0.45; hm.castShadow = true;   /* 帽緣前側抬高，露出眼睛（以前髮罩蓋住整個臉的前面） */ P.head.add(hm); if (true) { var bsh = new T.Mesh(new T.SphereGeometry(r * 1.07, 16, 10, Math.PI, Math.PI, 0, Math.PI * 0.72), lam(hairC)); bsh.position.set(0, 0.01, -0.01); bsh.castShadow = true; P.head.add(bsh); } if (o.hairStyle === 'long') box(P.head, r * 1.7, r * 1.5, r * 0.5, hairC, 0, -r * 0.35, -r * 0.8, false);
       if (o.hairStyle === 'bob') { box(P.head, r * 0.3, r * 1.2, r * 1.5, hairC, -r * 1.0, -r * 0.25, -r * 0.1, false); box(P.head, r * 0.3, r * 1.2, r * 1.5, hairC, r * 1.0, -r * 0.25, -r * 0.1, false); box(P.head, r * 1.9, r * 1.1, r * 0.4, hairC, 0, -r * 0.2, -r * 0.85, false); }
       if (o.hairStyle === 'pony') { sph(P.head, r * 0.3, hairC, 0, r * 0.2, -r * 1.05, false); var pt = new T.Mesh(new T.ConeGeometry(r * 0.28, r * 1.5, 6), lam(hairC)); pt.rotation.x = Math.PI; pt.position.set(0, -r * 0.55, -r * 1.1); pt.castShadow = true; P.head.add(pt); }
       if (o.hairStyle === 'bun') sph(P.head, r * 0.42, hairC, 0, r * 1.05, -r * 0.1, true); }
-    if (o.hat === 'beanie') { var bm = new T.Mesh(new T.SphereGeometry(r * 1.14, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), lam(o.hatC || 0xffc83d)); bm.position.set(0, 0.03, 0); P.head.add(bm); sph(P.head, r * 0.24, 0xffffff, 0, r * 1.15, 0, false); }
-    if (o.hat === 'cap') { var cm = new T.Mesh(new T.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), lam(o.hatC || 0xffd34d)); cm.position.set(0, 0.04, 0); P.head.add(cm); box(P.head, r * 1.5, 0.03, r * 1.1, o.hatC || 0xffd34d, 0, r * 0.28, r * 1.0, false); }
+    if (o.hat === 'beanie') { var bm = new T.Mesh(new T.SphereGeometry(r * 1.14, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), lam(o.hatC || 0xffc83d)); bm.position.set(0, 0.03, 0); bm.rotation.x = -0.5; P.head.add(bm); sph(P.head, r * 0.24, 0xffffff, 0, r * 1.15, 0, false); }
+    if (o.hat === 'cap') { var cm = new T.Mesh(new T.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), lam(o.hatC || 0xffd34d)); cm.position.set(0, 0.04, 0); cm.rotation.x = -0.45; P.head.add(cm); box(P.head, r * 1.5, 0.03, r * 1.1, o.hatC || 0xffd34d, 0, r * 0.28, r * 1.0, false); }
     if (o.hat === 'sun') { cyl(P.head, r * 2.0, r * 2.0, 0.035, 0xf2d58c, 0, r * 0.62, 0, true, 18); cyl(P.head, r * 1.0, r * 1.05, 0.2, 0xf2d58c, 0, r * 0.74, 0, true, 14); cyl(P.head, r * 1.06, r * 1.06, 0.05, 0xef5b4b, 0, r * 0.7, 0, false, 14); }
     if (o.hat === 'beret') { var bt = new T.Mesh(new T.SphereGeometry(r * 1.1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), lam(0xb23a48)); bt.position.set(0.05, 0.05, 0); bt.scale.set(1.15, 0.7, 1.1); P.head.add(bt); sph(P.head, 0.04, 0xb23a48, 0.05, r * 0.8, 0, false); }
     if (o.hat === 'top') { cyl(P.head, r * 1.25, r * 1.25, 0.04, 0x1f1f26, 0, r * 0.7, 0, true, 16); cyl(P.head, r * 0.8, r * 0.85, 0.42, 0x1f1f26, 0, r * 0.95 + 0.1, 0, true, 14); cyl(P.head, r * 0.86, r * 0.86, 0.07, 0xffc83d, 0, r * 0.8, 0, false, 14); }
-    if (o.sun2) { box(P.head, r * 1.7, r * 0.34, 0.04, 0x15151a, 0, 0.02, r * 0.98, false); }
+    if (o.sun2) { box(P.head, r * 1.7, r * 0.34, 0.04, 0x15151a, 0, 0.02, r * 1.03, false); }
     if (o.scarf) { var sf = new T.Mesh(new T.TorusGeometry(0.17, 0.05, 6, 14), lam(0xffc83d)); sf.rotation.x = Math.PI / 2; sf.position.y = 0.55; P.body.add(sf); box(P.body, 0.07, 0.3, 0.05, 0xffc83d, 0.1, 0.4, 0.2, false); }
     if (o.hat === 'band') { var bd = new T.Mesh(new T.TorusGeometry(r * 1.04, 0.03, 6, 16), lam(0xffffff)); bd.rotation.x = Math.PI / 2; bd.position.y = r * 0.35; P.head.add(bd); }
-    if (o.glasses) { [-1, 1].forEach(function (sg) { var gl = new T.Mesh(new T.TorusGeometry(r * 0.21, 0.014, 6, 16), lam(0x3b2a20)); gl.position.set(sg * r * 0.29, r * 0.03, r * 0.995); P.head.add(gl); }); box(P.head, r * 0.16, 0.014, 0.014, 0x3b2a20, 0, r * 0.05, r * 0.995, false); }
-    if (o.skirt) { cyl(P.body, 0.2, 0.37, 0.4, o.skirtC != null ? o.skirtC : shirt, 0, -0.06, 0, true, 14); }
+    if (o.glasses) { [-1, 1].forEach(function (sg) { var gl = new T.Mesh(new T.TorusGeometry(r * 0.21, 0.014, 6, 16), lam(0x3b2a20)); gl.position.set(sg * r * 0.29, r * 0.03, r * 1.03); P.head.add(gl); }); box(P.head, r * 0.16, 0.014, 0.014, 0x3b2a20, 0, r * 0.05, r * 1.03, false); }
+    if (o.skirt) { cyl(P.body, 0.2, 0.3, 0.3, o.skirtC != null ? o.skirtC : shirt, 0, -0.01, 0, true, 14); }
     if (o.apron) { box(P.body, 0.34, 0.42, 0.05, o.apronC != null ? o.apronC : 0xffffff, 0, 0.22, 0.22, false); }
     if (o.hat === 'crown') { cyl(P.head, r * 0.92, r * 0.98, 0.12, o.hatC || 0xf6e05e, 0, r * 0.82, 0, true, 14); for (var cq = 0; cq < 5; cq++) { var ca = cq / 5 * Math.PI * 2; add(P.head, geo('cone', 0.07, 0.17, 6), lam(o.hatC || 0xf6e05e), Math.sin(ca) * r * 0.8, r * 0.82 + 0.14, Math.cos(ca) * r * 0.8, false); } }
     if (o.tie) { box(P.body, 0.05, 0.3, 0.03, 0xef5b4b, 0, 0.32, 0.245, false); }
-    g.scale.set(s, s, s); g.userData.baseS = s; g.userData.P = P; g.userData.r = r;
+    if (o.stoop) { P.body.rotation.x = 0.14; } if (o.wide) { P.body.scale.x = o.wide; } g.scale.set(s, s, s); g.userData.baseS = s; g.userData.P = P; g.userData.r = r;
     g.traverse(function (m) { if (m.isMesh) m.userData.person = true; });
     return g;
   }
@@ -886,10 +886,10 @@ var Scene3D = (function () {
     var t = c.t, sh = SHIRT[t][i % 3], o = { s: t === 'kid' ? 0.74 : t === 'elder' ? 0.96 : 1, kid: t === 'kid', shirt: sh, skin: SKIN[(i * 7 + 3) % SKIN.length], hair: pick([0x3b2a20, 0x1f1a17, 0x8a5a34, 0xc9893b]), pants: t === 'athlete' ? 0x222a3a : pick([0x3b4a6b, 0x5b4636, 0x2f3b52]) };
     if (t === 'kid') { o.hat = i % 2 ? 'beanie' : 'cap'; o.hatC = pick([0xffc83d, 0x6ec6ff, 0xff8ab0]); }
     else if (t === 'worker') { o.tie = true; o.hairStyle = 'short'; o.pants = 0x2f3b52; o.shoe = 0x333333; }
-    else if (t === 'elder') { o.hair = 0xe9e9ee; o.glasses = true; o.hairStyle = 'short'; }
-    else if (t === 'athlete') { o.hat = 'band'; o.shoe = 0xffd34d; }
+    else if (t === 'elder') { o.hair = 0xe9e9ee; o.glasses = true; o.hairStyle = 'short'; o.stoop = true; o.wide = 1.04; }
+    else if (t === 'athlete') { o.hat = 'band'; o.shoe = 0xffd34d; o.wide = 1.12; o.s = 1.04; }
     else if (t === 'tourist') { o.hat = 'sun'; o.hairStyle = 'none'; }
-    else if (t === 'foodie') { o.hat = 'beret'; o.scarf = true; o.glasses = i % 2 === 0; o.hairStyle = 'short'; }
+    else if (t === 'foodie') { o.wide = 1.15; o.hat = 'beret'; o.scarf = true; o.glasses = i % 2 === 0; o.hairStyle = 'short'; }
     else if (t === 'critic') { o.hat = 'top'; o.sun2 = true; o.tie = true; o.hairStyle = 'none'; o.pants = 0x1f2a36; o.shoe = 0x222222; o.s = 1.03; }
     return o;
   }
@@ -1256,12 +1256,12 @@ var Scene3D = (function () {
     G.sunL = new T.DirectionalLight(0xffffff, 1); G.sunL.position.set(0, 12, 8); G.sunL.castShadow = true; var sc = G.sunL.shadow;
     sc.mapSize.set(2048, 2048); sc.camera.left = -14; sc.camera.right = 14; sc.camera.top = 11; sc.camera.bottom = -11; sc.camera.near = 1; sc.camera.far = 46; sc.bias = -0.0003; sc.normalBias = 0.02; sc.camera.updateProjectionMatrix();
     SC.add(G.sunL); G.root = new T.Group(); SC.add(G.root);
-    G.grassM = new T.MeshStandardMaterial({ color: SEAP[0].grass, roughness: 1, flatShading: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }); G.leafM = new T.MeshStandardMaterial({ color: SEAP[0].leaf, roughness: 1, flatShading: true }); G.leaf2M = new T.MeshStandardMaterial({ color: SEAP[0].leaf2, roughness: 1, flatShading: true });
+    G.grassM = new T.MeshStandardMaterial({ color: SEAP[0].grass, roughness: 1, flatShading: true }); G.leafM = new T.MeshStandardMaterial({ color: SEAP[0].leaf, roughness: 1, flatShading: true }); G.leaf2M = new T.MeshStandardMaterial({ color: SEAP[0].leaf2, roughness: 1, flatShading: true });
     // 海
     var sea = new T.Mesh(new T.CircleGeometry(420, 72), seaMat()); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; sea.frustumCulled = false; G.root.add(sea);
     // 小島：沙灘一圈、草地一圈、濕沙一圈（跟財富島一樣的圓形小島）
     var st = sandTex(); st.wrapS = st.wrapT = T.RepeatWrapping; st.repeat.set(5, 5);
-    add(G.root, geo('cyl', 56.4, 61.5, 1.5, 96), new T.MeshStandardMaterial({ color: 0xffffff, map: st, roughness: 1, flatShading: true }), ICX, -0.78, ICZ, false);
+    add(G.root, geo('cyl', 56.4, 61.5, 1.5, 96), new T.MeshStandardMaterial({ color: 0xffffff, map: st, roughness: 1, flatShading: true }), ICX, -0.86, ICZ, false);
     add(G.root, geo('cyl', 58, 62, 0.34, 96), std(0xD9C98F), ICX, -0.86, ICZ, false);
     var gr = add(G.root, geo('cyl', 48.4, 51.4, 0.7, 96), G.grassM, ICX, -0.35, ICZ, false); gr.userData.ground = 1; G.ground = gr;
     for (var rk = 0; rk < 44; rk++) { var ang = rk * 0.1428 + 0.2, rr_ = 53.4; sball(G.root, 0.5 + (rk % 3) * 0.24, 0x9AA7A8, ICX + Math.cos(ang) * rr_, -0.6, ICZ + Math.sin(ang) * rr_, true, 0); }
@@ -1278,6 +1278,20 @@ var Scene3D = (function () {
     // 遠方小島、帆船、海鷗
     [[-100, -150, 7.5], [95, -160, 8.5], [-20, -215, 9.5]].forEach(function (q, i) { var fi = grp(SC, q[0], 0, q[1]); scyl(fi, q[2], q[2] + 1.1, 1.6, 0xF2E2A8, 0, -0.1, 0, false, 18); scyl(fi, q[2] - 1, q[2] - 0.6, 0.8, SEAP[0].grass, 0, 0.6, 0, false, 18); palm(fi, 0.8, 0.4, 1.5, 0.12, i); palm(fi, -1.6, -0.6, 1.2, -0.1, i + 2); G.hills.push(fi); });
     G.sail = grp(SC, -120, -0.9, -96); sbox(G.sail, 2.6, 0.5, 0.9, 0xFFFFFF, 0, 0.25, 0, false); sbox(G.sail, 2.7, 0.14, 0.95, 0xEF5B4B, 0, 0.5, 0, false); scyl(G.sail, 0.04, 0.04, 2.6, 0x8A5A34, 0, 1.7, 0, false, 5); var sl = scone(G.sail, 0.9, 2.0, 3, 0xFFFFFF, 0.1, 1.6, 0, false); sl.scale.z = 0.08; sl.rotation.y = 0; var sl2 = scone(G.sail, 0.6, 1.5, 3, 0xFFC83D, -0.6, 1.33, 0, false); sl2.scale.z = 0.08;
+    /* 遠方碼頭＋大船：在攤位正後方的島邊（鏡頭看得到的方向）。船第一次進遊戲時駛入，之後每天有一群遊客下船走上棧橋 */
+    (function () {
+      var HX = -12, ZD = -72, harb = grp(SC, 0, 0, 0); G.harb = harb;
+      sbox(harb, 2.8, 0.25, 19, 0xA8743F, HX, 0.12, -71.5, false); sbox(harb, 3.6, 0.3, 3, 0x8F6234, HX, 0.1, -81.5, false);
+      for (var pz = -62; pz >= -82; pz -= 4) { scyl(harb, 0.17, 0.17, 2.4, 0x5A3A1C, HX - 1.3, -0.5, pz, false, 6); scyl(harb, 0.17, 0.17, 2.4, 0x5A3A1C, HX + 1.3, -0.5, pz, false, 6); }
+      scyl(harb, 0.2, 0.2, 0.6, 0x2E3A46, HX + 1.2, 0.5, -76, false, 8); scyl(harb, 0.2, 0.2, 0.6, 0x2E3A46, HX + 1.2, 0.5, -68, false, 8);
+      var sg = grp(null, 0, 0, 0), ship = grp(SC, HX + 5.4, -0.55, -190); ship.add(sg); sg.scale.set(1.5, 1.5, 1.5); G.ship = ship; G.shipIn = sg;
+      sbox(sg, 3.5, 0.5, 11.2, 0xB5392B, 0, -0.35, 0, false); sbox(sg, 3.4, 1.3, 11, 0xFFFFFF, 0, 0.55, 0, false); sbox(sg, 3.45, 0.3, 11.05, 0x2D6FB3, 0, 0.25, 0, false);
+      var bw = sbox(sg, 2.4, 1.3, 2.4, 0xFFFFFF, 0, 0.55, 5.5, false); bw.rotation.y = Math.PI / 4; var bs = sbox(sg, 2.45, 0.5, 2.45, 0xB5392B, 0, -0.35, 5.5, false); bs.rotation.y = Math.PI / 4;
+      sbox(sg, 2.8, 1.1, 5.4, 0xF4F7FA, 0, 1.75, -0.6, false); sbox(sg, 2.85, 0.3, 5.0, 0x35506B, 0, 1.85, -0.6, false); sbox(sg, 2.3, 0.9, 3.2, 0xFFFFFF, 0, 2.8, -1.2, false); sbox(sg, 2.35, 0.25, 2.9, 0x35506B, 0, 2.85, -1.2, false);
+      scyl(sg, 0.5, 0.62, 1.5, 0xE8433A, 0, 4.0, -2.2, false, 10); scyl(sg, 0.52, 0.52, 0.28, 0x2A2A2A, 0, 4.85, -2.2, false, 10); scyl(sg, 0.05, 0.05, 2.2, 0x8A5A34, 0, 3.9, 1.2, false, 5);
+      [harb, ship].forEach(function (r) { r.traverse(function (o) { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.fog = false; o.castShadow = false; o.receiveShadow = false; } }); });
+      G.pax = []; G.shS = 'in'; G.shT = 0; G.paxN = 99; G.paxDay = -1;
+    })();
     for (var bi = 0; bi < 4; bi++) {
       var bd = grp(SC, 0, 9 + (bi % 2), 2.5); bd.scale.set(1.4, 1.4, 1.4);
       var bb = sball(bd, 0.16, 0xFFFFFF, 0, 0, 0, false, 0); bb.scale.set(0.8, 0.7, 1.7); var bh = sball(bd, 0.09, 0xFFFFFF, 0, 0.04, 0.26, false, 0); var bk = scone(bd, 0.035, 0.14, 4, 0xFFB43D, 0, 0.03, 0.4, false); bk.rotation.x = Math.PI / 2;
@@ -1317,8 +1331,8 @@ var Scene3D = (function () {
   function buildStand() {
     var st = grp(G.root, 0, 0.06, 0); G.stand = st;
     var wm = new T.MeshPhongMaterial({ color: 0xffffff, map: woodTex(), bumpMap: woodTex(), bumpScale: 1.4, specular: 0x2a2018, shininess: 18 });
-    add(st, geo('box', 3.8, 1.0, 0.62), wm, 0, 0.5, 0.3, true); add(st, geo('box', 3.7, 0.46, 0.95), wm, 0, 0.23, -0.58, true);   // 櫃檯變薄、後面是一塊木踏台：老闆站在台上，從後面看也有完整的腿
-    add(st, geo('box', 4.1, 0.12, 1.5), new T.MeshLambertMaterial({ color: 0xffe2b0, map: woodTex() }), 0, 1.06, 0.03, true);
+    add(st, geo('box', 3.8, 1.0, 0.62), wm, 0, 0.5, 0.3, true); add(st, geo('box', 3.7, 0.86, 0.95), wm, 0, 0.43, -0.58, true);   // 櫃檯變薄、後面是一塊木踏台：老闆站在台上，從後面看也有完整的腿
+    add(st, geo('box', 4.1, 0.12, 1.0), new T.MeshLambertMaterial({ color: 0xffe2b0, map: woodTex() }), 0, 1.06, 0.25, true);
     box(st, 3.9, 0.08, 1.3, 0x8a5a34, 0, 0.04, 0, false);
     // 黑板菜單（掛在櫃檯正面，會隨價格與配方更新）
     G.boardC = document.createElement('canvas'); G.boardC.width = 512; G.boardC.height = 256; G.boardT = new T.CanvasTexture(G.boardC); G.boardT.anisotropy = 4;
@@ -1337,14 +1351,14 @@ var Scene3D = (function () {
     (function () { var cr = grp(st, -2.75, 0, 1.05); cr.rotation.y = 0.25; box(cr, 0.9, 0.5, 0.65, 0xc98b4a, 0, 0.25, 0, true); box(cr, 0.96, 0.06, 0.7, 0x9c6a38, 0, 0.5, 0, true); for (var li = 0; li < 6; li++) { var lm = sph(cr, 0.13, li % 3 ? 0xffe45e : 0xffd23a, -0.26 + (li % 3) * 0.26, 0.64, -0.14 + Math.floor(li / 3) * 0.28, true); lm.scale.set(1.2, 0.95, 1); } for (var l2 = 0; l2 < 3; l2++) { var l3 = sph(cr, 0.13, 0xffe45e, -0.13 + l2 * 0.26, 0.77, 0, true); l3.scale.set(1.2, 0.95, 1); } blob(G.root, -2.75, 1.05, 0.7, 0.5, 0.2); })();
     (function () { G.garl = grp(st, 0, 0, 0); for (var gi = 0; gi < 7; gi++) { var gx = -1.7 + gi * 0.57, gy = 2.02 - Math.sin(gi / 6 * Math.PI) * 0.08; sph(G.garl, 0.11, gi % 2 ? 0xffe45e : 0xffd23a, gx, gy, 1.3, false).scale.set(1.25, 0.95, 1); box(G.garl, 0.015, 0.42, 0.015, 0x8a6a3a, gx, gy + 0.3, 1.3, false); } box(G.garl, 3.6, 0.02, 0.02, 0x8a6a3a, 0, 2.43, 1.3, false); })();
     // 水壺、杯子、檸檬、檸檬切片
-    var pit = grp(st, -1.15, 1.12, 0.0); G.pit = pit;
-    var glass = lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.27, 0.62], [0.25, 0.7]], 0xffffff, new T.MeshPhongMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.35, shininess: 90, side: T.DoubleSide })); pit.add(glass);
-    G.liq = lathe([[0, 0.03], [0.22, 0.03], [0.245, 0.09], [0.245, 0.46], [0, 0.46]], 0xffe45e, new T.MeshLambertMaterial({ color: 0xffe45e, transparent: true, opacity: 0.92 })); G.liq.visible = false; pit.add(G.liq);
+    var pit = grp(st, -1.15, 1.135, 0.0); G.pit = pit;
+    var glass = lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.27, 0.62], [0.25, 0.7]], 0xffffff, new T.MeshPhongMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.35, shininess: 90, side: T.DoubleSide, depthWrite: false })); glass.renderOrder = 3; pit.add(glass);
+    G.liq = lathe([[0, 0.03], [0.22, 0.03], [0.245, 0.09], [0.245, 0.46], [0, 0.46]], 0xffe45e, new T.MeshLambertMaterial({ color: 0xffe45e, transparent: true, opacity: 0.92, depthWrite: false })); G.liq.renderOrder = 2; G.liq.visible = false; pit.add(G.liq);
     G.layG = grp(pit, 0, 0, 0); G.spoon = grp(pit, 0, 0.3, 0); var spb = cyl(G.spoon, 0.016, 0.016, 0.7, 0xd9a35c, 0, 0.2, 0, false, 6); sph(G.spoon, 0.04, 0xd9a35c, 0, -0.14, 0, false); G.spoon.visible = false;
     var hd = new T.Mesh(new T.TorusGeometry(0.17, 0.03, 6, 14, Math.PI), lam(0xe6f6fb)); hd.position.set(0.3, 0.38, 0); hd.rotation.z = -Math.PI / 2; pit.add(hd);
     G.iceG = grp(pit); G.iceG.visible = false; for (var k = 0; k < 0; k++) { var ic = box(G.iceG, 0.11, 0.11, 0.11, 0xe8f7ff, rnd(-0.12, 0.12), 0.46 + rnd(0, 0.03), rnd(-0.1, 0.1), false); ic.rotation.set(rnd(0, 1), rnd(0, 1), 0); ic.material = new T.MeshPhongMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.7, shininess: 100 }); }
     cyl(pit, 0.29, 0.29, 0.03, 0xffe45e, 0, 0.72, 0, false, 18).rotation.x = Math.PI / 2 * 0; var sl = cyl(pit, 0.12, 0.12, 0.02, 0xffe45e, 0.22, 0.7, 0.05, false, 14); sl.rotation.x = Math.PI / 2; pit.remove(pit.children[pit.children.length - 2]);
-    G.cups = grp(st, 0.2, 1.12, 0.1);
+    G.cups = grp(st, 0.2, 1.135, 0.1);
     var cupGeo = new T.LatheGeometry([[0, 0], [0.09, 0], [0.11, 0.3], [0.125, 0.3]].map(function (q) { return new T.Vector2(q[0], q[1]); }), 14);
     for (var cI = 0; cI < 4; cI++) { var cp = new T.Mesh(cupGeo, new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })); cp.position.set(cI * 0.3, 0, rnd(-0.05, 0.05)); cp.castShadow = true; G.cups.add(cp); var lq = new T.Mesh(new T.CylinderGeometry(0.1, 0.085, 0.2, 12), new T.MeshLambertMaterial({ color: 0xffe45e })); lq.position.set(cI * 0.3, 0.14, 0); G.cups.add(lq); var strw = cyl(G.cups, 0.01, 0.01, 0.34, 0xef5b4b, cI * 0.3 + 0.03, 0.26, 0, false, 5); strw.rotation.z = 0.15; G.cups.userData['liq' + cI] = lq; }
     // 食材架（左邊小桌）：存量用罐子裡的高度表示
@@ -1359,10 +1373,10 @@ var Scene3D = (function () {
     // 收銀盒、小盆栽
     box(st, 0.55, 0.28, 0.4, 0x5b6b8c, 1.65, 1.26, 0.0, true); box(st, 0.45, 0.04, 0.3, 0x44506b, 1.65, 1.42, 0.0, false); G.cashLbl = label('$', '#ffd34d', '#5a3d00', 0.3, 0.2, 130, { depth: false }); G.cashLbl.position.set(1.65, 1.62, 0.0); st.add(G.cashLbl);
     // 老闆
-    var me = person({ s: 1.12, shirt: 0x4f9cf0, hat: 'cap', hatC: 0xffd34d, apron: true, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.set(0.55, 0.42, -0.28); me.rotation.y = 0; st.add(me); G.me = me;
+    var me = person({ s: 1.12, shirt: 0x4f9cf0, hat: 'cap', hatC: 0xffd34d, apron: true, skin: 0xf4c9a0, pants: 0x3b4a6b }); me.position.set(0.55, 0.82, -0.62); me.rotation.y = 0; st.add(me); G.me = me;
     G.me.userData.t = 0; G.me.userData.P.face.material = faceMat('happy'); G.ss = { x: 0.55, tx: 0.55, face: 0, wash: false, stir: 0, write: 0, stream: 0 };
     G.foam = grp(G.me, 0, 1.15, 0.38); for (var fi = 0; fi < 7; fi++) sph(G.foam, 0.07 + (fi % 3) * 0.015, 0xffffff, rnd(-0.14, 0.14), rnd(-0.1, 0.1), rnd(-0.05, 0.1), false); G.foam.visible = false;
-    G.hyg = label('🙂', null, '#000', 0.5, 0.3, 160); G.hyg.position.set(0.55, 2.3, -0.2); st.add(G.hyg);
+    G.hyg = label('🙂', null, '#000', 0.5, 0.3, 160); G.hyg.position.set(0.55, 2.78, -0.62); st.add(G.hyg);
     // 攤前小花盆
     var sk = grp(st, 2.95, 0, 0.0); G.sink = sk; box(sk, 0.9, 0.95, 0.7, 0xdfe9ef, 0, 0.475, 0, true); box(sk, 0.8, 0.07, 0.6, 0x9fd3ee, 0, 0.97, 0, false); cyl(sk, 0.04, 0.04, 0.38, 0xb8c2ca, 0, 1.14, -0.2, true, 8); var th = cyl(sk, 0.035, 0.035, 0.22, 0xb8c2ca, 0, 1.32, -0.09, true, 8); th.rotation.x = Math.PI / 2; G.sinkIcon = emo('🚰', 0.34); G.sinkIcon.position.set(0, 1.75, 0); G.sinkIcon.visible = false; sk.add(G.sinkIcon);
     G.stream = cyl(sk, 0.018, 0.018, 0.3, 0x7ec8ff, 0, 1.16, 0.0, false, 6); G.stream.material = new T.MeshBasicMaterial({ color: 0x7ec8ff, transparent: true, opacity: 0.8 }); G.stream.visible = false;
@@ -1441,9 +1455,9 @@ var Scene3D = (function () {
     G.upSignF = rainbowFrame(G.signG, 2.75, 1.05, 0.1); G.upSignF.visible = false;
     var sf = person({ s: 1.12, shirt: 0x34a86b, hat: 'cap', hatC: 0x34a86b, apron: true, skin: 0xe8b98d, pants: 0x3b4a6b }); sf.position.set(-1.65, 0.45, -0.32); st.add(sf); sf.userData.P.face.material = faceMat('happy'); sf.userData.t = 0; sf.visible = false; G.staff = sf; G.staffUp = 0;
     // 第二道菜單的水壺（小店面以上）
-    var p2 = grp(st, -0.3, 1.12, 0.12); G.pit2 = p2; p2.scale.set(0.82, 0.82, 0.82);
-    p2.add(lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.27, 0.62], [0.25, 0.7]], 0xffffff, new T.MeshPhongMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.35, shininess: 90, side: T.DoubleSide })));
-    G.liq2 = lathe([[0, 0.03], [0.22, 0.03], [0.245, 0.09], [0.245, 0.46], [0, 0.46]], 0xffe45e, new T.MeshLambertMaterial({ color: 0xffe45e, transparent: true, opacity: 0.92 })); p2.add(G.liq2);
+    var p2 = grp(st, -0.3, 1.135, 0.12); G.pit2 = p2; p2.scale.set(0.82, 0.82, 0.82);
+    var gl2 = lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.27, 0.62], [0.25, 0.7]], 0xffffff, new T.MeshPhongMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.35, shininess: 90, side: T.DoubleSide, depthWrite: false }));  gl2.renderOrder = 3; p2.add(gl2);
+    G.liq2 = lathe([[0, 0.03], [0.22, 0.03], [0.245, 0.09], [0.245, 0.46], [0, 0.46]], 0xffe45e, new T.MeshLambertMaterial({ color: 0xffe45e, transparent: true, opacity: 0.92, depthWrite: false })); G.liq2.renderOrder = 2; p2.add(G.liq2);
     var tg2 = label('特調', '#ff8ab0', '#fff', 0.5, 0.26, 100); tg2.position.set(0, 1.0, 0); p2.add(tg2); p2.visible = false;
   }
   var AWC = [null, null, [0x34a86b, 0xffffff], [0xef5b4b, 0xffffff]];
@@ -1519,24 +1533,46 @@ var Scene3D = (function () {
   /* ---------- 客人 ---------- */
   /* 站位：每一波依人數重新排。兩排（後排靠攤位 z≈1.9、前排 z≈3.2），每排最多 8 人，左右對稱；
      中間留一條「價目牌通道」（依鏡頭位置換算成每一排看過去價目牌的範圍），站位不會擋住價目牌；後排比前排錯開半格 */
-  var SPACE = 1.15, BDX = -0.45;
+  var SPACE = 1.25, BDX = -0.45, BDZ = 0.62, BHW = 1.2;
   function slotsFor(n) {
-    var rows = n <= 5 ? 1 : 2, per = [], out = [];
-    if (rows === 1) per = [n]; else { per = [Math.min(8, Math.ceil(n / 2))]; per.push(Math.min(8, n - per[0])); }
-    var rz = rows === 1 ? [2.6] : [1.9, 3.2];
-    for (var r = 0; r < rows; r++) {
-      var z = rz[r], sh = 0; try { if (CAM && CAM.position) sh = Math.max(-1.5, Math.min(1.5, (CAM.position.x - BDX) * (z - 0.62) / Math.max(2, CAM.position.z - 0.62))); } catch (e) { }
-      var cx = BDX + sh * 0.5, gap = 1.15 - r * 0.1 + (r ? SPACE / 2 : 0), m = per[r], l = Math.ceil(m / 2), rr = m - l;
-      for (var a = 0; a < m; a++) { var side = a % 2 === 0 ? -1 : 1, k = Math.floor(a / 2); out.push([cx + side * (gap + k * SPACE), z + (r ? 0 : 0)]); }
+    /* 以「目前鏡頭」為準，算出價目牌被前排／後排擋住的範圍（視線投影），站位避開；
+       前排站在「後排客人視線」的空隙中間，後排不會被前排擋住（鏡頭換位置時由生成當下的鏡頭重算）。 */
+    var cx0 = 0.6, cz0 = 11, out = [];
+    try { if (CAM && CAM.position) { cx0 = CAM.position.x; cz0 = CAM.position.z; } } catch (e) { }
+    cz0 = Math.max(cz0, 6);
+    var zb = n <= 5 ? 2.6 : 1.9, zf = 3.2;
+    function xl(z) { return cx0 + (BDX - cx0) * (cz0 - z) / (cz0 - BDZ); }          // 價目牌中心的視線在 z 平面上的 x
+    function sh(z) { return BHW * (cz0 - z) / (cz0 - BDZ); }                        // 價目牌寬度在 z 平面上的半寬
+    var nb = n <= 5 ? n : Math.min(8, Math.ceil(n / 2)), nf = n - nb;
+    var gb = sh(zb) + 0.42, lb = Math.ceil(nb / 2), rb = nb - lb, back = [];
+    for (var a = 0; a < nb; a++) { var side = a % 2 === 0 ? -1 : 1, k = Math.floor(a / 2); back.push([xl(zb) + side * (gb + k * SPACE), zb, side]); }
+    back.forEach(function (b) { out.push([b[0], b[1]]); });
+    if (nf > 0) {
+      var rr = (cz0 - zf) / (cz0 - zb), Sp = SPACE * rr, gf = sh(zf) + 0.42, fr = [];
+      [-1, 1].forEach(function (side) {
+        var rays = back.filter(function (b) { return b[2] === side; }).map(function (b) { return cx0 + (b[0] - cx0) * rr; }).sort(function (p, q) { return side < 0 ? q - p : p - q; });
+        var mids = [];
+        if (rays.length) mids.push(rays[0] - side * Sp / 2);      // 最內側（靠價目牌通道的那一格，可能被濾掉）
+        rays.forEach(function (r) { mids.push(r + side * Sp / 2); });   // 每支視線外側半格
+        fr.push(mids.filter(function (m) { return Math.abs(m - xl(zf)) >= gf; }).map(function (m) { return [m, zf, side]; }));
+      });
+      var lc = Math.ceil(nf / 2), rc = nf - lc, L = fr[0].slice(0, lc), Rr = fr[1].slice(0, rc);
+      /* 一邊的位置不夠就請另一邊補 */
+      if (L.length < lc) Rr = fr[1].slice(0, rc + (lc - L.length)); if (Rr.length < rc && L.length === lc) L = fr[0].slice(0, lc + (rc - Rr.length));
+      var fl = []; for (var q = 0; q < Math.max(L.length, Rr.length); q++) { if (L[q]) fl.push(L[q]); if (Rr[q]) fl.push(Rr[q]); }
+      fl.forEach(function (f) { out.push([f[0], f[1]]); });
     }
     return out;
   }
   var LANE = 4.55;   /* 入場／離場的走道在整個隊伍的前面（比最後一排還近鏡頭），不會穿過站著的人 */
+  function leavePath(g, u) { var lz = LANE + (u.ci % 2) * 0.5; u.walkOff = true; return g.position.x < 0 ? [[g.position.x, lz], [-13.5, lz], [-13.5, -34]] : [[g.position.x, lz], [9.6, lz], [9.6, -8], [-13.5, -8], [-13.5, -34]]; }   /* 買完走回碼頭那一面（不縮小消失） */
   function spawn(list) {
-    var rain = WX === 0; var SL = G.pendSlots && G.pendSlots.length === list.length ? G.pendSlots : slotsFor(list.length); G.pendSlots = null; leaving.forEach(function (o) { o.userData.quiet = true; }); clearFx(); G.fxOff = false; list.forEach(function (c, i) {
+    var rain = WX === 0; var SL = slotsFor(list.length); G.pendSlots = null; leaving.slice().forEach(function (o) { if (o.position.z > -4 && !o.userData.walkOff) { clearMarks(o); if (o.parent) o.parent.remove(o); leaving.splice(leaving.indexOf(o), 1); } });   /* 下一波出現的第一幀，上一波離場客人一律清掉（不留縮小殘影） */
+ clearFx(); G.fxOff = false; list.forEach(function (c, i) {
       var g = makeCust(c, i, rain), sl = SL[i] || SL[SL.length - 1], lz = LANE + (i % 2) * 0.5;
       /* 入場：直接出現在自己那一欄的走道上（畫面內），小跳一下出現，再往前走到站位；每個人一條獨立直線，不交叉、不從畫面外衝進來被切 */
-      g.position.set(sl[0], 0.06, lz); g.userData.baseS = g.scale.x; g.scale.set(0.01, 0.01, 0.01); g.visible = false; g.userData.path = [[sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.25; g.userData.pop = 0;
+      var rt = sl[0] >= 0, cx = -12.5, fz = -22 - (i % 3) * 2;   /* 從碼頭（正後方）那一面走過來：先沿著攤位旁邊的走道往前，再橫移到自己的站位 */
+      g.position.set(cx + (i % 2 ? 0.5 : -0.5), 0.06, fz); g.userData.baseS = g.scale.x; g.visible = false; g.userData.path = rt ? [[cx, -8], [8.2, -8], [8.2, lz], [sl[0], lz], [sl[0], sl[1]]] : [[cx, lz], [sl[0], lz], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.3; g.userData.pop = 1; g.userData.fromBack = true;
       G.cg.add(g); cust.push(g); [g.userData.num, g.userData.dot, g.userData.rl].forEach(function (m) { if (m) { m.userData.owner = g; m.visible = false; G.mkg.add(m); } });
     });
   }
@@ -1637,7 +1673,7 @@ var Scene3D = (function () {
       if (u.delay > 0) { u.delay -= dt; return; }
       g.visible = true; if (u.pop < 1) { u.pop = Math.min(1, u.pop + dt / 0.3); var pe = 1 - Math.pow(1 - u.pop, 3), bs = u.baseS || 1; g.scale.set(bs * pe, bs * pe, bs * pe); }
       var p = u.path[0]; if (!p) { u.state = 'wait'; return; }
-      var done = moveTo(g, p[0], p[1], dt, u.speed); walkAnim(g, true, dt, u.speed / 2.1); if (done) { u.path.shift(); if (!u.path.length) { u.state = 'wait'; } }
+      var asp = u.fromBack ? (g.position.z < -9 ? Math.min(9, u.speed * 4.5) : Math.min(6.5, u.speed * 3)) : u.speed, done = moveTo(g, p[0], p[1], dt, asp); walkAnim(g, true, dt, Math.min(1.7, asp / 2.1)); if (done) { u.path.shift(); if (!u.path.length) { u.state = 'wait'; } }
     } else if (u.state === 'wait') {
       var ry = Math.PI, df = ((ry - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y += df * Math.min(1, dt * 8); walkAnim(g, false, dt); P.head.rotation.y = Math.sin(clock * 0.8 + u.ci) * 0.25;
       var s = sel.indexOf(u.ci) >= 0; u.jump = (u.jump || 0) + ((s ? 1 : 0) - (u.jump || 0)) * Math.min(1, dt * 10); g.position.y = 0.1 + u.jump * (0.06 + Math.abs(Math.sin(clock * 6)) * 0.05); if (u.ring) u.ring.visible = s;
@@ -1655,14 +1691,14 @@ var Scene3D = (function () {
       if (u.res === 'to') { g.position.y = 0.1 + Math.abs(Math.sin(u.rt * 14)) * 0.12; }
       if (u.res === 'no' || u.res === 'rf') { P.head.rotation.y = Math.sin(u.rt * 18) * 0.5; }
       var dfc = ((0 - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y += dfc * Math.min(1, dt * 9);
-      walkAnim(g, false, dt); if (u.rt > hold) { u.state = 'leave'; u.path = [[g.position.x, LANE + (u.ci % 2) * 0.5]]; u.speed *= (u.res === 'to' ? 1.7 : 1); }
+      walkAnim(g, false, dt); if (u.rt > hold) { u.state = 'leave'; u.path = leavePath(g, u); u.speed *= (u.res === 'to' ? 1.5 : 1.2); }
     } else if (u.state === 'leave') {
-      if (!u.path) { u.path = [[g.position.x, LANE + (u.ci % 2) * 0.5]]; }
+      if (!u.path) { u.path = leavePath(g, u); }
       if (u.rdelay > 0 && u.lostOnly) { u.rdelay -= dt; walkAnim(g, false, dt); return; }
-      var q = u.path[0]; g.position.y = 0.1; if (!q) { u.fade = (u.fade || 0) + dt / 0.3; var fs2 = Math.max(0.01, 1 - u.fade), bs2 = u.baseS || 1; g.scale.set(bs2 * fs2, bs2 * fs2, bs2 * fs2); walkAnim(g, false, dt); if (u.fade >= 1) { clearMarks(g); arr.splice(i, 1); G.cg.remove(g); } return; }
-      var dn = moveTo(g, q[0], q[1], dt, u.speed); walkAnim(g, true, dt, u.speed / 2.1); if (dn) u.path.shift();
+      var q = u.path[0]; g.position.y = 0.1; if (!q && u.walkOff) { clearMarks(g); arr.splice(i, 1); G.cg.remove(g); return; } if (!q) { u.fade = (u.fade || 0) + dt / 0.3; var fs2 = Math.max(0.01, 1 - u.fade), bs2 = u.baseS || 1; g.scale.set(bs2 * fs2, bs2 * fs2, bs2 * fs2); walkAnim(g, false, dt); if (u.fade >= 1) { clearMarks(g); arr.splice(i, 1); G.cg.remove(g); } return; }
+      var lsp = u.walkOff ? (g.position.z < -6 ? Math.min(8, u.speed * 3) : Math.min(5, u.speed * 1.6)) : u.speed, dn = moveTo(g, q[0], q[1], dt, lsp); walkAnim(g, true, dt, Math.min(1.7, lsp / 2.1)); if (dn) u.path.shift();
     }
-    var live = (u.state === 'wait' || u.state === 'arrive') && !(u.delay > 0 && u.state === 'arrive');
+    var live = (u.state === 'wait' || u.state === 'arrive') && !(u.delay > 0 && u.state === 'arrive') && !(u.fromBack && u.state === 'arrive' && g.position.z < 3.2);
     u.live = live; if (u.ring && u.state !== 'wait') u.ring.visible = false;
     placeMarks(g);
   }
@@ -1733,7 +1769,7 @@ var Scene3D = (function () {
     G.pit2.visible = !!S.rec2; if (S.rec2) G.liq2.material.color.setHex(recipeColor(S.rec2));
     var w = S.wx[S.day]; if (w !== WX) { WX = w; slot = slotOf(S); setTarget(); }
     var sl = slotOf(S); if (sl !== slot) { slot = sl; setTarget(); }
-    if (S.day !== curDay) { curDay = S.day; intro = 0; G.festName = window.Lemon && S.cfg ? Lemon.evName(S, S.day) : ''; var evk = S.day + ':' + S.ev[S.day]; G.evk = evk; setEvent(S.ev[S.day]); }
+    if (S.day !== curDay) { curDay = S.day; G.paxDay = S.day; if (G.shS === 'moored') { G.paxN = 0; G.shT = 0; } intro = 0; G.festName = window.Lemon && S.cfg ? Lemon.evName(S, S.day) : ''; var evk = S.day + ':' + S.ev[S.day]; G.evk = evk; setEvent(S.ev[S.day]); }
     var preSvc = /^[cbrp]$/.test(S.ph); G.fxOff = /^(k|e|done)$/.test(S.ph); var wk = S.day + ':' + S.w + ':' + S.ph; if (G.fxWk !== wk) { G.fxWk = wk; if (S.ph !== 's' || !cust.length) { if (fx.length) clearFx(); leaving.forEach(function (o) { o.userData.quiet = true; }); } } if (S.ph !== 's' && fx.length) clearFx(); if (preSvc && pendSpawn) pendSpawn = null; if (preSvc && (cust.length || leaving.length)) { cust.concat(leaving).forEach(function (g) { clearMarks(g); if (g.parent) g.parent.remove(g); }); cust = []; leaving = []; sel = []; }   /* 換日／進貨之後，上一天的隊伍和還在走的客人一律清掉 */ if (!preSvc) { G.draftPrice = null; G.draftRec = null; } var shownP = (preSvc && G.draftPrice != null) ? G.draftPrice : S.price; G.lastS = S; var shownR = (preSvc && G.draftRec) ? G.draftRec : S.rec, sig = shownP + '|' + JSON.stringify(shownR || {}); if (sig !== curSig.board) { curSig.board = sig; drawBoard(shownP, shownR); G.liq.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); var hasIce = S.rec && S.rec.ice > 0; G.iceG.visible = !!hasIce; G.cups.children.forEach(function (m) { if (m.material && m.material.color && m.geometry.type === 'CylinderGeometry' && m.material.color.getHex() !== 0xffffff && m.material.color.getHex() !== 0xef5b4b) m.material.color.setHex(S.rec ? recipeColor(S.rec) : 0xffe45e); }); }
     relabel(G.hyg, S.hyg >= 60 ? '🙂' : S.hyg >= 40 ? '😐' : '🤢', null, '#000', 160);
     G.me.userData.P.face.material = faceMat(S.hyg >= 40 ? 'happy' : 'sad');
@@ -1764,8 +1800,15 @@ var Scene3D = (function () {
       G.trees.forEach(function (c, i) { if (CAM) { if (!c.userData.s0) { c.userData.s0 = [c.scale.x, c.scale.y, c.scale.z]; try { var tb = new T.Box3().setFromObject(c); c.userData.h0 = Math.max(0.5, tb.max.y - tb.min.y); } catch (e) { c.userData.h0 = 4; } } var wp = c.getWorldPosition ? c.getWorldPosition(new T.Vector3()) : c.position, dd = CAM.position.distanceTo(wp), s0 = c.userData.s0, HH = (rd && rd.domElement && rd.domElement.clientHeight) || 700, ff = Math.max(0.1, Math.min(1, (dd - 3) / 9, pxf(dd, c.userData.h0, 0, HH * 0.2))); c.scale.set(s0[0] * ff, s0[1] * ff, s0[2] * ff); c.userData.near = ff; } c.rotation.z = Math.sin(clock * 0.9 + (c.userData.ph || i)) * 0.035; c.rotation.x = Math.cos(clock * 0.7 + (c.userData.ph || i)) * 0.02; });
       if (G.spinL) G.spinL.forEach(function (b) { b.rotation.z = clock * 0.8; }); if (G.wheelRing) { G.wheelRing.rotation.z = clock * 0.25; G.wheelRing.children.forEach(function (ch) { if (ch.userData.gond) ch.rotation.z = -G.wheelRing.rotation.z; }); } if (G.airship) { G.airship.position.y = 9 + Math.sin(clock * 0.7) * 0.3; }
       if (G.foamR) G.foamR.forEach(function (r) { var k = (clock * 0.12 + r.userData.ph) % 1; r.scale.set(1 + k * 0.12, 1 + k * 0.12, 1); r.material.opacity = 0.32 * (1 - k); });
+      if (G.ship) {   /* 大船：進港 → 靠岸輕晃；每天一群遊客下船走上棧橋 */
+        var ZF = -190, ZD2 = -72, sh2 = G.ship; G.shT += dt;
+        if (G.shS === 'in') { var kS = Math.min(1, G.shT / 12), eS = 1 - Math.pow(1 - kS, 3); sh2.position.z = ZF + (ZD2 - ZF) * eS; if (kS >= 1) { G.shS = 'moored'; G.shT = 0; G.paxN = 0; } } else sh2.position.z = ZD2;
+        sh2.position.y = -0.55 + Math.sin(clock * 1.3) * 0.04; sh2.rotation.z = Math.sin(clock * 1.1) * 0.015;
+        if (G.shS === 'moored' && G.paxN < 5 && G.shT > 0.8 + G.paxN * 1.0) { var px = person({ s: 1.3, shirt: [0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][G.paxN % 5], pants: 0x3B4A6B, kid: G.paxN === 3 }); px.position.set(-12 + (G.paxN % 2 ? 0.5 : -0.5), 0.25, -81.5); SC.add(px); G.pax.push(px); G.paxN++; G.shT = Math.max(G.shT, 0.8 + (G.paxN - 1) * 1.0); }
+        for (var pi2 = G.pax.length - 1; pi2 >= 0; pi2--) { var pg = G.pax[pi2]; pg.position.z += dt * 2.2; walkAnim(pg, true, dt); if (pg.position.z > -62) { SC.remove(pg); G.pax.splice(pi2, 1); } }
+      }
       if (G.sail) { G.sail.position.x += dt * 0.5; if (G.sail.position.x > 62) G.sail.position.x = -62; G.sail.position.y = -0.9 + Math.sin(clock * 1.2) * 0.05; G.sail.rotation.z = Math.sin(clock * 1.1) * 0.04; }
-      G.birds.forEach(function (b) { var u = b.userData, a = clock * u.sp + u.ph; b.position.set(Math.cos(a) * u.r, 9 + Math.sin(a * 2) * 0.6, 2.5 + Math.sin(a) * u.r * 0.7); b.rotation.y = -a + Math.PI; var fl = Math.sin(clock * 9 + u.ph) * 0.6; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; });
+      G.birds.forEach(function (b) { var u = b.userData, a = clock * u.sp + u.ph; b.position.set(Math.cos(a) * u.r, 9 + Math.sin(a * 2) * 0.6, 2.5 + Math.sin(a) * u.r * 0.7); b.rotation.y = Math.atan2(-Math.sin(a), 0.7 * Math.cos(a));   /* 頭朝飛行方向 */ var fl = Math.sin(clock * 9 + u.ph) * 0.6; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; });
       G.cars.forEach(function (c) { c.g.position.x += dt * c.v; if (c.g.position.x > 34) c.g.position.x = -34; });
       if (G.balloons) G.balloons.forEach(function (b) { b.position.y += Math.sin(clock * 1.2 + b.userData.ph) * 0.002; b.rotation.z = Math.sin(clock + b.userData.ph) * 0.05; });
       if (G.tourBus && G.tourBus.parent) { G.tourBus.position.x = Math.max(-4, G.tourBus.position.x - dt * 2.6); G.tourBus.position.y = -0.7 + Math.sin(clock * 1.6) * 0.06; G.tourBus.rotation.z = Math.sin(clock * 1.3) * 0.03; }
@@ -1784,11 +1827,11 @@ var Scene3D = (function () {
       if (G.boardBump > 0) { G.boardBump -= dt; var bs = 1 + Math.sin(Math.max(0, G.boardBump) / 0.7 * Math.PI) * 0.1; G.boardM.scale.set(bs, bs, 1); }
       var vv = G.vendor; if (vv && G.market.visible) { var vw = vv.userData.wave || 0; vv.userData.wave = Math.max(0, vw - dt); vv.userData.P.armR.rotation.x = vw > 0 ? -2.3 + Math.sin(clock * 14) * 0.4 : Math.sin(clock * 1.4) * 0.06; vv.userData.P.head.rotation.y = Math.sin(clock * 0.9) * 0.3; }
       var mk = G.market, ms = mk.userData.s; ms += (mk.userData.want - ms) * Math.min(1, dt * 6); mk.userData.s = ms; mk.visible = ms > 0.03; var sc2 = Math.max(0.01, ms); mk.scale.set(sc2, sc2, sc2);
-      G.layG.children.forEach(function (c) { if (c.userData.grow !== undefined && c.userData.grow < 1) { c.userData.grow = Math.min(1, c.userData.grow + dt * 3.2); c.scale.y = Math.max(0.02, c.userData.grow); } });
+      G.layG.children.forEach(function (c) { c.renderOrder = 1; if (c.material && !c.material.length) c.material.depthWrite = false; if (c.userData.grow !== undefined && c.userData.grow < 1) { c.userData.grow = Math.min(1, c.userData.grow + dt * 3.2); c.scale.y = Math.max(0.02, c.userData.grow); } });
       G.basket.children.forEach(function (c) { if (c.userData.pop !== undefined && c.userData.pop < 1) { c.userData.pop += dt * 4; var pp = 1 + Math.sin(c.userData.pop * Math.PI) * 0.35; c.scale.set(pp, 0.85 * pp, pp); } });
       for (var fl = flights.length - 1; fl >= 0; fl--) { var F = flights[fl]; F.t += dt; var fk = F.t / F.dur; if (fk >= 1) { G.fxg.remove(F.sp); flights.splice(fl, 1); F.cb && F.cb(); } else { F.sp.position.set(F.a[0] + (F.b[0] - F.a[0]) * fk, F.a[1] + (F.b[1] - F.a[1]) * fk + Math.sin(Math.PI * fk) * F.arc, F.a[2] + (F.b[2] - F.a[2]) * fk); } }
       for (var ld = later.length - 1; ld >= 0; ld--) { if (clock >= later[ld].t) { var fn = later[ld].fn; later.splice(ld, 1); fn(); } }
-      if (pendSpawn && clock >= spawnAt && (G.qOK || clock >= spawnAt + 1.8)) { var l = pendSpawn; pendSpawn = null; spawn(l); addRings(); setSel(sel); }
+      if (pendSpawn && clock >= spawnAt && (G.qOK || clock >= spawnAt + 1.8) && (!leaving.length || clock >= spawnAt + 6.0 || leaving.every(function (o) { return o.position.z < 1 || Math.abs(o.position.x) > 6.3; }))) { var l = pendSpawn; pendSpawn = null; spawn(l); addRings(); setSel(sel); }
       for (var i2 = cust.length - 1; i2 >= 0; i2--) stepCust(cust[i2], dt, i2, cust);
       for (var i3 = leaving.length - 1; i3 >= 0; i3--) stepCust(leaving[i3], dt, i3, leaving);
       if (cust.length && cust.some(function (g) { return !g.userData.ring; })) addRings();
@@ -1800,19 +1843,18 @@ var Scene3D = (function () {
         var brd = rectOf([[BDX - 1.2, 0.1, 0.62], [BDX + 1.2, 0.1, 0.62], [BDX - 1.2, 1.2, 0.62], [BDX + 1.2, 1.2, 0.62]]), bods = [], slsO = cust.length ? cust.map(function (g) { return g.userData.slot; }) : (pendSpawn && G.pendSlots ? G.pendSlots : []);
         slsO.forEach(function (sl) { if (sl) bods.push(rectOf([[sl[0] - 0.5, 0, sl[1] + 0.3], [sl[0] + 0.5, 0, sl[1] + 0.3], [sl[0] - 0.5, 2.3, sl[1]], [sl[0] + 0.5, 2.3, sl[1]]])); });
         G.edgeObs.forEach(function (o) {
-          o.visible = true; o.position.x = o.userData.bx; var q = ndcOf(o.position.x, 0.5, o.position.z);
-          if (q && q.z < 1) { var half = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(o.position)), lim = 0.86 - o.userData.hw / half; if (q.x > lim) o.position.x -= (q.x - lim) * half; else if (q.x < -lim) o.position.x += (-lim - q.x) * half; }
-          /* 長椅／盆栽一旦會被畫面邊緣或下方切到、或擋到價目牌／客人身體，就整個收起來（裝飾物不值得擋住內容） */
-          var hw = o.userData.hw || 0.4, orc, cut = true, blocks = false; if (o.userData.bz == null) o.userData.bz = o.position.z;
-          for (var zc = o.userData.bz; zc >= 3.6; zc -= 0.3) {   /* 從原位往攤位方向一格一格試，找到「不被切、不擋價目牌、不擋客人」的位置 */
-            o.position.z = zc; orc = rectOf([[o.position.x - hw, 0, o.position.z + 0.45], [o.position.x + hw, 0, o.position.z + 0.45], [o.position.x - hw, 1.0, o.position.z - 0.3], [o.position.x + hw, 1.0, o.position.z - 0.3]]);
-            cut = !orc.ok || orc.l < -0.97 || orc.r > 0.97 || orc.b < -0.88 || orc.t > 0.97; blocks = hit(orc, brd) || bods.some(function (b) { return hit(orc, b); }); if (!cut && !blocks) break;
-          }
-          o.userData.why = cut ? 'cut' : (blocks ? 'blocks' : 'z' + o.position.z.toFixed(1)); if (cut || blocks) { o.visible = false; o.position.z = o.userData.bz; }
+          /* 長椅／盆栽固定在世界裡，不隨鏡頭滑動；只在「會被畫面邊緣切到、或擋到價目牌／客人」時淡出收起 */
+          var u = o.userData, hw = u.hw || 0.4; o.position.x = u.bx; if (u.bz == null) u.bz = o.position.z; o.position.z = u.bz;
+          var orc = rectOf([[o.position.x - hw, 0, o.position.z + 0.45], [o.position.x + hw, 0, o.position.z + 0.45], [o.position.x - hw, 1.0, o.position.z - 0.3], [o.position.x + hw, 1.0, o.position.z - 0.3]]),
+            blocks = hit(orc, brd) || bods.some(function (b) { return hit(orc, b); }), tv = !blocks;   /* 被畫面邊緣切到是正常的（就是場景裡的東西），只在「擋住價目牌／客人」時才收起 */
+          u.why = blocks ? 'blocks' : 'fixed';
+          if (u.want == null) { u.vis = tv; u.want = tv; u.wt = 0; }
+          if (tv !== u.want) { u.want = tv; u.wt = 0; } else u.wt += dt; if (u.wt > 0.5) u.vis = tv;
+          o.scale.set(1, 1, 1); o.visible = u.vis;
         }); }
-      if (CAM && G.evLbl && G.evLbl.visible) { G.evLbl.position.x = 3.4; var ql = ndcOf(3.4, G.evLbl.position.y, G.evLbl.position.z); if (ql && ql.z < 1) { var hl = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(G.evLbl.position)), ll = 0.92 - 1.45 / hl; if (ql.x > ll) G.evLbl.position.x -= (ql.x - ll) * hl; else if (ql.x < -ll) G.evLbl.position.x += (-ll - ql.x) * hl; var Hh = (rd && rd.domElement && rd.domElement.clientHeight) || 700, limY = 1 - 2 * 84 / Hh; G.evLbl.position.y = 4.1; var qy = ndcOf(G.evLbl.position.x, 4.1, G.evLbl.position.z); if (qy && qy.y > limY) G.evLbl.position.y = 4.1 - (qy.y - limY) * hl / CAM.aspect; }   /* 活動橫幅不准被上方的現金／日期列蓋到 */ }
+      if (CAM && G.evLbl && G.evLbl.visible) { G.evLbl.position.x = 3.4; var ql = ndcOf(3.4, G.evLbl.position.y, G.evLbl.position.z); if (ql && ql.z < 1) { var hl = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect * Math.max(1, CAM.position.distanceTo(G.evLbl.position)), ll = 0.92 - 1.45 / hl; if (ql.x > ll) G.evLbl.position.x -= (ql.x - ll) * hl; else if (ql.x < -ll) G.evLbl.position.x += (-ll - ql.x) * hl; var Hh = (rd && rd.domElement && rd.domElement.clientHeight) || 700, limY = 1 - 2 * 84 / Hh; G.evLbl.position.y = 4.1; var qy = ndcOf(G.evLbl.position.x, 4.1, G.evLbl.position.z); if (qy && qy.y > limY) G.evLbl.position.y = 4.1 - (qy.y - limY) * hl / CAM.aspect; } try { var pnl = document.getElementById('__tm_panel__'); if (pnl && rd && rd.domElement) { var pr = pnl.getBoundingClientRect(), cr = rd.domElement.getBoundingClientRect(), q2 = ndcOf(G.evLbl.position.x, G.evLbl.position.y, G.evLbl.position.z); if (pr.width > 0 && q2) { var pl = (pr.left - cr.left) / cr.width * 2 - 1, pt = 1 - (pr.top - cr.top) / cr.height * 2, pb = 1 - (pr.bottom - cr.top) / cr.height * 2, hy = 0.45 / (hl / CAM.aspect), re = q2.x + 1.45 / hl; if (re > pl - 0.02 && q2.y - hy < pt && q2.y + hy > pb) G.evLbl.position.x -= (re - (pl - 0.02)) * hl; } } } catch (e3) { }   /* 測試面板在右上角時，泡泡往左讓開 */   /* 活動橫幅不准被上方的現金／日期列蓋到 */ }
       /* 近景（調配方階段鏡頭很近）時，飛行食材、水花、罐子小圖示一律不超過固定像素，不能變成大冰塊 */
-      if (CAM) { var capSp = function (sp, mx) { if (!sp || !sp.userData || !sp.userData.wsz || (sp.material && sp.material.sizeAttenuation === false)) return; var wq = sp.getWorldPosition ? sp.getWorldPosition(_cv = _cv || new T.Vector3()) : sp.position, dd = CAM.position.distanceTo(wq), ws = sp.userData.wsz, fk = pxf(dd, ws, 0, mx); sp.scale.set(ws * fk, ws * fk, 1); }; if (G.fxg) G.fxg.children.forEach(function (c) { capSp(c, 40); }); if (G.jars) G.jars.forEach(function (j) { capSp(j.ic, 36); }); }
+      if (CAM) { var capSp = function (sp, mx) { if (!sp || !sp.userData || !sp.userData.wsz || (sp.material && sp.material.sizeAttenuation === false)) return; var wq = sp.getWorldPosition ? sp.getWorldPosition(_cv = _cv || new T.Vector3()) : sp.position, dd = CAM.position.distanceTo(wq), ws = sp.userData.wsz, fk = pxf(dd, ws, 0, mx); sp.scale.set(ws * fk, ws * fk, 1); }; if (G.fxg) G.fxg.children.forEach(function (c) { capSp(c, 34); }); if (G.jars) G.jars.forEach(function (j) { capSp(j.ic, 32); }); }
       for (var f = fx.length - 1; f >= 0; f--) {
         var e = fx[f]; e.t += dt; e.b0 = e.b0 || performance.now(); var k = Math.max(e.t / e.dur, (performance.now() - e.b0) / 1000 / e.dur);
         if (k >= 1 || (e.follow && !e.follow.parent)) { if (e.sp.parent) e.sp.parent.remove(e.sp); if (e.sp.material.dispose && e.own) e.sp.material.dispose(); fx.splice(f, 1); continue; }
@@ -1830,11 +1872,12 @@ var Scene3D = (function () {
       }
       // 鏡頭：慢慢靠近、可左右拖曳、輕微呼吸
       intro = Math.min(1, intro + dt / 2.4); if (zoom > 1.05) G.bigZ = 1; else if (G.bigZ) { G.bigZ = 0; G.resetV = 1; } if (G.resetV && !drag) { var tw = Math.PI * 2, wr = Math.round(yaw / tw) * tw; yaw -= wr; yawT = 0; G.resetV = 2; } if (G.resetV === 2 && !drag) { pitch += (0 - pitch) * Math.min(1, dt * 4); if (Math.abs(pitch) < 0.01) { pitch = 0; G.resetV = 0; } } yaw += (yawT - yaw) * Math.min(1, dt * 6);
-      var fo = G.peekOn ? FOC.boss : FOC[foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
-      G.qk = G.qk || 1; if (CAM && (cust.length || pendSpawn) && !G.peekOn && intro >= 1 && Math.abs(zoom - 1) < 0.02 && foc === 'wide') { var nd = qNeed(); G.dbgNd = nd; if (nd > 0) { var qT = Math.max(1, Math.min(2.4, G.qk * (nd > 1 ? 1 + (nd - 1) * 1.25 : nd))); if (nd < 1 && nd > 0.93) qT = G.qk; G.qk += (qT - G.qk) * Math.min(1, dt * (pendSpawn ? 8 : 2.2)); G.qOK = nd <= 1.02 && (nd >= 0.93 || G.qk <= 1.001); } else G.qOK = true; } else if (!cust.length && !leaving.length && !pendSpawn && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); G.qOK = true; } else G.qOK = true;
-      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (G.peekOn) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = ((cust.length || pendSpawn) && G.qc != null && !G.peekOn && foc === 'wide') ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
-      var ang = yaw + sway + (G.peekOn ? 0.16 : 0); CAM.position.set(tx + Math.sin(ang) * d, (G.peekOn ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4) + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
-      G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 28 * fk2; SC.fog.far = 85 * fk2; var nr = zs > 1.5 ? 2.5 : 0.5, fr = 200 + Math.max(0, zs - 1) * 140; if (CAM.near !== nr || CAM.far !== fr) { CAM.near = nr; CAM.far = fr; CAM.updateProjectionMatrix(); } }
+      var pkE = G.peekOn && !(cust.length || leaving.length || pendSpawn);   /* 有客人時，收合面板也用「寬景」的鏡頭幾何，站位／價目牌通道才不會因鏡頭不同而失效 */
+      var fo = pkE ? FOC.boss : FOC[G.peekOn ? 'wide' : foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
+      G.qk = G.qk || 1; if (CAM && (cust.length || pendSpawn) && intro >= 1 && Math.abs(zoom - 1) < 0.02 && (foc === 'wide' || G.peekOn)) { var nd = qNeed(); G.dbgNd = nd; if (nd > 0) { var qT = Math.max(1, Math.min(2.4, G.qk * (nd > 1 ? 1 + (nd - 1) * 1.25 : nd))); if (nd < 1 && nd > 0.93) qT = G.qk; G.qk += (qT - G.qk) * Math.min(1, dt * (pendSpawn ? 8 : 2.2)); G.qOK = nd <= 1.02 && (nd >= 0.93 || G.qk <= 1.001); } else G.qOK = true; } else if (!cust.length && !leaving.length && !pendSpawn && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); G.qOK = true; } else G.qOK = true;
+      var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (pkE) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } if (G.dS == null || intro < 1 || G.snap) G.dS = d; G.dS += (d - G.dS) * Math.min(1, dt * 5); d = G.dS; zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = ((cust.length || pendSpawn) && G.qc != null && (foc === 'wide' || G.peekOn)) ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
+      var ang = yaw + sway + (pkE ? 0.16 : 0); var hT = (pkE ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4); if (G.hS == null) G.hS = hT; G.hS += (hT - G.hS) * Math.min(1, dt * 5); CAM.position.set(tx + Math.sin(ang) * d, G.hS + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
+      G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 90 * fk2; SC.fog.far = 250 * fk2; var nr = zs > 1.5 ? 2.5 : 0.5, fr = 200 + Math.max(0, zs - 1) * 140; if (CAM.near !== nr || CAM.far !== fr) { CAM.near = nr; CAM.far = fr; CAM.updateProjectionMatrix(); } }
       rd.render(SC, CAM);
     } catch (e) { try { console.error(e); } catch (x) { } }
     requestAnimationFrame(tick);
@@ -1862,7 +1905,7 @@ var Scene3D = (function () {
       if (!T || !canvas) return false;
       cv = canvas; onPick = pickFn; onEvent = evFn || null;
       rd = new T.WebGLRenderer({ canvas: cv, antialias: true }); rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
-      SC = new T.Scene(); SC.background = new T.Color(0x8fd6f2); SC.fog = new T.Fog(0xdff3ff, 28, 85);
+      SC = new T.Scene(); SC.background = new T.Color(0x8fd6f2); SC.fog = new T.Fog(0xdff3ff, 90, 250);
       CAM = new T.PerspectiveCamera(44, 1, 0.5, 200);
       buildWorld(); WX = 3; slot = 1; setTarget(); applyShop(); drawBoard(28, null); ok = true; resize(); window.addEventListener('resize', resize);
       var ray = new T.Raycaster(), v = new T.Vector2();
@@ -1904,8 +1947,9 @@ var Scene3D = (function () {
   function _testResolve() { playWave(cust.map(function (g, i) { return { i: i, r: (i % 3 ? 'ok' : (i % 2 ? 'no' : 'to')) }; }), 20); }
   function qkNow() { return G.qk || 1; }
   function qdbg() { return { qk: G.qk, nd: G.dbgNd, ok: G.qOK, pend: !!pendSpawn, clock: clock, spawnAt: spawnAt }; }
-  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
-  return { qdbg: qdbg, _testSpawn: _testSpawn, _testResolve: _testResolve, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
+  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, edge: G.edgeObs || [], named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
+  function seated() { return !pendSpawn && cust.every(function (g) { return g.userData.state === 'wait'; }); }   /* 客人全部走到站位了嗎 */
+  return { qdbg: qdbg, seated: seated, _testSpawn: _testSpawn, _testResolve: _testResolve, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
 </script><script>/* 檸檬水攤：介面（底部面板＋3D 舞台）。規則全在 Lemon 引擎，這裡只負責顯示與操作。 */
 (function () {
@@ -2538,6 +2582,8 @@ var Scene3D = (function () {
   render(); applyLook();
   try { if (window.XXGender) XXGender.ensure(function () { applyLook(); }); } catch (e) { }
   try { if (window.Cloud) Cloud.init().then(function () { if (!S) render(); }); } catch (e) { }
+  /* 客人還在走過來的時候，「開始服務」先不能按（不然會在半路被結算） */
+  setInterval(function () { try { var b = document.getElementById('serve'); if (!b || !window.Scene3D || !Scene3D.seated) return; if (b.dataset.t == null) b.dataset.t = b.textContent; var ok = Scene3D.seated(); b.disabled = !ok; b.textContent = ok ? b.dataset.t : '客人走過來中…'; } catch (e) { } }, 150);
 })();
 </script>
 </body></html>
