@@ -1271,7 +1271,7 @@ var Scene3D = (function () {
     var pz2 = add(G.root, geo('cyl', 8.9, 9.0, 0.08, 48), std(0xE9DDC2), 0, -0.01, 2.6, false); pz2.scale.set(1, 1, 0.62);
     // 島上鄰店（跟財富島一樣的麵包店、冰淇淋店、玩具店）
     buildNeighbours();
-    lantern(G.root, -5.4, 6.4); lantern(G.root, 5.6, 6.4);
+    lantern(G.root, -9.2, 6.4); G.root.children[G.root.children.length - 1].scale.set(0.7, 0.7, 0.7); lantern(G.root, 10.4, 6.4); G.root.children[G.root.children.length - 1].scale.set(0.7, 0.7, 0.7);
     // 長椅與盆栽
     G.edgeObs = []; var bench = grp(G.root, 6.1, 0, 5.9); sbox(bench, 1.7, 0.1, 0.5, 0x9c6a38, 0, 0.5, 0, true); sbox(bench, 1.7, 0.5, 0.08, 0x9c6a38, 0, 0.8, -0.24, true); sbox(bench, 0.1, 0.5, 0.45, 0x555555, -0.7, 0.25, 0, true); sbox(bench, 0.1, 0.5, 0.45, 0x555555, 0.7, 0.25, 0, true); bench.userData.bx = 6.1; bench.userData.hw = 0.95; G.edgeObs.push(bench);
     var pot = grp(G.root, -7.4, 0, 5.6); scyl(pot, 0.28, 0.24, 0.8, 0x3f8f5a, 0, 0.45, 0, true, 10); pot.userData.bx = -7.4; pot.userData.hw = 0.35; G.edgeObs.push(pot);
@@ -1296,7 +1296,7 @@ var Scene3D = (function () {
       var bd = grp(SC, 0, 9 + (bi % 2), 2.5); bd.scale.set(1.4, 1.4, 1.4);
       var bb = sball(bd, 0.16, 0xFFFFFF, 0, 0, 0, false, 0); bb.scale.set(0.8, 0.7, 1.7); var bh = sball(bd, 0.09, 0xFFFFFF, 0, 0.04, 0.26, false, 0); var bk = scone(bd, 0.035, 0.14, 4, 0xFFB43D, 0, 0.03, 0.4, false); bk.rotation.x = Math.PI / 2;
       var ws = [-1, 1].map(function (sg) { var wp = grp(bd, 0, 0.02, 0); var w = scone(wp, 0.1, 0.7, 4, 0xF4F7FA, sg * 0.36, 0, 0, false); w.rotation.z = -sg * Math.PI / 2; w.scale.z = 0.35; return wp; });
-      bd.userData = { r: 13 + bi * 2.2, ph: bi * 1.7, w1: ws[0], w2: ws[1], sp: 0.35 + bi * 0.06 }; G.birds.push(bd);
+      bd.userData = { r: 13 + bi * 2.2, ph: bi * 1.7, w1: ws[0], w2: ws[1], sp: 0.35 + bi * 0.06, v: 3.4 + bi * 0.35, dirS: bi % 2 ? 1 : -1, y0: 7.4 + (bi % 2) * 0.9, z0: -4 - bi * 2.2 }; G.birds.push(bd);
     }
     buildStand(); buildShops(); buildMarket(); buildSky(); buildWeatherFx(); setSeason(0);
     G.ev = grp(G.root); G.cg = grp(G.root); G.fxg = grp(SC); G.mkg = grp(SC);
@@ -1565,14 +1565,15 @@ var Scene3D = (function () {
     return out;
   }
   var LANE = 4.55;   /* 入場／離場的走道在整個隊伍的前面（比最後一排還近鏡頭），不會穿過站著的人 */
-  function leavePath(g, u) { var lz = LANE + (u.ci % 2) * 0.5; u.walkOff = true; return g.position.x < 0 ? [[g.position.x, lz], [-13.5, lz], [-13.5, -34]] : [[g.position.x, lz], [9.6, lz], [9.6, -8], [-13.5, -8], [-13.5, -34]]; }   /* 買完走回碼頭那一面（不縮小消失） */
+  function leavePath(g, u) { var lz = LANE + (u.ci % 2) * 1.0; u.walkOff = true; return g.position.x < 0 ? [[g.position.x, lz], [-13.5, lz], [-13.5, -34]] : [[g.position.x, lz], [9.6, lz], [9.6, -8], [-13.5, -8], [-13.5, -34]]; }   /* 買完走回碼頭那一面（不縮小消失） */
   function spawn(list) {
-    var rain = WX === 0; var SL = slotsFor(list.length); G.pendSlots = null; leaving.slice().forEach(function (o) { if (o.position.z > -4 && !o.userData.walkOff) { clearMarks(o); if (o.parent) o.parent.remove(o); leaving.splice(leaving.indexOf(o), 1); } });   /* 下一波出現的第一幀，上一波離場客人一律清掉（不留縮小殘影） */
- clearFx(); G.fxOff = false; list.forEach(function (c, i) {
-      var g = makeCust(c, i, rain), sl = SL[i] || SL[SL.length - 1], lz = LANE + (i % 2) * 0.5;
+    var rain = WX === 0; var SL = slotsFor(list.length); G.pendSlots = null; leaving.slice().forEach(function (o) { if (o.position.z > -6) { clearMarks(o); if (o.parent) o.parent.remove(o); leaving.splice(leaving.indexOf(o), 1); } });   /* 下一波出現的第一幀，上一波離場客人一律清掉（不留縮小殘影） */
+ clearFx(); G.fxOff = false; var rk = SL.map(function (q, j) { return { j: j, a: Math.abs((q || [0])[0]) }; }).sort(function (p, q) { return q.a - p.a || p.j - q.j; }), RANK = {}; rk.forEach(function (o, n) { RANK[o.j] = n; });   /* 最外側的站位先出發，後面的人在自己的位置就轉彎，不會橫穿別人 */
+    list.forEach(function (c, i) {
+      var rn = RANK[i] != null ? RANK[i] : i, g = makeCust(c, i, rain), sl = SL[i] || SL[SL.length - 1], lz = LANE + (rn % 2) * 1.0;
       /* 入場：直接出現在自己那一欄的走道上（畫面內），小跳一下出現，再往前走到站位；每個人一條獨立直線，不交叉、不從畫面外衝進來被切 */
-      var rt = sl[0] >= 0, cx = -12.5, fz = -22 - (i % 3) * 2;   /* 從碼頭（正後方）那一面走過來：先沿著攤位旁邊的走道往前，再橫移到自己的站位 */
-      g.position.set(cx + (i % 2 ? 0.5 : -0.5), 0.06, fz); g.userData.baseS = g.scale.x; g.visible = false; g.userData.path = rt ? [[cx, -8], [8.2, -8], [8.2, lz], [sl[0], lz], [sl[0], sl[1]]] : [[cx, lz], [sl[0], lz], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = i * 0.3; g.userData.pop = 1; g.userData.fromBack = true;
+      var rt = sl[0] >= 0, cx = -12.5, fz = -22 - (rn % 3) * 1.6;   /* 從碼頭（正後方）那一面走過來：先沿著攤位旁邊的走道往前，再橫移到自己的站位 */
+      g.position.set(cx + ((rn % 3) - 1) * 0.8, 0.06, fz); g.userData.baseS = g.scale.x; g.visible = false; var dx3 = 8.2 + ((rn % 3) - 1) * 0.8; g.userData.path = rt ? [[cx, -8 - (rn % 2) * 0.9], [dx3, -8 - (rn % 2) * 0.9], [dx3, lz], [sl[0], lz], [sl[0], sl[1]]] : [[cx, lz], [sl[0], lz], [sl[0], sl[1]]]; g.userData.state = 'arrive'; g.userData.slot = sl; g.userData.delay = rn * 0.2; g.userData.pop = 1; g.userData.fromBack = true;
       G.cg.add(g); cust.push(g); [g.userData.num, g.userData.dot, g.userData.rl].forEach(function (m) { if (m) { m.userData.owner = g; m.visible = false; G.mkg.add(m); } });
     });
   }
@@ -1673,7 +1674,7 @@ var Scene3D = (function () {
       if (u.delay > 0) { u.delay -= dt; return; }
       g.visible = true; if (u.pop < 1) { u.pop = Math.min(1, u.pop + dt / 0.3); var pe = 1 - Math.pow(1 - u.pop, 3), bs = u.baseS || 1; g.scale.set(bs * pe, bs * pe, bs * pe); }
       var p = u.path[0]; if (!p) { u.state = 'wait'; return; }
-      var asp = u.fromBack ? (g.position.z < -9 ? Math.min(9, u.speed * 4.5) : Math.min(6.5, u.speed * 3)) : u.speed, done = moveTo(g, p[0], p[1], dt, asp); walkAnim(g, true, dt, Math.min(1.7, asp / 2.1)); if (done) { u.path.shift(); if (!u.path.length) { u.state = 'wait'; } }
+      var asp = u.fromBack ? (g.position.z < -4 ? 9.5 : 7) : u.speed, done = moveTo(g, p[0], p[1], dt, asp); walkAnim(g, true, dt, Math.min(1.7, asp / 2.1)); if (done) { u.path.shift(); if (!u.path.length) { u.state = 'wait'; } }
     } else if (u.state === 'wait') {
       var ry = Math.PI, df = ((ry - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y += df * Math.min(1, dt * 8); walkAnim(g, false, dt); P.head.rotation.y = Math.sin(clock * 0.8 + u.ci) * 0.25;
       var s = sel.indexOf(u.ci) >= 0; u.jump = (u.jump || 0) + ((s ? 1 : 0) - (u.jump || 0)) * Math.min(1, dt * 10); g.position.y = 0.1 + u.jump * (0.06 + Math.abs(Math.sin(clock * 6)) * 0.05); if (u.ring) u.ring.visible = s;
@@ -1696,7 +1697,7 @@ var Scene3D = (function () {
       if (!u.path) { u.path = leavePath(g, u); }
       if (u.rdelay > 0 && u.lostOnly) { u.rdelay -= dt; walkAnim(g, false, dt); return; }
       var q = u.path[0]; g.position.y = 0.1; if (!q && u.walkOff) { clearMarks(g); arr.splice(i, 1); G.cg.remove(g); return; } if (!q) { u.fade = (u.fade || 0) + dt / 0.3; var fs2 = Math.max(0.01, 1 - u.fade), bs2 = u.baseS || 1; g.scale.set(bs2 * fs2, bs2 * fs2, bs2 * fs2); walkAnim(g, false, dt); if (u.fade >= 1) { clearMarks(g); arr.splice(i, 1); G.cg.remove(g); } return; }
-      var lsp = u.walkOff ? (g.position.z < -6 ? Math.min(8, u.speed * 3) : Math.min(5, u.speed * 1.6)) : u.speed, dn = moveTo(g, q[0], q[1], dt, lsp); walkAnim(g, true, dt, Math.min(1.7, lsp / 2.1)); if (dn) u.path.shift();
+      var lsp = u.walkOff ? (g.position.z < -6 ? 10 : 7.5) : u.speed, dn = moveTo(g, q[0], q[1], dt, lsp); walkAnim(g, true, dt, Math.min(1.7, lsp / 2.1)); if (dn) u.path.shift();
     }
     var live = (u.state === 'wait' || u.state === 'arrive') && !(u.delay > 0 && u.state === 'arrive') && !(u.fromBack && u.state === 'arrive' && g.position.z < 3.2);
     u.live = live; if (u.ring && u.state !== 'wait') u.ring.visible = false;
@@ -1789,7 +1790,7 @@ var Scene3D = (function () {
 
   /* ---------- 主迴圈 ---------- */
   function tick(ts) {
-    if (!ok) return; var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; clock += dt;
+    if (!ok) return; var dt = Math.min(0.35, (ts - last) / 1000 || 0.016); last = ts; clock += dt;
     try {
       applyLight(dt);
       G.clouds.forEach(function (c) { if (c.g.visible) { c.g.position.x += dt * c.sp; if (c.g.position.x > 44) c.g.position.x = -44; } });
@@ -1808,7 +1809,8 @@ var Scene3D = (function () {
         for (var pi2 = G.pax.length - 1; pi2 >= 0; pi2--) { var pg = G.pax[pi2]; pg.position.z += dt * 2.2; walkAnim(pg, true, dt); if (pg.position.z > -62) { SC.remove(pg); G.pax.splice(pi2, 1); } }
       }
       if (G.sail) { G.sail.position.x += dt * 0.5; if (G.sail.position.x > 62) G.sail.position.x = -62; G.sail.position.y = -0.9 + Math.sin(clock * 1.2) * 0.05; G.sail.rotation.z = Math.sin(clock * 1.1) * 0.04; }
-      G.birds.forEach(function (b) { var u = b.userData, a = clock * u.sp + u.ph; b.position.set(Math.cos(a) * u.r, 9 + Math.sin(a * 2) * 0.6, 2.5 + Math.sin(a) * u.r * 0.7); b.rotation.y = Math.atan2(-Math.sin(a), 0.7 * Math.cos(a));   /* 頭朝飛行方向 */ var fl = Math.sin(clock * 9 + u.ph) * 0.6; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; });
+      G.birds.forEach(function (b) { var u = b.userData, L = 19, sg = u.dirS || 1, ph = ((clock * u.v + u.ph * 4) % (2 * L) + 2 * L) % (2 * L); b.position.set(sg * (-L + ph), u.y0 + Math.sin(clock * 1.7 + u.ph) * 0.45, u.z0); if (CAM && !(G.hv > 0.05)) { var tN = 0.74 + (u.y0 - 7.4) * 0.12 + Math.sin(clock * 1.7 + u.ph) * 0.05, yy = b.position.y; for (var it = 0; it < 2; it++) { var n0 = ndcOf(b.position.x, 0, u.z0), y0n = n0 ? n0.y : 0, n1 = ndcOf(b.position.x, 10, u.z0), y1n = n1 ? n1.y : 1; if (Math.abs(y1n - y0n) > 1e-4) yy = 10 * (tN - y0n) / (y1n - y0n); } b.position.y = Math.max(2.2, Math.min(16, yy)); }   /* 鳥永遠飛在畫面上方 1/4 的位置（鏡頭很近時，天空在畫面外，固定高度的鳥根本看不到） */
+      b.rotation.y = sg > 0 ? Math.PI / 2 : -Math.PI / 2; b.rotation.z = Math.sin(clock * 1.7 + u.ph) * 0.12;   /* 小鳥沿著畫面上方一條直線飛過去（頭朝飛行方向），約每 10 秒有一隻飛過 */ var a = 0;   /* 頭朝飛行方向 */ var fl = Math.sin(clock * 9 + u.ph) * 0.6; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; });
       G.cars.forEach(function (c) { c.g.position.x += dt * c.v; if (c.g.position.x > 34) c.g.position.x = -34; });
       if (G.balloons) G.balloons.forEach(function (b) { b.position.y += Math.sin(clock * 1.2 + b.userData.ph) * 0.002; b.rotation.z = Math.sin(clock + b.userData.ph) * 0.05; });
       if (G.tourBus && G.tourBus.parent) { G.tourBus.position.x = Math.max(-4, G.tourBus.position.x - dt * 2.6); G.tourBus.position.y = -0.7 + Math.sin(clock * 1.6) * 0.06; G.tourBus.rotation.z = Math.sin(clock * 1.3) * 0.03; }
@@ -1874,9 +1876,15 @@ var Scene3D = (function () {
       intro = Math.min(1, intro + dt / 2.4); if (zoom > 1.05) G.bigZ = 1; else if (G.bigZ) { G.bigZ = 0; G.resetV = 1; } if (G.resetV && !drag) { var tw = Math.PI * 2, wr = Math.round(yaw / tw) * tw; yaw -= wr; yawT = 0; G.resetV = 2; } if (G.resetV === 2 && !drag) { pitch += (0 - pitch) * Math.min(1, dt * 4); if (Math.abs(pitch) < 0.01) { pitch = 0; G.resetV = 0; } } yaw += (yawT - yaw) * Math.min(1, dt * 6);
       var pkE = G.peekOn && !(cust.length || leaving.length || pendSpawn);   /* 有客人時，收合面板也用「寬景」的鏡頭幾何，站位／價目牌通道才不會因鏡頭不同而失效 */
       var fo = pkE ? FOC.boss : FOC[G.peekOn ? 'wide' : foc], kk = Math.min(1, dt * 2.6); if (G.snap) { G.snap = 0; cs.x = fo.x; cs.y = fo.y; cs.z = fo.z; cs.k = fo.k; intro = 1; } cs.x += (fo.x - cs.x) * kk; cs.y += (fo.y - cs.y) * kk; cs.z += (fo.z - cs.z) * kk; cs.k += (fo.k - cs.k) * kk;
-      G.qk = G.qk || 1; if (CAM && (cust.length || pendSpawn) && intro >= 1 && Math.abs(zoom - 1) < 0.02 && (foc === 'wide' || G.peekOn)) { var nd = qNeed(); G.dbgNd = nd; if (nd > 0) { var qT = Math.max(1, Math.min(2.4, G.qk * (nd > 1 ? 1 + (nd - 1) * 1.25 : nd))); if (nd < 1 && nd > 0.93) qT = G.qk; G.qk += (qT - G.qk) * Math.min(1, dt * (pendSpawn ? 8 : 2.2)); G.qOK = nd <= 1.02 && (nd >= 0.93 || G.qk <= 1.001); } else G.qOK = true; } else if (!cust.length && !leaving.length && !pendSpawn && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); G.qOK = true; } else G.qOK = true;
+      G.qk = G.qk || 1; if (CAM && (cust.length || pendSpawn) && intro >= 1 && Math.abs(zoom - 1) < 0.02 && (foc === 'wide' || G.peekOn)) { var nd = qNeed(); G.dbgNd = nd; if (nd > 0) { var qT = Math.max(1, Math.min(3.0, G.qk * (nd > 1 ? 1 + (nd - 1) * 1.25 : nd))); if (nd < 1 && nd > 0.93) qT = G.qk; G.qk += (qT - G.qk) * Math.min(1, dt * (pendSpawn ? 8 : 2.2)); G.qOK = nd <= 1.02 && (nd >= 0.93 || G.qk <= 1.001); } else G.qOK = true; } else if (!cust.length && !leaving.length && !pendSpawn && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); G.qOK = true; } else G.qOK = true;
       var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (pkE) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } if (G.dS == null || intro < 1 || G.snap) G.dS = d; G.dS += (d - G.dS) * Math.min(1, dt * 5); d = G.dS; zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = ((cust.length || pendSpawn) && G.qc != null && (foc === 'wide' || G.peekOn)) ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
-      var ang = yaw + sway + (pkE ? 0.16 : 0); var hT = (pkE ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4); if (G.hS == null) G.hS = hT; G.hS += (hT - G.hS) * Math.min(1, dt * 5); CAM.position.set(tx + Math.sin(ang) * d, G.hS + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz);
+      var ang = yaw + sway + (pkE ? 0.16 : 0); var hT = (pkE ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4); if (G.hS == null) G.hS = hT; G.hS += (hT - G.hS) * Math.min(1, dt * 5); CAM.position.set(tx + Math.sin(ang) * d, G.hS + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz); /* 大船入港鏡頭：船進港、靠岸、遊客下船的那段時間（最多 20 秒），鏡頭抬高拉到碼頭那一側，整艘船、碼頭和 5 位遊客都在畫面裡；一開始服務或手動拖曳就立刻回到攤位 */
+      var hk = G.paxDay + ':' + (G.shS === 'in' ? 'in' : 'm'); if (G.hvK !== hk) { G.hvK = hk; if (G.shS === 'in' || G.paxN < 5) G.hvT = 0; } G.hvT = G.hvT || 0;
+      var hvW = !drag && zoom < 1.05 && intro >= 1 && G.lastS && G.lastS.ph !== 's' && !pkE && (G.shS === 'in' || (G.shS === 'moored' && (G.paxN < 5 || (G.pax && G.pax.length > 0)))) && G.hvT < 20; if (hvW) G.hvT += dt;
+      if (!hvW && G.lastS && G.lastS.ph === 's') G.hv = 0;
+      G.hv = (G.hv || 0) + ((hvW ? 1 : 0) - (G.hv || 0)) * Math.min(1, dt * 2.2);
+      if (G.hv > 0.002) { var he = G.hv * G.hv * (3 - 2 * G.hv), lx2 = -9.5, ly2 = 4.2, lz2 = -72, hd = Math.max(34, 19.8 / Math.max(0.3, CAM.aspect || 1)), hx = lx2 + 0.26 * hd, hy = ly2 + 0.345 * hd, hz = lz2 + 0.89 * hd; CAM.position.set(CAM.position.x + (hx - CAM.position.x) * he, CAM.position.y + (hy - CAM.position.y) * he, CAM.position.z + (hz - CAM.position.z) * he); CAM.lookAt(tx + (lx2 - tx) * he, ty + (ly2 - ty) * he, tz + (lz2 - tz) * he); }
+
       G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 90 * fk2; SC.fog.far = 250 * fk2; var nr = zs > 1.5 ? 2.5 : 0.5, fr = 200 + Math.max(0, zs - 1) * 140; if (CAM.near !== nr || CAM.far !== fr) { CAM.near = nr; CAM.far = fr; CAM.updateProjectionMatrix(); } }
       rd.render(SC, CAM);
     } catch (e) { try { console.error(e); } catch (x) { } }
@@ -1886,13 +1894,15 @@ var Scene3D = (function () {
   function qNeed() {
     var H = (rd && rd.domElement && rd.domElement.clientHeight) || 700, need = 0, limX = 0.84, limTop = 1 - 2 * 92 / H, limBot = -0.9, mk = 2 * 84 / H;
     var SLS = cust.length ? cust.map(function (g) { return { sl: g.userData.slot, top: (g.userData.top || 1.75) * (g.userData.baseS || 1) } }) : (pendSpawn && G.pendSlots ? G.pendSlots.map(function (q) { return { sl: q, top: 2.4 } }) : []);
+    var plX = 9, plB = 9; try { var pe = document.getElementById('__tm_panel__'), cvr = rd.domElement.getBoundingClientRect(); if (pe && cvr.width > 0) { var pq = pe.getBoundingClientRect(); if (pq.height > 60 && pq.width > 60) { plX = ((pq.left - cvr.left) / cvr.width) * 2 - 1 - 0.03; plB = 1 - ((pq.bottom - cvr.top) / cvr.height) * 2 - 0.03; } } } catch (e) { }   /* 測試面板展開時，站位不能跑到面板底下（面板是蓋在畫面上的） */
     SLS.forEach(function (it) {
       var sl = it.sl; if (!sl) return; var xs = [sl[0] - 0.62, sl[0] + 0.62];
+      if (plX < 5) { var tp = ndcOf(sl[0], it.top + 0.1, sl[1]); if (tp && tp.z < 1 && tp.y > plB) { var rr2 = ndcOf(sl[0] + 0.62, 1.0, sl[1]); if (rr2 && rr2.z < 1 && rr2.x > plX && plX > 0.15) need = Math.max(need, rr2.x / plX); } }
       xs.forEach(function (x) { var a = ndcOf(x, 1.0, sl[1]); if (a && a.z < 1) need = Math.max(need, Math.abs(a.x) / limX); });
       var t = ndcOf(sl[0], it.top + 0.1, sl[1]); if (t && t.z < 1) { var ty = t.y + mk; if (ty > 0) need = Math.max(need, ty / limTop); }
       var f = ndcOf(sl[0], 0, sl[1] + 0.35); if (f && f.z < 1 && f.y < 0) need = Math.max(need, f.y / limBot);
     });
-    if (SLS.length) { var lf = ndcOf(0, 0, LANE + 0.5 + 0.35); if (lf && lf.z < 1 && lf.y < 0) need = Math.max(need, lf.y / limBot); }   /* 入場／離場走道（最靠近鏡頭的那排腳）也要在畫面內 */
+    if (SLS.length) { var lf = ndcOf(0, 0, LANE + 1.0 + 0.35); if (lf && lf.z < 1 && lf.y < 0) need = Math.max(need, lf.y / limBot); }   /* 入場／離場走道（最靠近鏡頭的那排腳）也要在畫面內 */
     var mn = 99, mx = -99; SLS.forEach(function (it) { var sl = it.sl; if (sl) { mn = Math.min(mn, sl[0]); mx = Math.max(mx, sl[0]); } }); G.qc = mn < 99 ? (mn + mx) / 2 : null;
     return need;
   }
@@ -1947,9 +1957,10 @@ var Scene3D = (function () {
   function _testResolve() { playWave(cust.map(function (g, i) { return { i: i, r: (i % 3 ? 'ok' : (i % 2 ? 'no' : 'to')) }; }), 20); }
   function qkNow() { return G.qk || 1; }
   function qdbg() { return { qk: G.qk, nd: G.dbgNd, ok: G.qOK, pend: !!pendSpawn, clock: clock, spawnAt: spawnAt }; }
-  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, edge: G.edgeObs || [], named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
+  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, edge: G.edgeObs || [], named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, birds: G.birds, ship: G.ship, pax: G.pax || [], ndc: ndcOf, hv: G.hv, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
+  function arrived() { var n = cust.length, k = cust.filter(function (g) { return g.userData.state === 'wait'; }).length; return [pendSpawn ? 0 : k, pendSpawn ? pendSpawn.length : n]; }
   function seated() { return !pendSpawn && cust.every(function (g) { return g.userData.state === 'wait'; }); }   /* 客人全部走到站位了嗎 */
-  return { qdbg: qdbg, seated: seated, _testSpawn: _testSpawn, _testResolve: _testResolve, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
+  return { qdbg: qdbg, seated: seated, arrived: arrived,  _testSpawn: _testSpawn, _testResolve: _testResolve, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
 })();
 </script><script>/* 檸檬水攤：介面（底部面板＋3D 舞台）。規則全在 Lemon 引擎，這裡只負責顯示與操作。 */
 (function () {
@@ -2367,6 +2378,7 @@ var Scene3D = (function () {
   function begin(s, t, l, cfg) {
     seed = s; tier = t; S = L.newGame(seed, tier, cfg || null); lastGain = null; draftR2 = { orange: 2, sugar: 2, water: 2, ice: 2 }; draft2On = false; log = []; draftQ = {}; draftR = { lemon: 2, sugar: 2, water: 2, ice: 2 }; price = 28; sel = []; washSteps = []; washOpen = false; waveLog = ''; submitState = ''; submitRes = null; board = null;
     (l || []).forEach(function (a) { L.apply(S, a); log.push(a); });
+    if (l && l.length && S.price) price = S.price;   /* 重載後價格要跟引擎一致，否則下一波會被悄悄改成預設 28 */
     save(); render();
   }
   async function finish() {
@@ -2583,7 +2595,7 @@ var Scene3D = (function () {
   try { if (window.XXGender) XXGender.ensure(function () { applyLook(); }); } catch (e) { }
   try { if (window.Cloud) Cloud.init().then(function () { if (!S) render(); }); } catch (e) { }
   /* 客人還在走過來的時候，「開始服務」先不能按（不然會在半路被結算） */
-  setInterval(function () { try { var b = document.getElementById('serve'); if (!b || !window.Scene3D || !Scene3D.seated) return; if (b.dataset.t == null) b.dataset.t = b.textContent; var ok = Scene3D.seated(); b.disabled = !ok; b.textContent = ok ? b.dataset.t : '客人走過來中…'; } catch (e) { } }, 150);
+  setInterval(function () { try { var b = document.getElementById('serve'); if (!b || !window.Scene3D || !Scene3D.seated) return; if (b.dataset.t == null) b.dataset.t = b.textContent; var ok = Scene3D.seated(); b.disabled = !ok; var ar = Scene3D.arrived ? Scene3D.arrived() : null; b.textContent = ok ? b.dataset.t : '客人走過來 ' + (ar ? ar[0] + '/' + ar[1] : '') + '（可先點客人預選順序）'; } catch (e) { } }, 150);
 })();
 </script>
 </body></html>

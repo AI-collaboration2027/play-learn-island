@@ -241,7 +241,8 @@
   }
   var diagCache = null, diagAt = 0;
   function sceneDiag() {
-    adoptHandles(); var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, via: cap.via || null, camera: null, objects: [], markers: [], note: cap.camera ? '' : (!handles() && PAGE !== 'island' && PAGE !== 'lemonade' ? '這個頁面沒有 3D 場景（正常，不是錯誤）' : hasWebGL() ? '⚠ 3D 已開啟但診斷沒有取得相機（請回報）' : '這個瀏覽器沒有 WebGL：只提供 DOM 標記，3D 物件為空') };
+    adoptHandles(); try { if (cap.scene && cap.scene.updateMatrixWorld) cap.scene.updateMatrixWorld(true); if (cap.camera && cap.camera.updateMatrixWorld) cap.camera.updateMatrixWorld(true); } catch (e0) { }   /* 診斷用的是「現在這一幀」的相機與物件矩陣，才會跟畫面上的位置一致 */
+    var T = window.THREE, o = { webgl: hasWebGL(), rendererCaptured: !!cap.camera, via: cap.via || null, camera: null, objects: [], markers: [], note: cap.camera ? '' : (!handles() && PAGE !== 'island' && PAGE !== 'lemonade' ? '這個頁面沒有 3D 場景（正常，不是錯誤）' : hasWebGL() ? '⚠ 3D 已開啟但診斷沒有取得相機（請回報）' : '這個瀏覽器沒有 WebGL：只提供 DOM 標記，3D 物件為空') };
     try {
       if (cap.camera && T) {
         var c = cap.camera, d = new T.Vector3(); c.getWorldDirection(d);
@@ -257,6 +258,7 @@
           var H = Scene3D.diagHandles();
           Object.keys(H.named || {}).forEach(function (k) { var ob = H.named[k]; if (ob) { var w = new T.Vector3(); ob.getWorldPosition(w); o.objects.push(evalPoint(k, w, { kind: 'key-object' }, ob)); } });
           o.floatText = { count: (H.fx || []).length, note: '漂浮字／反應圖示（客人反應只換臉，不再生成；每波開始與結算畫面第一幀應為 0；攤位上的現金標籤與衛生臉是固定物件，不算浮字）' }; (H.fx || []).forEach(function (sp, i) { var w = new T.Vector3(); sp.getWorldPosition(w); o.markers.push(evalPoint('fx:' + (sp.userData.fx || 'sprite') + ':' + i, w, { kind: 'floating-icon', customer: sp.userData.ci != null ? sp.userData.ci : null }, sp)); });
+          (function () { var fm = o.markers.filter(function (m) { return /^fx:/.test(m.id); }); o.floatText.total = fm.length; o.floatText.count = fm.filter(function (m) { return m.visible && !m.offScreen; }).length; o.floatText.note += '；count＝畫面上看得到的浮字，total＝場景裡所有浮字物件（摘要與清單同源）'; })();
           (H.customers || []).forEach(function (g, i) { var st0 = g.userData.state, liveC = (st0 === 'wait' || st0 === 'arrive'), ci = (g.userData.ci != null ? g.userData.ci : i), cid = liveC ? String(ci) : ci + '·離場(' + st0 + ')', w = new T.Vector3(); g.getWorldPosition(w); var hd = g.userData.hd || { x: w.x, y: w.y + 1.75, z: w.z }, hw = new T.Vector3(hd.x, hd.y, hd.z);
             if (liveC) o.objects.push(evalPoint('head:customer-' + ci, hw, { kind: 'customer-head' }, null)); o.objects.push(evalPoint('customer:' + cid, w, { kind: 'customer', state: st0 || null, inView: g.userData.inView !== false }, g));
             if (!liveC) return;
@@ -275,7 +277,7 @@
     try {
       var cov = 0, pnl = 0; (o.markers || []).concat(o.objects || []).forEach(function (m) { if (m.covered) cov++; if (m.underTestPanel) pnl++; });
       var sm = { floatText: o.floatText ? o.floatText.count : null, markerCovered: cov, underTestPanel: pnl, bodyOccluded: null, boardHidden: null, wave: null };
-      if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles && window.THREE) { var oc = bodyOcc(Scene3D.diagHandles()); sm.bodyOccluded = oc.body; sm.boardHidden = oc.board; sm.wave = oc.n; sm.bodyList = oc.list; }
+      if (PAGE === 'lemonade' && typeof Scene3D !== 'undefined' && Scene3D.diagHandles && window.THREE) { var oc = bodyOcc(Scene3D.diagHandles()); sm.bodyOccluded = oc.body; sm.boardHidden = oc.board; sm.boardBlockedPoints = oc.boardPoints; sm.bodyOverlap = oc.overlap; sm.bodyUnderPanel = oc.underPanel; sm.wave = oc.n; sm.bodyList = oc.list; }
       o.summary = sm;
     } catch (e2) { o.summaryError = String(e2 && e2.message || e2); }
     return o;
@@ -291,7 +293,14 @@
     var cs = (H.customers || []).filter(function (g) { return g.userData.state === 'wait'; }), cyl = cs.map(function (g) { var tp = (g.userData.top || 1.75) * (g.userData.baseS || 1); return { g: g, mn: [g.position.x - 0.27, 0, g.position.z - 0.27], mx: [g.position.x + 0.27, tp, g.position.z + 0.27] }; });
     var boardHid = 0; if (bm) { var bw = bm.getWorldPosition(new T.Vector3()); for (var ix = -4; ix <= 4; ix++) for (var iy = -1; iy <= 1; iy++) { var p = [bw.x + ix * 0.25, bw.y + iy * 0.18, bw.z + 0.05]; for (var c = 0; c < cyl.length; c++) if (seg(cp, p, cyl[c].mn, cyl[c].mx)) { boardHid++; break; } } }
     var list = [], body = 0; cyl.forEach(function (c) { var hid = 0, src = []; [0.15, 0.5, 0.85].forEach(function (f) { var p = [c.g.position.x, c.mx[1] * f, c.g.position.z], h = null; for (var i = 0; i < boxes.length; i++) if (seg(cp, p, boxes[i].mn, boxes[i].mx)) { h = boxes[i].tag; break; } if (!h) for (var j = 0; j < cyl.length; j++) if (cyl[j] !== c && seg(cp, p, cyl[j].mn, cyl[j].mx)) { h = '其他客人'; break; } if (h) { hid++; src.push(h); } }); if (hid >= 2) { body++; list.push('customer-' + c.g.userData.ci + '被' + src[0]); } });
-    return { body: body, board: boardHid, n: cs.length, list: list };
+    /* 走動中的人與測試面板：用畫面上的矩形（跟眼睛看到的一致），重疊超過 40% 或被面板蓋住超過 20% 都算 */
+    var rc0 = (cap.dom || $('canvas')).getBoundingClientRect(), live = (H.customers || []).filter(function (g) { var st = g.userData.state; return (st === 'wait' || st === 'arrive') && chainVisible(g); }), pr = null, pe = document.getElementById('__tm_panel__');
+    if (pe) { var pq = pe.getBoundingClientRect(); if (pq.height > 60 && pq.width > 60) pr = pq; }
+    var rcs = live.map(function (g) { var tp = (g.userData.top || 1.75) * (g.userData.baseS || 1), a = new T.Vector3(g.position.x, 0, g.position.z).project(cam), b = new T.Vector3(g.position.x, tp, g.position.z).project(cam); if (!(a.z < 1 && b.z < 1)) return null; var ay = rc0.top + (-a.y * 0.5 + 0.5) * rc0.height, by = rc0.top + (-b.y * 0.5 + 0.5) * rc0.height, cx = rc0.left + (a.x * 0.5 + 0.5) * rc0.width, hw = Math.abs(ay - by) * 0.17; if (cx < rc0.left || cx > rc0.right || Math.max(ay, by) < rc0.top || Math.min(ay, by) > rc0.bottom) return null; return { g: g, l: cx - hw, r: cx + hw, t: Math.min(ay, by), b: Math.max(ay, by) }; }), ovl = 0, underP = 0, seen = {};
+    for (var i1 = 0; i1 < rcs.length; i1++) { var A = rcs[i1]; if (!A) continue;
+      if (pr) { var ox = Math.min(A.r, pr.right) - Math.max(A.l, pr.left), oy = Math.min(A.b, pr.bottom) - Math.max(A.t, pr.top); if (ox > 0 && oy > 0 && ox * oy > 0.2 * (A.r - A.l) * (A.b - A.t)) { underP++; list.push('customer-' + A.g.userData.ci + '在測試面板底下'); } }
+      for (var i2 = i1 + 1; i2 < rcs.length; i2++) { var B = rcs[i2]; if (!B) continue; var ox2 = Math.min(A.r, B.r) - Math.max(A.l, B.l), oy2 = Math.min(A.b, B.b) - Math.max(A.t, B.t); if (ox2 > 0 && oy2 > 0 && ox2 * oy2 > 0.4 * Math.min((A.r - A.l) * (A.b - A.t), (B.r - B.l) * (B.b - B.t))) { var kk = A.g.userData.ci + '-' + B.g.userData.ci; if (!seen[kk]) { seen[kk] = 1; ovl++; list.push('customer-' + A.g.userData.ci + '與' + B.g.userData.ci + '畫面重疊'); } } } }
+    return { body: body + ovl + underP, board: boardHid >= 7 ? boardHid : 0, boardPoints: boardHid, overlap: ovl, underPanel: underP, n: cs.length, list: list };
   }
 
   /* ================= 8. 狀態鏡像 ================= */

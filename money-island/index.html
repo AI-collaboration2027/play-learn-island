@@ -40,7 +40,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sky); outli
 .ap i.off { background: #E1D8BC; box-shadow: none; }
 .me { cursor: pointer; }
 .hero-av { width: 28px; height: 28px; border-radius: 50%; flex: none; }
-#tipbar { pointer-events: auto; align-self: flex-start; max-width: min(440px, 100%); background: var(--sea); color: #fff; border-radius: 16px; padding: 8px 12px; font-size: .92rem; line-height: 1.45; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+body.harborcam .pin { opacity: 0 !important; pointer-events: none !important; }
+#tipbar { margin-left: max(10px, env(safe-area-inset-left, 0px)); pointer-events: auto; align-self: flex-start; max-width: min(440px, 100%); background: var(--sea); color: #fff; border-radius: 16px; padding: 8px 12px; font-size: .92rem; line-height: 1.45; display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
 #tipbar.min { padding: 0; background: transparent; box-shadow: none; } #tipbar.min #tip, #tipbar.min #tipx { display: none; }
 #tipbar button { font: inherit; border: 0; cursor: pointer; }
 #tipbar #tipx { background: rgba(255,255,255,.28); color: #fff; width: 34px; height: 34px; border-radius: 50%; flex: none; font-size: 1.1rem; line-height: 1; padding: 0; }
@@ -2083,7 +2084,8 @@ W.init = function (canvas, onPick) {
   var shipG = new T.Group(), shipIn = new T.Group(); shipG.add(shipIn); shipIn.scale.setScalar(1.5 / 1.8); shipG.name = 'harbor-ship'; root.add(shipG);
   var bwx = box(2.4, 1.3, 2.4, 0xFFFFFF, 0, 0.55, 5.5); bwx.rotation.y = Math.PI / 4; var bsx = box(2.45, 0.5, 2.45, 0xB5392B, 0, -0.35, 5.5); bsx.rotation.y = Math.PI / 4;
   add(shipIn, box(3.5, 0.5, 11.2, 0xB5392B, 0, -0.35, 0), box(3.4, 1.3, 11, 0xFFFFFF, 0, 0.55, 0), box(3.45, 0.3, 11.05, 0x2D6FB3, 0, 0.25, 0), bwx, bsx, box(2.8, 1.1, 5.4, 0xF4F7FA, 0, 1.75, -0.6), box(2.85, 0.3, 5.0, 0x35506B, 0, 1.85, -0.6), box(2.3, 0.9, 3.2, 0xFFFFFF, 0, 2.8, -1.2), box(2.35, 0.25, 2.9, 0x35506B, 0, 2.85, -1.2), cyl(0.5, 0.62, 1.5, 10, 0xE8433A, 0, 4.0, -2.2), cyl(0.52, 0.52, 0.28, 10, 0x2A2A2A, 0, 4.85, -2.2), cyl(0.05, 0.05, 2.2, 5, 0x8A5A34, 0, 3.9, 1.2));
-  var paxs = [], shipT = 0, shipS = 'in', paxN = 99, SHZ0 = 9.6 + (-190) / 1.8, SHZ1 = 9.6 + (-72) / 1.8, SHX = -11.5 + (HX + 5.4) / 1.8;
+  var gulls = []; (function () { var wm = new T.MeshBasicMaterial({ color: 0xF4F7FA }), bkm = new T.MeshBasicMaterial({ color: 0xFFB43D }); for (var gi = 0; gi < 3; gi++) { var g = new T.Group(), bo = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), wm); bo.scale.set(0.8, 0.7, 1.7); g.add(bo); var bk = new T.Mesh(new T.ConeGeometry(0.035, 0.14, 4), bkm); bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.03, 0.4); g.add(bk); var ws = [-1, 1].map(function (sg) { var wp = new T.Group(); wp.position.y = 0.02; var w = new T.Mesh(new T.ConeGeometry(0.1, 0.7, 4), wm); w.rotation.z = -sg * Math.PI / 2; w.position.x = sg * 0.36; w.scale.z = 0.35; wp.add(w); g.add(wp); return wp; }); g.scale.setScalar(1.6); g.userData = { w1: ws[0], w2: ws[1], v: 5.5 + gi * 0.7, ph: gi * 1.9, dirS: gi % 2 ? 1 : -1, y0: 5.5 + gi * 0.8, z0: -16 + gi * 8 }; root.add(g); gulls.push(g); } })();
+var HV = { t: 0, k: 0, done: false }, sdt0 = 0.016; window.addEventListener('pointerdown', function (e) { if (e.target && (e.target.tagName === 'CANVAS' || e.target.closest && e.target.closest('.pin,#dock'))) HV.done = true; }, true); var paxs = [], shipT = 0, shipS = 'in', paxN = 99, SHZ0 = 9.6 + (-190) / 1.8, SHZ1 = 9.6 + (-72) / 1.8, SHX = -11.5 + (HX + 5.4) / 1.8;
 
   /* ----- 天氣粒子 ----- */
   var WN = 520, wGeo = new T.BufferGeometry(), wPos = new Float32Array(WN * 3), wVel = new Float32Array(WN);
@@ -2199,12 +2201,16 @@ W.init = function (canvas, onPick) {
   var tmpAng = 0;
   function tick() {
     requestAnimationFrame(tick); if (document.hidden) return;
-    var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    var _rd = clock.getDelta(), dt = Math.min(_rd, 0.05), t = clock.elapsedTime; sdt0 = Math.min(0.35, _rd);
     cam.th += (cam.tth - cam.th) * 0.12; cam.ph += (cam.tph - cam.ph) * 0.12; var rr = camera.position.length(); cam.r += (cam.tr - cam.r) * 0.1;
     var th = cam.th + (reduce ? 0 : Math.sin(t * 0.12) * 0.04);
     try { for (var fa = 0; fa < FM.anim.length; fa++) FM.anim[fa](t); } catch (e) { if (!FM.bad2) { FM.bad2 = 1; console.error('farm3d anim', e); } }
     viewC.x += (viewT.x - viewC.x) * 0.07; viewC.z += (viewT.z - viewC.z) * 0.07;
     camera.position.set(viewC.x + Math.sin(th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r + 0.5, viewC.z + Math.cos(th) * Math.sin(cam.ph) * cam.r); camera.lookAt(viewC.x, 0.4, viewC.z + 0.4);
+    /* 大船入港鏡頭：每次開啟遊戲的第一批船靠港那段時間（最多 20 秒），鏡頭抬高拉到碼頭那一側；碰一下畫面、開任何視窗就立刻回到小島 */
+    var hvOn = !HV.done && !document.querySelector('#title.on') && (shipS === 'in' || (shipS === 'moored' && (paxN < 5 || paxs.length > 0))) && HV.t < 20; if (hvOn) HV.t += sdt0; else if (HV.t > 0 && shipS === 'moored' && paxN >= 5 && !paxs.length) HV.done = true;
+    HV.k += ((hvOn ? 1 : 0) - HV.k) * (hvOn ? 0.06 : 0.16); if (HV.k < 0.003) HV.k = 0; document.body.classList.toggle('harborcam', HV.k > 0.15);
+    if (HV.k > 0) { var he = HV.k * HV.k * (3 - 2 * HV.k), hlx = SHX - 1.0, hly = 2.4, hlz = SHZ1, hd2 = Math.max(19, 13.5 / Math.max(0.3, camera.aspect || 1)); camera.position.set(camera.position.x + ((hlx + 0.26 * hd2) - camera.position.x) * he, camera.position.y + ((hly + 0.345 * hd2) - camera.position.y) * he, camera.position.z + ((hlz + 0.89 * hd2) - camera.position.z) * he); camera.lookAt(viewC.x + (hlx - viewC.x) * he, 0.4 + (hly - 0.4) * he, viewC.z + 0.4 + (hlz - viewC.z - 0.4) * he); }
     sun.position.set(viewC.x + 24, 48, viewC.z + 28); sun.target.position.set(viewC.x, 0, viewC.z); sun.target.updateMatrixWorld && sun.target.updateMatrixWorld(); wPts.position.set(viewC.x, 0, viewC.z);
     /* hero */
     var dx = heroTarget.x - hero.position.x, dz = heroTarget.z - hero.position.z, dist = Math.hypot(dx, dz), moving = dist > 0.08;
@@ -2235,9 +2241,9 @@ W.init = function (canvas, onPick) {
       var to = (near || cd < 22) ? 0.06 : 0.9; c.userData.o += (to - c.userData.o) * Math.min(1, dt * 3); c.userData.mat.opacity = c.userData.o; c.visible = c.userData.o > 0.03;
     });
     boat.position.set(Math.cos(t * 0.1) * 47, -1.0 + Math.sin(t * 1.5) * 0.06, Math.sin(t * 0.1) * 47); boat.rotation.y = -(t * 0.1 + Math.PI / 2);
-    var sdt = (window.__shipLast != null && isFinite(t)) ? Math.min(0.1, Math.max(0, t - window.__shipLast)) : 0; if (isFinite(t)) window.__shipLast = t; shipT += sdt;
+    var sdt = (window.__shipLast != null && isFinite(t)) ? Math.min(0.35, Math.max(0, t - window.__shipLast)) : 0; if (isFinite(t)) window.__shipLast = t; shipT += sdt;
     if (shipS === 'in') { var sk = Math.min(1, shipT / 12), se = 1 - Math.pow(1 - sk, 3); shipG.position.z = SHZ0 + (SHZ1 - SHZ0) * se; if (sk >= 1) { shipS = 'moored'; shipT = 0; paxN = 0; } } else shipG.position.z = SHZ1;
-    if (shipS === 'moored' && !paxs.length && paxN >= 5 && shipT > 40) { paxN = 0; shipT = 0; } shipG.position.x = SHX; shipG.position.y = -1.1 + Math.sin(t * 1.3) * 0.02;
+    if (shipS === 'moored' && !paxs.length && paxN >= 5 && shipT > 40) { paxN = 0; shipT = 0; } shipG.position.x = SHX; gulls.forEach(function (g) { var u = g.userData, L = 34, ph = (((t * u.v + u.ph * 6) % (2 * L)) + 2 * L) % (2 * L), fl = Math.sin(t * 9 + u.ph) * 0.6; g.position.set(u.dirS * (-L + ph), u.y0 + Math.sin(t * 1.5 + u.ph) * 0.5, u.z0); g.rotation.y = u.dirS > 0 ? Math.PI / 2 : -Math.PI / 2; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; }); shipG.position.y = -1.1 + Math.sin(t * 1.3) * 0.02;
     if (shipS === 'moored' && paxN < 5 && shipT > 0.8 + paxN) { var px = person([0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][paxN % 5]); px.position.set(-11.5 + (HX + (paxN % 2 ? 0.5 : -0.5)) / 1.8, 0.1, 9.6 + (-81.5) / 1.8); root.add(px); paxs.push(px); paxN++; }
     for (var pi = paxs.length - 1; pi >= 0; pi--) { var pg = paxs[pi]; pg.position.z += sdt * 1.2; pg.position.y = 0.1 + Math.abs(Math.sin(t * 9 + pi)) * 0.03; if (pg.position.z > 9.6 + (-62) / 1.8) { root.remove(pg); paxs.splice(pi, 1); } }
     rings.forEach(function (r, i) { var ph = ((t * 0.18 + i / 3) % 1); r.scale.setScalar(1 + ph * 0.35); r.material.opacity = 0.32 * (1 - ph); });
@@ -2600,6 +2606,7 @@ function tipClamp() {
   if (dx) bar.style.marginLeft = ((parseFloat(bar.style.marginLeft) || 0) + dx) + 'px';
   var rt = ow.getBoundingClientRect(); if (rt.top < 4) bar.style.marginTop = ((parseFloat(bar.style.marginTop) || 0) + 4 - rt.top) + 'px';
 }
+window.addEventListener('resize', function () { try { tipClamp(); } catch (e) {} });
 function pinsFrame0() {
   if (!G.state() || $('#title').classList.contains('on')) return;
   var shown = [];
