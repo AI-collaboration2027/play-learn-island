@@ -1806,7 +1806,7 @@ var Scene3D = (function () {
         if (G.shS === 'in') { var kS = Math.min(1, G.shT / 12), eS = 1 - Math.pow(1 - kS, 3); sh2.position.z = ZF + (ZD2 - ZF) * eS; if (kS >= 1) { G.shS = 'moored'; G.shT = 0; G.paxN = 0; } } else sh2.position.z = ZD2;
         sh2.position.y = -0.55 + Math.sin(clock * 1.3) * 0.04; sh2.rotation.z = Math.sin(clock * 1.1) * 0.015;
         if (G.shS === 'moored' && G.paxN < 5 && G.shT > 0.8 + G.paxN * 1.0) { var px = person({ s: 1.3, shirt: [0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][G.paxN % 5], pants: 0x3B4A6B, kid: G.paxN === 3 }); px.position.set(-12 + (G.paxN % 2 ? 0.5 : -0.5), 0.25, -81.5); SC.add(px); G.pax.push(px); G.paxN++; G.shT = Math.max(G.shT, 0.8 + (G.paxN - 1) * 1.0); }
-        for (var pi2 = G.pax.length - 1; pi2 >= 0; pi2--) { var pg = G.pax[pi2]; pg.position.z += dt * 2.2; walkAnim(pg, true, dt); if (pg.position.z > -62) { SC.remove(pg); G.pax.splice(pi2, 1); } }
+        for (var pi2 = G.pax.length - 1; pi2 >= 0; pi2--) { var pg = G.pax[pi2]; pg.position.z += dt * 1.8; walkAnim(pg, true, dt); if (pg.position.z > -57) { SC.remove(pg); G.pax.splice(pi2, 1); } }
       }
       if (G.sail) { G.sail.position.x += dt * 0.5; if (G.sail.position.x > 62) G.sail.position.x = -62; G.sail.position.y = -0.9 + Math.sin(clock * 1.2) * 0.05; G.sail.rotation.z = Math.sin(clock * 1.1) * 0.04; }
       G.birds.forEach(function (b) { var u = b.userData, L = 19, sg = u.dirS || 1, ph = ((clock * u.v + u.ph * 4) % (2 * L) + 2 * L) % (2 * L); b.position.set(sg * (-L + ph), u.y0 + Math.sin(clock * 1.7 + u.ph) * 0.45, u.z0); if (CAM && !(G.hv > 0.05)) { var tN = 0.74 + (u.y0 - 7.4) * 0.12 + Math.sin(clock * 1.7 + u.ph) * 0.05, yy = b.position.y; for (var it = 0; it < 2; it++) { var n0 = ndcOf(b.position.x, 0, u.z0), y0n = n0 ? n0.y : 0, n1 = ndcOf(b.position.x, 10, u.z0), y1n = n1 ? n1.y : 1; if (Math.abs(y1n - y0n) > 1e-4) yy = 10 * (tN - y0n) / (y1n - y0n); } b.position.y = Math.max(2.2, Math.min(16, yy)); }   /* 鳥永遠飛在畫面上方 1/4 的位置（鏡頭很近時，天空在畫面外，固定高度的鳥根本看不到） */
@@ -1880,10 +1880,10 @@ var Scene3D = (function () {
       var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (pkE) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } if (G.dS == null || intro < 1 || G.snap) G.dS = d; G.dS += (d - G.dS) * Math.min(1, dt * 5); d = G.dS; zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = ((cust.length || pendSpawn) && G.qc != null && (foc === 'wide' || G.peekOn)) ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
       var ang = yaw + sway + (pkE ? 0.16 : 0); var hT = (pkE ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4); if (G.hS == null) G.hS = hT; G.hS += (hT - G.hS) * Math.min(1, dt * 5); CAM.position.set(tx + Math.sin(ang) * d, G.hS + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz); /* 大船入港鏡頭：船進港、靠岸、遊客下船的那段時間（最多 20 秒），鏡頭抬高拉到碼頭那一側，整艘船、碼頭和 5 位遊客都在畫面裡；一開始服務或手動拖曳就立刻回到攤位 */
       var hk = G.paxDay + ':' + (G.shS === 'in' ? 'in' : 'm'); if (G.hvK !== hk) { G.hvK = hk; if (G.shS === 'in' || G.paxN < 5) G.hvT = 0; } G.hvT = G.hvT || 0;
-      var hvW = !drag && zoom < 1.05 && intro >= 1 && G.lastS && G.lastS.ph !== 's' && !pkE && (G.shS === 'in' || (G.shS === 'moored' && (G.paxN < 5 || (G.pax && G.pax.length > 0)))) && G.hvT < 20; if (hvW) G.hvT += dt;
+      var hvW = !drag && zoom < 1.05 && intro >= 1 && G.lastS && G.lastS.ph !== 's' && !pkE && (G.shS === 'in' || (G.shS === 'moored' && (G.paxN < 5 || (G.pax && G.pax.length > 0)))) && G.hvT < 34; if (hvW) G.hvT += dt;
       if (!hvW && G.lastS && G.lastS.ph === 's') G.hv = 0;
       G.hv = (G.hv || 0) + ((hvW ? 1 : 0) - (G.hv || 0)) * Math.min(1, dt * 2.2);
-      if (G.hv > 0.002) { var he = G.hv * G.hv * (3 - 2 * G.hv), lx2 = -9.5, ly2 = 4.2, lz2 = -72, VN2 = visNdc(), bv2 = Math.max(VN2.b, 1 - 2 * VN2.hs), hs2 = Math.max(0.3, (VN2.t - bv2) / 2), hd = Math.max(34, 19.8 / Math.max(0.3, (CAM.aspect || 1) * (VN2.r - VN2.l) / 2)) / (0.45 + 0.55 * hs2), hx = lx2 + 0.26 * hd, hy = ly2 + 0.345 * hd, hz = lz2 + 0.89 * hd; ly2 -= Math.max(0, (VN2.t + bv2) / 2) * hd * 0.404; CAM.position.set(CAM.position.x + (hx - CAM.position.x) * he, CAM.position.y + (hy - CAM.position.y) * he, CAM.position.z + (hz - CAM.position.z) * he); CAM.lookAt(tx + (lx2 - tx) * he, ty + (ly2 - ty) * he, tz + (lz2 - tz) * he); }
+      if (G.hv > 0.002) { var he = G.hv * G.hv * (3 - 2 * G.hv), HF = harborFit(visNdc()); CAM.position.set(CAM.position.x + (HF.P[0] - CAM.position.x) * he, CAM.position.y + (HF.P[1] - CAM.position.y) * he, CAM.position.z + (HF.P[2] - CAM.position.z) * he); CAM.lookAt(tx + (HF.A[0] - tx) * he, ty + (HF.A[1] - ty) * he, tz + (HF.A[2] - tz) * he); }
 
       G.sky.position.copy(CAM.position); if (SC.fog) { var fk2 = Math.max(1, zs); SC.fog.near = 90 * fk2; SC.fog.far = 250 * fk2; var nr = zs > 1.5 ? 2.5 : 0.5, fr = 200 + Math.max(0, zs - 1) * 140; if (CAM.near !== nr || CAM.far !== fr) { CAM.near = nr; CAM.far = fr; CAM.updateProjectionMatrix(); } }
       rd.render(SC, CAM);
@@ -1893,6 +1893,23 @@ var Scene3D = (function () {
   /* 最大波自動入鏡：用目前鏡頭把「所有客人的最終站位」（身體左右、腳下、頭頂＋徽章）投到畫面，算出還差幾倍才全部落在安全範圍；鏡頭距離乘上這個倍率（有平滑與死區，不會抖）。 */
   function visNdc() {   /* 畫布真正看得到的範圍（畫布可能比視窗大、被捲動切掉），換算成畫布的 NDC */
     var o = { l: -1, r: 1, t: 1, b: -1, hs: 1 }; try { var cv = rd.domElement, rc = cv.getBoundingClientRect(), W0 = window.innerWidth, H0 = window.innerHeight; if (rc.width > 0 && rc.height > 0) { o.l = Math.max(-1, 2 * (Math.max(rc.left, 0) - rc.left) / rc.width - 1); o.r = Math.min(1, 2 * (Math.min(rc.right, W0) - rc.left) / rc.width - 1); o.t = Math.min(1, 1 - 2 * (Math.max(rc.top, 0) - rc.top) / rc.height); o.b = Math.max(-1, 1 - 2 * (Math.min(rc.bottom, H0) - rc.top) / rc.height); var ap = document.getElementById('app'); if (ap && ap.offsetHeight > 40 && ap.offsetParent !== null || (ap && getComputedStyle(ap).position === 'fixed' && ap.offsetHeight > 40)) { var at = ap.getBoundingClientRect().top; o.hs = Math.max(0.35, Math.min(1, (at - rc.top) / rc.height)); } } } catch (e) { } return o;
+  }
+  /* 大船入港鏡頭的取景：固定從碼頭左前方看，用船、碼頭、遊客的包圍點反覆計算「鏡頭距離＋瞄準點」，讓它們剛好全部落在「看得到的範圍」（扣掉被視窗切掉與被下方面板蓋住的部分）內 */
+  var HFP = null;
+  function harborFit(VN) {
+    var asp = CAM.aspect || 1, th = Math.tan(CAM.fov * Math.PI / 360), key = [asp.toFixed(3), CAM.fov, VN.l.toFixed(2), VN.r.toFixed(2), VN.t.toFixed(2), VN.b.toFixed(2), VN.hs.toFixed(2)].join(); if (G.hf && G.hf.key === key) return G.hf;
+    if (!HFP) { HFP = []; [-11.6, -1.6].forEach(function (x) { [-1, 14].forEach(function (y) { [-81, -63].forEach(function (z) { HFP.push([x, y, z]); }); }); }); [[-13.4, 0.2, -83], [-10.6, 0.2, -83], [-13.4, 2.8, -83], [-10.6, 2.8, -57], [-13.4, 0.2, -57], [-10.6, 0.2, -57]].forEach(function (q) { HFP.push(q); }); }
+    var l = VN.l + 0.07, r = VN.r - 0.07, t = VN.t - 0.07, b = Math.max(VN.b, 1 - 2 * VN.hs) + 0.07, dir = [-0.30, 0.38, 0.87], dl = Math.hypot(dir[0], dir[1], dir[2]); dir = dir.map(function (v) { return v / dl; });
+    var A = [-8.5, 5, -70], D = 55, P = [0, 0, 0];
+    for (var it = 0; it < 8; it++) {
+      P = [A[0] + dir[0] * D, A[1] + dir[1] * D, A[2] + dir[2] * D]; var f = [-dir[0], -dir[1], -dir[2]], rt = [f[1] * 0 - f[2] * 1, f[2] * 0 - f[0] * 0, f[0] * 1 - f[1] * 0]; /* f × (0,1,0) */ rt = [-f[2], 0, f[0]]; var rl = Math.hypot(rt[0], rt[1], rt[2]); rt = rt.map(function (v) { return v / rl; }); var up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]];
+      var mnx = 9, mxx = -9, mny = 9, mxy = -9, zs = 0;
+      HFP.forEach(function (q) { var v = [q[0] - P[0], q[1] - P[1], q[2] - P[2]], z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], x = (v[0] * rt[0] + v[1] * rt[1] + v[2] * rt[2]) / (z * th * asp), y = (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / (z * th); mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); zs += z; }); zs /= HFP.length;
+      var dx = (mnx + mxx) / 2 - (l + r) / 2, dy = (mny + mxy) / 2 - (b + t) / 2;
+      A = [A[0] + (rt[0] * dx * asp + up[0] * dy) * zs * th, A[1] + (rt[1] * dx * asp + up[1] * dy) * zs * th, A[2] + (rt[2] * dx * asp + up[2] * dy) * zs * th];
+      var k = Math.max((mxx - mnx) / (r - l), (mxy - mny) / (t - b)); D = Math.max(16, Math.min(170, D * Math.max(0.6, Math.min(1.6, k))));
+    }
+    return (G.hf = { key: key, P: P, A: A });
   }
   function qNeed() {
     var H = (rd && rd.domElement && rd.domElement.clientHeight) || 700, need = 0, VN = visNdc(), limR = Math.max(0.3, Math.min(0.84, VN.r - 0.08)), limL = Math.min(-0.3, Math.max(-0.84, VN.l + 0.08)), limTop = Math.min(1 - 2 * 92 / H, VN.t - 0.1), limBot = Math.max(-0.9, VN.b + 0.1), mk = 2 * 84 / H;
