@@ -2191,7 +2191,7 @@ var AIMZ = 0.09, HV = { t: 0, k: 0, done: false }, sdt0 = 0.016; window.addEvent
     var w = canvas.clientWidth, h = canvas.clientHeight; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, v: v.z < 1 };
   };
   /* 測試模式的場景診斷用：只回傳物件參考，不改任何東西 */
-  W.diagHandles = function () { var rocks = []; try { scene.traverse(function (o) { if (o.userData && o.userData.rock) rocks.push(o); }); } catch (e) {} return { pax: paxs, ship: shipG, hv: HV.k, camera: camera, scene: scene, named: { 'boat': boat, 'boat-sail': sail, 'farm-island': FM.g }, clouds: clouds.slice(), rocks: rocks }; };
+  W.diagHandles = function () { var rocks = []; try { scene.traverse(function (o) { if (o.userData && o.userData.rock) rocks.push(o); }); } catch (e) {} return { gulls: gulls, pax: paxs, ship: shipG, hv: HV.k, camera: camera, scene: scene, named: { 'boat': boat, 'boat-sail': sail, 'farm-island': FM.g }, clouds: clouds.slice(), rocks: rocks }; };
   W.screenPosAt = function (key, dy) {
     var p = ANCHOR[key]; if (!p) return null;
     var v = new T.Vector3(p[0], dy, p[1]).project(camera); var w = canvas.clientWidth, h = canvas.clientHeight; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
@@ -2243,10 +2243,10 @@ var AIMZ = 0.09, HV = { t: 0, k: 0, done: false }, sdt0 = 0.016; window.addEvent
     });
     boat.position.set(Math.cos(t * 0.1) * 47, -1.0 + Math.sin(t * 1.5) * 0.06, Math.sin(t * 0.1) * 47); boat.rotation.y = -(t * 0.1 + Math.PI / 2);
     var sdt = (window.__shipLast != null && isFinite(t)) ? Math.min(0.35, Math.max(0, t - window.__shipLast)) : 0; if (isFinite(t)) window.__shipLast = t; if (!document.querySelector('#title.on')) shipT += sdt;   /* 登入／標題畫面時船不進港，進遊戲後才開始，船鏡頭才一定看得到 */
-    if (shipS === 'in') { var sk = Math.min(1, shipT / 12), se = 1 - Math.pow(1 - sk, 3); shipG.position.z = SHZ0 + (SHZ1 - SHZ0) * se; if (sk >= 1) { shipS = 'moored'; shipT = 0; paxN = 0; } } else shipG.position.z = SHZ1;
+    if (shipS === 'in') { var sk = Math.min(1, shipT / 3.5), se = 1 - Math.pow(1 - sk, 3); shipG.position.z = SHZ0 + (SHZ1 - SHZ0) * se; if (sk >= 1) { shipS = 'moored'; shipT = 0; paxN = 0; } } else shipG.position.z = SHZ1;
     if (shipS === 'moored' && !paxs.length && paxN >= 5 && shipT > 40) { paxN = 0; shipT = 0; } shipG.position.x = SHX; gulls.forEach(function (g) { var u = g.userData, L = 34, ph = (((t * u.v + u.ph * 6) % (2 * L)) + 2 * L) % (2 * L), fl = Math.sin(t * 9 + u.ph) * 0.6; g.position.set(u.dirS * (-L + ph), u.y0 + Math.sin(t * 1.5 + u.ph) * 0.5, u.z0); g.rotation.y = u.dirS > 0 ? Math.PI / 2 : -Math.PI / 2; u.w1.rotation.z = -fl; u.w2.rotation.z = fl; }); shipG.position.y = -1.1 + Math.sin(t * 1.3) * 0.02;
-    if (shipS === 'moored' && paxN < 5 && shipT > 0.8 + paxN) { var px = person([0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][paxN % 5]); px.position.set(-11.5 + (HX + (paxN % 2 ? 0.5 : -0.5)) / 1.8, 0.1, 9.6 + (-81.5) / 1.8); root.add(px); paxs.push(px); paxN++; }
-    for (var pi = paxs.length - 1; pi >= 0; pi--) { var pg = paxs[pi]; pg.position.z += sdt * 1.2; pg.position.y = 0.1 + Math.abs(Math.sin(t * 9 + pi)) * 0.03; if (pg.position.z > 9.6 + (-62) / 1.8) { root.remove(pg); paxs.splice(pi, 1); } }
+    if (shipS === 'moored' && paxN < 5 && shipT > 0.1 + paxN * 0.6) { var px = person([0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][paxN % 5]); px.position.set(-11.5 + (HX + (paxN % 2 ? 0.5 : -0.5)) / 1.8, 0.1, 9.6 + (-81.5) / 1.8); root.add(px); paxs.push(px); paxN++; }
+    for (var pi = paxs.length - 1; pi >= 0; pi--) { var pg = paxs[pi]; pg.position.z += sdt * 0.9; pg.position.y = 0.1 + Math.abs(Math.sin(t * 9 + pi)) * 0.03; if (pg.position.z > 9.6 + (-62) / 1.8) { root.remove(pg); paxs.splice(pi, 1); } }
     rings.forEach(function (r, i) { var ph = ((t * 0.18 + i / 3) % 1); r.scale.setScalar(1 + ph * 0.35); r.material.opacity = 0.32 * (1 - ph); });
     var sway = curStorm ? 0.06 : 0.015; trees.forEach(function (tr) { tr.g.rotation.z = Math.sin(t * (curStorm ? 3 : 1.2) + tr.g.userData.ph) * sway; });
     /* weather */
@@ -2619,6 +2619,7 @@ function pinsFrame0() {
   var PL = $('#pins'), W = PL.clientWidth || 360, H = PL.clientHeight || 640, pr = PL.getBoundingClientRect(), topLim = 4, botLim = H - 4;
   var hud = $('#hud'); if (hud && !hud.hidden) { var hk = hud.children; for (var q = 0; q < hk.length; q++) { var hr = hk[q].getBoundingClientRect(); if (hr.height > 0) topLim = Math.max(topLim, hr.bottom - pr.top + 6); } }
   var dk = $('#dock'); if (dk && !dk.hidden) { var dr = dk.getBoundingClientRect(); if (dr.height > 0) botLim = Math.min(botLim, dr.top - pr.top - 6); }
+  try { var tpe = document.getElementById('__tm_panel__'); if (tpe) { var tpr = tpe.getBoundingClientRect(); if (tpr.height > 60 && tpr.width > 60 && tpr.left - pr.left > W * 0.4) W = Math.min(W, tpr.left - pr.left - 6); } } catch (e) { }   /* 測試面板展開時，右邊緣的標籤（例如椰風灣）停在面板左邊，不會被面板蓋住 */
   shown.forEach(function (o) { o.cx = Math.max(o.w / 2 + 16, Math.min(W - o.w / 2 - 16, o.x)); o.cy = Math.max(topLim + o.h, Math.min(botLim, o.y)); });
   shown.sort(function (a, c) { return a.cy - c.cy; });
   for (var a2 = 0; a2 < shown.length; a2++) { var A2 = shown[a2]; for (var b2 = 0; b2 < a2; b2++) { var B2 = shown[b2]; if (Math.abs(A2.cx - B2.cx) < (A2.w + B2.w) / 2 + 2 && Math.abs(A2.cy - B2.cy) < (A2.h + B2.h) / 2 + 2) A2.cy = B2.cy + A2.h + 4; } A2.cy = Math.min(A2.cy, botLim); }

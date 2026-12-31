@@ -1290,7 +1290,7 @@ var Scene3D = (function () {
       sbox(sg, 2.8, 1.1, 5.4, 0xF4F7FA, 0, 1.75, -0.6, false); sbox(sg, 2.85, 0.3, 5.0, 0x35506B, 0, 1.85, -0.6, false); sbox(sg, 2.3, 0.9, 3.2, 0xFFFFFF, 0, 2.8, -1.2, false); sbox(sg, 2.35, 0.25, 2.9, 0x35506B, 0, 2.85, -1.2, false);
       scyl(sg, 0.5, 0.62, 1.5, 0xE8433A, 0, 4.0, -2.2, false, 10); scyl(sg, 0.52, 0.52, 0.28, 0x2A2A2A, 0, 4.85, -2.2, false, 10); scyl(sg, 0.05, 0.05, 2.2, 0x8A5A34, 0, 3.9, 1.2, false, 5);
       [harb, ship].forEach(function (r) { r.traverse(function (o) { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.fog = false; o.castShadow = false; o.receiveShadow = false; } }); });
-      G.pax = []; G.shS = 'in'; G.shT = 0; G.paxN = 99; G.paxDay = -1;
+      G.pax = []; G.shS = 'wait'; G.shW = 0; G.shT = 0; G.paxN = 99; G.paxDay = -1;
     })();
     for (var bi = 0; bi < 4; bi++) {
       var bd = grp(SC, 0, 9 + (bi % 2), 2.5); bd.scale.set(1.4, 1.4, 1.4);
@@ -1582,7 +1582,7 @@ var Scene3D = (function () {
     var st = Math.min(d, sp * dt); g.position.x += dx / d * st; g.position.z += dz / d * st; var ty = Math.atan2(dx, dz), a = g.rotation.y, df = ((ty - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y = a + df * Math.min(1, dt * 10); return false;
   }
   function walkAnim(g, moving, dt, f) {
-    var P = g.userData.P, u = g.userData; u.t += dt * (moving ? 9 * (f || 1) : 1.5); var sw = moving ? Math.sin(u.t) * 0.7 : 0;
+    var P = g.userData.P, u = g.userData; if (!(u.t >= 0)) u.t = 0; u.t += dt * (moving ? 9 * (f || 1) : 1.5); var sw = moving ? Math.sin(u.t) * 0.7 : 0;
     P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.8; if (!u.hold) P.armR.rotation.x = sw * 0.8; P.body.position.y = 0.55 + (moving ? Math.abs(Math.sin(u.t)) * 0.04 : Math.sin(u.t) * 0.008);
   }
   function react(g, emoji, face, big) {
@@ -1803,9 +1803,9 @@ var Scene3D = (function () {
       if (G.foamR) G.foamR.forEach(function (r) { var k = (clock * 0.12 + r.userData.ph) % 1; r.scale.set(1 + k * 0.12, 1 + k * 0.12, 1); r.material.opacity = 0.32 * (1 - k); });
       if (G.ship) {   /* 大船：進港 → 靠岸輕晃；每天一群遊客下船走上棧橋 */
         var ZF = -190, ZD2 = -72, sh2 = G.ship; G.shT += dt;
-        if (G.shS === 'in') { var kS = Math.min(1, G.shT / 12), eS = 1 - Math.pow(1 - kS, 3); sh2.position.z = ZF + (ZD2 - ZF) * eS; if (kS >= 1) { G.shS = 'moored'; G.shT = 0; G.paxN = 0; } } else sh2.position.z = ZD2;
+        if (G.shS === 'wait') { G.shW = (G.shW || 0) + dt; G.shT = 0; sh2.position.z = ZF; if (G.hv > 0.05 || G.shW > 9 || (G.lastS && G.lastS.ph === 's' && G.shW > 2)) { G.shS = 'in'; G.shT = 0; } } else if (G.shS === 'in') { var kS = Math.min(1, G.shT / 3.5), eS = 1 - Math.pow(1 - kS, 3); sh2.position.z = ZF + (ZD2 - ZF) * eS; if (kS >= 1) { G.shS = 'moored'; G.shT = 0; G.paxN = 0; } } else sh2.position.z = ZD2;
         sh2.position.y = -0.55 + Math.sin(clock * 1.3) * 0.04; sh2.rotation.z = Math.sin(clock * 1.1) * 0.015;
-        if (G.shS === 'moored' && G.paxN < 5 && G.shT > 0.8 + G.paxN * 1.0) { var px = person({ s: 1.3, shirt: [0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][G.paxN % 5], pants: 0x3B4A6B, kid: G.paxN === 3 }); px.position.set(-12 + (G.paxN % 2 ? 0.5 : -0.5), 0.25, -81.5); SC.add(px); G.pax.push(px); G.paxN++; G.shT = Math.max(G.shT, 0.8 + (G.paxN - 1) * 1.0); }
+        if (G.shS === 'moored' && G.paxN < 5 && G.shT > 0.1 + G.paxN * 0.6) { var px = person({ s: 1.75, shirt: [0xE8433A, 0x4F9CF0, 0xF2C14E, 0x58B85A, 0xB07CC6][G.paxN % 5], pants: 0x3B4A6B, kid: G.paxN === 3 }); px.userData.t = 0; px.position.set(-12 + (G.paxN % 2 ? 0.5 : -0.5), 0.25, -81.5); SC.add(px); G.pax.push(px); G.paxN++; G.shT = Math.max(G.shT, 0.1 + (G.paxN - 1) * 0.6); }
         for (var pi2 = G.pax.length - 1; pi2 >= 0; pi2--) { var pg = G.pax[pi2]; pg.position.z += dt * 1.8; walkAnim(pg, true, dt); if (pg.position.z > -57) { SC.remove(pg); G.pax.splice(pi2, 1); } }
       }
       if (G.sail) { G.sail.position.x += dt * 0.5; if (G.sail.position.x > 62) G.sail.position.x = -62; G.sail.position.y = -0.9 + Math.sin(clock * 1.2) * 0.05; G.sail.rotation.z = Math.sin(clock * 1.1) * 0.04; }
@@ -1879,8 +1879,8 @@ var Scene3D = (function () {
       G.qk = G.qk || 1; if (CAM && (cust.length || pendSpawn) && intro >= 1 && Math.abs(zoom - 1) < 0.02 && (foc === 'wide' || G.peekOn)) { var nd = qNeed(); G.dbgNd = nd; if (nd > 0) { var qT = Math.max(1, Math.min(3.0, G.qk * (nd > 1 ? 1 + (nd - 1) * 1.25 : nd))); if (nd < 1 && nd > 0.93) qT = G.qk; G.qk += (qT - G.qk) * Math.min(1, dt * (pendSpawn ? 8 : 2.2)); G.qOK = nd <= 1.02 && (nd >= 0.93 || G.qk <= 1.001); } else G.qOK = true; } else if (!cust.length && !leaving.length && !pendSpawn && G.qk > 1) { G.qk = Math.max(1, G.qk - dt * 0.8); G.qOK = true; } else G.qOK = true;
       var d = fitD * shopK * (1 + (1 - ease(intro)) * 0.32) * cs.k * G.qk; if (pkE) { var hwN = [4.3, 4.3, 4.9, 5.2][shopLv] || 4.3, tn = Math.tan(CAM.fov * Math.PI / 360), dW = hwN / (tn * CAM.aspect), dH = 3.1 / tn; d = Math.max(dW, dH) * 1.08; } if (G.dS == null || intro < 1 || G.snap) G.dS = d; G.dS += (d - G.dS) * Math.min(1, dt * 5); d = G.dS; zs += (zoom - zs) * Math.min(1, dt * 5); if (Math.abs(zoom - zs) < 0.002) zs = zoom; var zo = Math.max(0, zs - 1); d = Math.max(3.2, d * zs); G.qx = G.qx || 0; var qxT = ((cust.length || pendSpawn) && G.qc != null && (foc === 'wide' || G.peekOn)) ? Math.max(-1.2, Math.min(1.2, G.qc - cs.x)) : (leaving.length ? G.qx : 0); G.qx += (qxT - G.qx) * Math.min(1, dt * 2); var _d0 = 0, tx = cs.x + G.qx + Math.min(20, zo * 3.0), ty = cs.y, tz = cs.z - Math.min(17, zo * 2.5), sway = Math.sin(clock * 0.35) * 0.025;
       var ang = yaw + sway + (pkE ? 0.16 : 0); var hT = (pkE ? 2.3 : 3.3 + ((G.qk || 1) - 1) * 2.4); if (G.hS == null) G.hS = hT; G.hS += (hT - G.hS) * Math.min(1, dt * 5); CAM.position.set(tx + Math.sin(ang) * d, G.hS + zo * 8 + pitch * 3 + (1 - ease(intro)) * 1.6, tz + Math.cos(ang) * d); CAM.lookAt(tx, ty, tz); /* 大船入港鏡頭：船進港、靠岸、遊客下船的那段時間（最多 20 秒），鏡頭抬高拉到碼頭那一側，整艘船、碼頭和 5 位遊客都在畫面裡；一開始服務或手動拖曳就立刻回到攤位 */
-      var hk = G.paxDay + ':' + (G.shS === 'in' ? 'in' : 'm'); if (G.hvK !== hk) { G.hvK = hk; if (G.shS === 'in' || G.paxN < 5) G.hvT = 0; } G.hvT = G.hvT || 0;
-      var hvW = !drag && zoom < 1.05 && intro >= 1 && G.lastS && G.lastS.ph !== 's' && !pkE && (G.shS === 'in' || (G.shS === 'moored' && (G.paxN < 5 || (G.pax && G.pax.length > 0)))) && G.hvT < 34; if (hvW) G.hvT += dt;
+      var hk = G.paxDay + ':' + (G.shS === 'in' || G.shS === 'wait' ? 'in' : 'm'); if (G.hvK !== hk) { G.hvK = hk; if (G.shS === 'in' || G.shS === 'wait' || G.paxN < 5) G.hvT = 0; } G.hvT = G.hvT || 0;
+      var hvW = !drag && zoom < 1.05 && intro >= 1 && G.lastS && G.lastS.ph !== 's' && !pkE && (G.shS === 'in' || G.shS === 'wait' || (G.shS === 'moored' && (G.paxN < 5 || (G.pax && G.pax.length > 0)))) && G.hvT < 34; if (hvW) G.hvT += dt;
       if (!hvW && G.lastS && G.lastS.ph === 's') G.hv = 0;
       G.hv = (G.hv || 0) + ((hvW ? 1 : 0) - (G.hv || 0)) * Math.min(1, dt * 2.2);
       if (G.hv > 0.002) { var he = G.hv * G.hv * (3 - 2 * G.hv), HF = harborFit(visNdc()); CAM.position.set(CAM.position.x + (HF.P[0] - CAM.position.x) * he, CAM.position.y + (HF.P[1] - CAM.position.y) * he, CAM.position.z + (HF.P[2] - CAM.position.z) * he); CAM.lookAt(tx + (HF.A[0] - tx) * he, ty + (HF.A[1] - ty) * he, tz + (HF.A[2] - tz) * he); }
@@ -1914,7 +1914,7 @@ var Scene3D = (function () {
   function qNeed() {
     var H = (rd && rd.domElement && rd.domElement.clientHeight) || 700, need = 0, VN = visNdc(), limR = Math.max(0.3, Math.min(0.84, VN.r - 0.08)), limL = Math.min(-0.3, Math.max(-0.84, VN.l + 0.08)), limTop = Math.min(1 - 2 * 92 / H, VN.t - 0.1), limBot = Math.max(-0.9, VN.b + 0.1), mk = 2 * 84 / H;
     var SLS = cust.length ? cust.map(function (g) { return { sl: g.userData.slot, top: (g.userData.top || 1.75) * (g.userData.baseS || 1) } }) : (pendSpawn && G.pendSlots ? G.pendSlots.map(function (q) { return { sl: q, top: 2.4 } }) : []);
-    var plX = 9, plB = 9; try { var pe = document.getElementById('__tm_panel__'), cvr = rd.domElement.getBoundingClientRect(); if (pe && cvr.width > 0) { var pq = pe.getBoundingClientRect(); if (pq.height > 60 && pq.width > 60) { plX = ((pq.left - cvr.left) / cvr.width) * 2 - 1 - 0.03; plB = 1 - ((pq.bottom - cvr.top) / cvr.height) * 2 - 0.03; } } } catch (e) { }   /* 測試面板展開時，站位不能跑到面板底下（面板是蓋在畫面上的） */
+    var plX = 9, plB = 9; try { var pe = document.getElementById('__tm_panel__'), cvr = rd.domElement.getBoundingClientRect(); if (pe && cvr.width > 0) { var pq = pe.getBoundingClientRect(); if (pq.height > 60 && pq.width > 60) { plX = ((pq.left - cvr.left) / cvr.width) * 2 - 1 - 0.03; plB = 1 - ((pq.bottom - cvr.top) / cvr.height) * 2 - 0.03; } } } catch (e) { }   /* 測試面板展開時，站位不能跑到面板底下（面板是蓋在畫面上的） */ G.dbgP = [plX, plB];
     SLS.forEach(function (it) {
       var sl = it.sl; if (!sl) return; var xs = [sl[0] - 0.62, sl[0] + 0.62];
       if (plX < 5) { var tp = ndcOf(sl[0], it.top + 0.1, sl[1]); if (tp && tp.z < 1 && tp.y > plB) { var rr2 = ndcOf(sl[0] + 0.62, 1.0, sl[1]); if (rr2 && rr2.z < 1 && rr2.x > plX && plX > 0.15) need = Math.max(need, rr2.x / plX); } }
@@ -1978,7 +1978,7 @@ var Scene3D = (function () {
   function _testResolve() { playWave(cust.map(function (g, i) { return { i: i, r: (i % 3 ? 'ok' : (i % 2 ? 'no' : 'to')) }; }), 20); }
   function qkNow() { return G.qk || 1; }
   function qdbg() { return { qk: G.qk, nd: G.dbgNd, ok: G.qOK, pend: !!pendSpawn, clock: clock, spawnAt: spawnAt }; }
-  function diagHandles() { return { camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, edge: G.edgeObs || [], named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, vis: visNdc, birds: G.birds, ship: G.ship, pax: G.pax || [], ndc: ndcOf, hv: G.hv, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
+  function diagHandles() { return { dbgP: G.dbgP, qNeed: qNeed, qk: G.qk, nd: G.dbgNd, qOK: G.qOK, peekOn: G.peekOn, foc: foc, zoom: zoom, camera: CAM, scene: SC, dom: rd && rd.domElement, ok: ok, edge: G.edgeObs || [], named: { 'stand': G.stand, 'vendor-market': G.market, 'market-vendor': G.vendor, 'me-boss': G.me, 'price-board': G.boardM, 'ground': G.ground }, vis: visNdc, birds: G.birds, ship: G.ship, pax: G.pax || [], ndc: ndcOf, hv: G.hv, customers: G.cg ? G.cg.children.slice() : [], marks: G.mkg ? G.mkg.children.slice() : [], fx: G.fxg ? G.fxg.children.slice() : [] }; }
   function arrived() { var n = cust.length, k = cust.filter(function (g) { return g.userData.state === 'wait'; }).length; return [pendSpawn ? 0 : k, pendSpawn ? pendSpawn.length : n]; }
   function seated() { return !pendSpawn && cust.every(function (g) { return g.userData.state === 'wait'; }); }   /* 客人全部走到站位了嗎 */
   return { boardSig: function () { return curSig.board; }, previewBoard: previewBoard, qdbg: qdbg, seated: seated, arrived: arrived,  _testSpawn: _testSpawn, _testResolve: _testResolve, qk: qkNow, setDraft: setDraft, setDraftPrice: setDraftPrice, diagHandles: diagHandles, markState: markState, getView: function () { return { yaw: yaw, yawT: yawT, pitch: pitch, zoom: zoom }; }, getZoom: function () { return zoom; }, toggleTown: toggleTown, init: init, resize: resize, setShop: setShop, setBoss: setBoss, sync: sync, setSel: setSel, act: act, focus: focus, setPeek: setPeek, setBasket: setBasket, setLayers: setLayers, ok: function () { return ok; }, recipeColor: recipeColor, ING_EMO: ING_EMO };
@@ -2270,14 +2270,26 @@ var Scene3D = (function () {
   }
   // 舞台只用「面板上方」的空間，客人和攤位才不會被面板蓋住；可收起面板看全景
   var peek = false, startPeek = false;
+  /* 「看全鎮」「收起面板看全景」兩顆按鈕固定放在畫面左上（日期膠囊下方）：不靠畫面下緣，所以視窗被切、面板展開、測試面板蓋住右側時都一定在畫面內、滑鼠點得到 */
+  function placeBtns(tw, pk) {
+    try {
+      var hud = document.getElementById('hud'), vv = window.visualViewport, off = vv ? vv.offsetTop : 0, hb = (hud && !hud.hidden && hud.getBoundingClientRect().bottom > 0) ? hud.getBoundingClientRect().bottom : 44;
+      tw.style.bottom = 'auto'; tw.style.top = Math.round(off + hb + 4) + 'px';
+      pk.style.bottom = 'auto'; pk.style.right = 'auto'; pk.style.left = 'max(12px, env(safe-area-inset-left, 0px))'; pk.style.top = Math.round(off + hb + 4 + 40) + 'px';
+    } catch (e) { }
+  }
+  /* 測試面板展開時（只有 ?testMode=true 才有），3D 畫面讓出右邊那一欄：畫面本身變窄，鏡頭會自動把攤位與客人全部排進變窄後的畫面，所以人不可能跑到面板底下 */
+  function testW() {
+    try { var pe = document.getElementById('__tm_panel__'); if (!pe || !pe.children[1] || pe.children[1].style.display === 'none') return 0; var w = Math.ceil(pe.getBoundingClientRect().width) + 10; return (w > 60 && w < window.innerWidth * 0.55) ? w : 0; } catch (e) { return 0; }
+  }
   function fitStage() {
-    var a = $('#app'), st = $('#stage'), pk = $('#peek'), tw = $('#town');
+    var a = $('#app'), st = $('#stage'), pk = $('#peek'), tw = $('#town'); var tmW = testW(); st.style.width = tmW ? 'calc(100% - ' + tmW + 'px)' : '100%';
     var ss = $('#start .ssheet');
     if (!S) {
       var canPk = ss && !$('#start').hidden && !flat; if (ss) ss.style.display = (canPk && startPeek) ? 'none' : '';
       if (window.Scene3D && Scene3D.ok() && Scene3D.setPeek) Scene3D.setPeek(canPk && startPeek);
       var sh = (canPk && !startPeek) ? ss.offsetHeight : 0; st.style.height = sh ? 'calc(100% - ' + sh + 'px)' : '100%';
-      pk.hidden = !canPk; tw.hidden = !canPk; if (canPk) { tw.style.bottom = (sh + 8) + 'px'; pk.style.bottom = (sh + 8) + 'px'; pk.textContent = startPeek ? '▲ 打開選單' : '▼ 收起選單看全景'; }
+      pk.hidden = !canPk; tw.hidden = !canPk; if (canPk) { placeBtns(tw, pk); pk.textContent = startPeek ? '▲ 打開選單' : '▼ 收起選單看全景'; }
       if (window.Scene3D && Scene3D.ok()) Scene3D.resize(); return;
     }
     var full = !S || a.hidden || a.classList.contains('full') || flat;
@@ -2285,10 +2297,10 @@ var Scene3D = (function () {
     if (window.Scene3D && Scene3D.ok() && Scene3D.setPeek) Scene3D.setPeek(peek && !full);
     var hh = full ? 0 : (peek ? 0 : a.offsetHeight);
     st.style.height = hh ? 'calc(100% - ' + hh + 'px)' : '100%';
-    pk.hidden = full || big; tw.hidden = full || big; if (!full && !big) { tw.style.bottom = (hh + 8) + 'px'; pk.style.bottom = (hh + 8) + 'px'; pk.textContent = peek ? '▲ 打開操作面板' : '▼ 收起面板看全景'; }
+    pk.hidden = full || big; tw.hidden = full || big; if (!full && !big) { placeBtns(tw, pk); pk.textContent = peek ? '▲ 打開操作面板' : '▼ 收起面板看全景'; }
     if (window.Scene3D && Scene3D.ok()) Scene3D.resize();
   }
-  window.addEventListener('resize', function () { fitStage(); });
+  window.addEventListener('resize', function () { fitStage(); }); if (window.visualViewport) { window.visualViewport.addEventListener('resize', function () { fitStage(); }); }
   function syncScene() {
     if (!window.Scene3D || !Scene3D.ok() || !S) return;
     try {
